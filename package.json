@@ -1,6 +1,7 @@
 {
   "name": "ai-playground",
   "private": true,
+  "license": "CC0-1.0",
   "type": "commonjs",
   "engines": { "node": ">=22" },
   "scripts": {

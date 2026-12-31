@@ -1,0 +1,12 @@
+{
+  "name": "ai-playground",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/test.mjs",
+    "start": "npm run build && npx --yes http-server@14.1.1 _site -c-1"
+  },
+  "devDependencies": { "playwright": "1.63.0" }
+}

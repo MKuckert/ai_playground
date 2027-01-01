@@ -144,7 +144,7 @@ function objective() {
   if (!has('bell')) return 'Cut the bushes WEST of the village. Go through Deepwood, then north to Mossy Hollow.';
   if (!has('bombs')) return 'Ring the bell for low water, then find the grotto on the flats, east of the beach.';
   if (!has('feather')) return 'Take the ridge road north of the village. A cracked cliff there hides the Gull Roost.';
-  if (!G.flags['ch:belfry:0,1:1,3']) return 'Cross the ford east of the ridge at low tide, then the log bridge at high tide. The Belfry is north.';
+  if (!G.flags['ch:belfry:0,1:1,3']) return 'East of the ridge, cross the ford at low tide and the log bridge at high tide. Then go north.';
   return 'The Belfry key opens the great red door. Your bell may stun what waits behind it.';
 }
 function give(id, e) {
@@ -467,17 +467,22 @@ function drawDlg() {
   if (full && d.choice && d.i === d.p.length - 1) { box(96, y + (d.top ? 38 : -18), 60, 20); const by = y + (d.top ? 44 : -12); text(g, 'Yes', 110, by, d.sel ? '#8c98cc' : '#ffd02e'); text(g, 'No', 137, by, d.sel ? '#ffd02e' : '#8c98cc'); text(g, '>', d.sel ? 130 : 103, by, '#fff'); }
   else if (full && tick % 40 < 26) { rect(146, y + 33, 5, 1, '#fff'); rect(147, y + 34, 3, 1, '#fff'); rect(148, y + 35, 1, 1, '#fff'); }
 }
+// Screen names as on a chessboard: column letter, row number, from the top left.
+const coord = (x, y) => 'ABCD'[x] + (y + 1);
+const outside = () => (G.map === 'over' ? [G.rx, G.ry] : (G.ret || [1, 2]));
+// "Murrow Isle B3", "Mossy Hollow B2" (its own rooms), "Shop B3" (one room: where it stands on the island)
+const place = () => `${M().name} ${M().w * M().h > 1 ? coord(G.rx, G.ry) : coord(...outside())}`;
 function drawMenu() {
   rect(0, 0, VW, PH, '#17306a'); for (let y = 0; y < PH; y += 8) for (let x = (y / 8 % 2) * 8; x < VW; x += 16) rect(x, y, 6, 1, '#214290');
-  text(g, 'Items', 8, 6, '#ffd02e');
+  text(g, 'Items', 8, 4, '#ffd02e'); text(g, place(), 152 - textW(place()), 4, '#ffd02e');
   ['bell', 'bombs', 'feather'].forEach((id, i) => { const x = 8, y = 17 + i * 21, k = G.items.indexOf(id), s = k >= 0 && k === G.sel; rect(x, y, 66, 19, s ? '#ffd02e' : '#0e1f4c'); if (s) rect(x + 1, y + 1, 64, 17, '#28509c'); if (k >= 0) { spr(ICON[id], x + 3, y + 1); text(g, ['Tidebell', 'Puffers', 'Feather'][i], x + 22, y + 6); } else text(g, '- - -', x + 22, y + 6, '#4c6ab0'); });
-  text(g, 'Murrow Isle', 86, 6, '#ffd02e');
+  const rt = outside(); for (let i = 0; i < 4; i++) { text(g, 'ABCD'[i], 90 + i * 17, 13, i === rt[0] ? '#ffd02e' : '#8cc4ff'); text(g, '' + (i + 1), 77, 25 + i * 15, i === rt[1] ? '#ffd02e' : '#8cc4ff'); }
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-    const px = 84 + x * 17, py = 17 + y * 15, on = G.seen[`${x},${y}`]; rect(px, py, 16, 14, '#0e1f4c'); if (!on) continue;
+    const px = 84 + x * 17, py = 21 + y * 15, on = G.seen[`${x},${y}`]; rect(px, py, 16, 14, '#0e1f4c'); if (!on) continue;
     const rm = MAPS.over.rooms[`${x},${y}`]; for (let j = 0; j < 7; j++) for (let i = 0; i < 8; i++) { const c = rm[Math.floor(j * 8 / 7)][Math.floor(i * 10 / 8)]; rect(px + i * 2, py + j * 2, 2, 2, 'W='.includes(c) ? '#3f86ea' : c === '~' ? (G.tide ? '#7cc0fa' : '#dcb884') : 'TbP'.includes(c) ? '#2f9a4e' : 'RBQD'.includes(c) ? '#a06a55' : ':s'.includes(c) ? '#fbe6a8' : 'rhwd'.includes(c) ? '#ea5a48' : c === 'L' ? '#fff' : '#a9dd68'); }
   }
-  const rt = G.map === 'over' ? [G.rx, G.ry] : (G.ret || [1, 2]); if (tick % 30 < 18) { const px = 84 + rt[0] * 17, py = 17 + rt[1] * 15; g.strokeStyle = '#ffd02e'; g.lineWidth = 1; g.strokeRect(px + .5, py + .5, 15, 13); rect(px + 6, py + 5, 4, 4, '#ef3b4a'); }
-  box(4, 82, 152, 42); let cur = '', y = 88; for (const w of objective().split(' ')) { const t = cur ? cur + ' ' + w : w; if (textW(t) > 140) { text(g, cur, 10, y); y += 9; cur = w; } else cur = t; } text(g, cur, 10, y);
+  if (tick % 30 < 18) { const px = 84 + rt[0] * 17, py = 21 + rt[1] * 15; g.strokeStyle = '#ffd02e'; g.lineWidth = 1; g.strokeRect(px + .5, py + .5, 15, 13); rect(px + 6, py + 5, 4, 4, '#ef3b4a'); }
+  box(4, 82, 152, 42); let cur = '', y = 85; for (const w of objective().split(' ')) { const t = cur ? cur + ' ' + w : w; if (textW(t) > 140) { text(g, cur, 10, y); y += 9; cur = w; } else cur = t; } text(g, cur, 10, y);
 }
 const big = (s, x, y, k, c, sh) => { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [0, 3], [1, 3], [-1, 3], [1, 2], [-1, 2]]) text(g, s, x + a, y + b, sh, k); text(g, s, x, y, c, k); };
 function seaScene(t, dawn) {

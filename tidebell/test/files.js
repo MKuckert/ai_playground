@@ -8,7 +8,7 @@ const out = process.argv[2]; let bad = 0; const check = (ok, what) => { if (!ok)
   const shot = (p, n) => out && p.screenshot({ path: `${out}/${n}.png` });
   const colours = async (w, h, n) => {
     const p = await open(w, h);
-    for (const c of await p.evaluate(() => Object.keys(CASES))) { await p.evaluate(c => tidebell.setPref('case', c), c); check(await p.evaluate(() => document.getElementById('guts').hidden === !CASES[tidebell.prefs.case].clear), 'insides show wrongly: ' + c); await p.waitForTimeout(40); await shot(p, `case-${n}-${c}`); }
+    for (const c of await p.evaluate(() => [...Object.keys(CASES), 'yellow', 'clear'])) { await p.evaluate(c => tidebell.setPref('case', c), c); check(await p.evaluate(() => (document.getElementById('guts').getClientRects().length > 0) === !!CASES[tidebell.prefs.case].clear), 'insides show wrongly: ' + c); await p.waitForTimeout(40); await shot(p, `case-${n}-${c}`); }
     await p.reload(); await p.waitForTimeout(300); check(await p.evaluate(() => document.documentElement.dataset.case) === 'clear', 'colour forgotten');
   };
   const slots = async () => {

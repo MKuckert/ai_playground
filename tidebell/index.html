@@ -16,6 +16,7 @@
 @font-face{font-family:"Pixelify Sans";font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Pixelify Sans";font-weight:700;font-display:swap;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format("woff2")}
 :root{--y:#ffd02e;--y2:#f2b40f;--y3:#c98508;--ink:#1b1233;--red:#ea4b35;--red2:#a8283a;--hi:#fff0b0;--bt:var(--y);--st:var(--ink);--red3:#ff947c;--abt:#fff}
+#guts[hidden]{display:none}
 #guts{position:fixed;left:0;top:0;z-index:-1;border-radius:0}
 [data-case=clear] #pad{background:rgba(226,233,244,.45)}[data-case=clear] .keys{background:var(--y2);border-radius:12px;padding:8px 10px;margin:0 10px 12px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -68,11 +69,11 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   <div class="bar"><button data-b="swap" data-t="Swap item" hidden>Swap item</button><button data-b="start" data-t="Map">Map</button><button data-b="settings" id="settings" data-t="Settings">Settings</button></div>
   <div class="keys"><span data-t="Arrows or WASD to move. X is A, Z is B. Enter opens the map, Esc the settings."></span> <span id="swapkey" data-t="C swaps the item." hidden></span></div>
 </main>
-<script src="js/art.js?v=0.4"></script>
-<script src="js/world.js?v=0.4"></script>
-<script src="js/lang.js?v=0.4"></script>
-<script src="js/audio.js?v=0.4"></script>
-<script src="js/case.js?v=0.4"></script>
-<script src="js/game.js?v=0.4"></script>
+<script src="js/art.js?v=0.4.1"></script>
+<script src="js/world.js?v=0.4.1"></script>
+<script src="js/lang.js?v=0.4.1"></script>
+<script src="js/audio.js?v=0.4.1"></script>
+<script src="js/case.js?v=0.4.1"></script>
+<script src="js/game.js?v=0.4.1"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ const VW = 160, VH = 144, PH = 128, T = 16;
 const cvs = document.getElementById('screen'), g = cvs.getContext('2d');
 g.imageSmoothingEnabled = false;
 const DIR = { D: [0, 1], U: [0, -1], L: [-1, 0], R: [1, 0] };
-const VERSION = '0.4'; // shown in the settings. The script links in index.html carry it too, so browsers load them afresh
+const VERSION = '0.4.1'; // shown in the settings. The script links in index.html carry it too, so browsers load them afresh
 const SAVE = 'tidebell-save-', FILES = 6, PREFS = 'tidebell-settings';
 const HP_PER = 2;
 const inp = { x: 0, y: 0, held: {}, hit: {} };

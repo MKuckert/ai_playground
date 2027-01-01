@@ -1,0 +1,975 @@
+PROTOTYPE, throwaway: five puzzle rooms with one arm of the d-pad missing.
+
+Question: do puzzles that are drawn once and turned work in all four directions, without
+anyone getting stuck, and is it fun? Part of the ideas in issue #8. Never merge this into
+Tidebell.
+
+Run it from the repository root, on the commit that adds this file:
+
+  git apply prototypes/broken-dpad.patch
+  npm start            # then open http://localhost:8080/tidebell/
+
+Undo it with: git apply -R prototypes/broken-dpad.patch
+
+The rooms and the solver that finds traps are in tidebell/src/puzzles.ts, belts, switch and
+spitter in belts.ts, the pad in pad.ts. It replaces the normal game, saves nothing, and
+breaks Tidebell's own tests.
+
+diff --git a/tidebell/index.html b/tidebell/index.html
+index b6d6b45..3e0bcb8 100644
+--- a/tidebell/index.html
++++ b/tidebell/index.html
+@@ -2,13 +2,10 @@
+ <html lang="en">
+ <head>
+ <meta charset="utf-8">
+-<title>Tidebell</title>
+-<meta name="claude:search" content="Tidebell is a top-down action adventure game inspired by classic handheld adventures. The player walks an island screen by screen, fights with a sword, solves block and key puzzles in two dungeons, and rings a bell to raise or lower the tide. Pixel art in a yellow handheld with touch pad and one button per item; also plays with a keyboard.">
++<title>Broken d-pad prototype</title>
++<meta name="claude:search" content="A throwaway game prototype: five puzzle rooms of a pixel-art action adventure in which one arm of the direction pad has been bitten off. The player gets around with the other three directions, moving belts, a switch and a spitting statue. The missing direction is random and the rooms are turned to match. Shown in a yellow handheld with touch pad; also plays with a keyboard.">
+ <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+ <meta name="description" content="A small pixel-art island adventure. Ring the bell, move the sea. Plays on phones and keyboards.">
+-<link rel="icon" href="icon.png">
+-<link rel="apple-touch-icon" href="icon.png">
+-<link rel="manifest" href="manifest.webmanifest">
+ <meta name="theme-color" content="#1b1233">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="mobile-web-app-capable" content="yes">
+@@ -17,11 +14,11 @@
+ <body>
+ <canvas id="guts" aria-hidden="true" hidden></canvas>
+ <main>
+-  <div class="glass"><div id="bay"><canvas id="screen" width="160" height="144" role="img" data-l="Tidebell game screen" aria-label="Tidebell game screen"></canvas></div></div>
++  <div class="glass"><div id="bay"><canvas id="screen" width="192" height="176" role="img" data-l="Tidebell game screen" aria-label="Tidebell game screen"></canvas></div></div>
+   <div id="pad" role="group" data-l="Direction pad" aria-label="Direction pad"><i class="h"></i><i class="v"></i><i class="c"></i><b data-b="up"></b><b data-b="down"></b><b data-b="left"></b><b data-b="right"></b></div>
+   <div class="ab"><button type="button" data-b="bombs" hidden><svg viewBox="-66 -66 132 132" aria-hidden="true"><circle r="66"/></svg><canvas width="16" height="16"></canvas></button><button type="button" data-b="A" data-l="Talk, open or swing sword" aria-label="Talk, open or swing sword"><canvas width="16" height="16"></canvas></button><button type="button" data-b="bell" data-l="Ring the bell" aria-label="Ring the bell" hidden><canvas width="16" height="16"></canvas></button><button type="button" data-b="feather" data-l="Hop" aria-label="Hop" hidden><canvas width="16" height="16"></canvas></button></div>
+-  <div class="bar"><button type="button" data-b="start" data-t="Map">Map</button><button type="button" data-b="settings" id="settings" data-t="Settings">Settings</button></div>
+-  <div class="keys"><span data-t="Arrows or WASD to move. X is the hand and sword, Z the bell, C the puffers, V the feather. Enter opens the map, Esc the settings."></span></div>
++  <div class="bar"><button type="button" id="turn">Missing: left</button><button type="button" id="next">Next room</button><button type="button" id="again">Restart</button></div>
++  <div class="keys"><span>Arrows or WASD to move. One of them is broken.</span></div>
+ </main>
+ <script type="module" src="js/main.js"></script>
+ </body>
+diff --git a/tidebell/src/belts.ts b/tidebell/src/belts.ts
+new file mode 100644
+index 0000000..3a1cccf
+--- /dev/null
++++ b/tidebell/src/belts.ts
+@@ -0,0 +1,263 @@
++// PROTOTYPE, throwaway. Question: do turned puzzles work in all four directions, and is it fun?
++import { Sound } from './audio.ts';
++import { ctx, drawSprite, fillRect } from './canvas.ts';
++import { say } from './dialog.ts';
++import { burst, vibrate } from './effects.ts';
++import { startFade } from './fade.ts';
++import { shoot } from './foe-moves.ts';
++import { TILE } from './grid.ts';
++import { releaseAll } from './input.ts';
++import { paintPad } from './pad.ts';
++import { step } from './player.ts';
++import { type Cell, DIRECTIONS, PUZZLES, SIZE, turned } from './puzzles.ts';
++import { newQuest } from './quest.ts';
++import { resume } from './rooms.ts';
++import { game, player } from './state.ts';
++import { MAPS } from './world.ts';
++
++const LEFT_OF_PUZZLE = 2;
++const TOP_OF_PUZZLE = 1;
++const BELT_SPEED = 0.6;
++// Carried a little past the end, or Wren would stop on the edge.
++const CARRY_PAST_END = 7;
++const SPIT_EVERY = 100;
++const SPIT_SPEED = 1.6;
++const WARNING = 28;
++
++export const proto = { room: 0, missing: 0, flipped: 0, falls: 0 };
++let onSwitch = false;
++let spitTimer = SPIT_EVERY;
++
++const isFinale = () => proto.room === PUZZLES.length - 1;
++// In the finale the first arm is back, and the next one is gone.
++export const quarters = () => (proto.missing + (isFinale() ? 1 : 0)) % 4;
++const missing = () => DIRECTIONS[quarters()];
++
++export const status = () =>
++  `Room ${proto.room + 1}/${PUZZLES.length}   Falls ${proto.falls + game.quest.deaths}`;
++
++const rows = () => PUZZLES[proto.room].rows;
++
++// From the room back to the puzzle as it is drawn in the table.
++export function drawnCell(tx: number, ty: number): Cell {
++  return turned([tx - LEFT_OF_PUZZLE, ty - TOP_OF_PUZZLE], (4 - quarters()) % 4);
++}
++
++function roomCell(cell: Cell): Cell {
++  const [x, y] = turned(cell, quarters());
++  return [x + LEFT_OF_PUZZLE, y + TOP_OF_PUZZLE];
++}
++
++const mark = (tx: number, ty: number) => {
++  const [x, y] = drawnCell(tx, ty);
++  return x < 0 || y < 0 || x >= SIZE || y >= SIZE ? '#' : rows()[y][x];
++};
++
++const find = (tile: string): Cell | null => {
++  const y = rows().findIndex(row => row.includes(tile));
++  return y < 0 ? null : roomCell([rows()[y].indexOf(tile), y]);
++};
++
++// Where "left" of the table points in the room.
++function drawnLeft(): Cell {
++  return (
++    [
++      [-1, 0],
++      [0, -1],
++      [1, 0],
++      [0, 1],
++    ] as Cell[]
++  )[quarters()];
++}
++
++function beltAt(x: number, y: number): Cell | null {
++  const belt = '<>'.indexOf(mark(Math.floor(x / TILE), Math.floor(y / TILE)));
++  if (belt < 0) return null;
++  const way = belt === proto.flipped ? 1 : -1;
++  const [dx, dy] = drawnLeft();
++  return [dx * way, dy * way];
++}
++
++const feet = (): Cell => [player.x + 8, player.y + 11.5];
++
++function beltUnderfoot() {
++  const [x, y] = feet();
++  const here = beltAt(x, y);
++  if (here) return here;
++  for (const way of [1, -1]) {
++    const [dx, dy] = drawnLeft().map(d => d * way);
++    const behind = beltAt(x - dx * CARRY_PAST_END, y - dy * CARRY_PAST_END);
++    if (behind && behind[0] === dx && behind[1] === dy) return behind;
++  }
++  return null;
++}
++
++// Wren is narrower than a tile. Off the center line, the wall next to a lane would stop belts and hits.
++export function pullToCenterLine(most: number) {
++  const [x, y] = feet();
++  const off = drawnLeft()[0] ? (y % TILE) - TILE / 2 : (x % TILE) - TILE / 2;
++  const pull = -Math.sign(off) * Math.min(most, Math.abs(off));
++  if (drawnLeft()[0]) step(0, pull);
++  else step(pull, 0);
++}
++
++export function updateBelts() {
++  const belt = beltUnderfoot();
++  if (belt && !player.fall) {
++    const moved = belt[0] ? step(belt[0] * BELT_SPEED, 0) : step(0, belt[1] * BELT_SPEED);
++    if (!moved) pullToCenterLine(1);
++  }
++  const [x, y] = feet();
++  const tile = mark(Math.floor(x / TILE), Math.floor(y / TILE));
++  if (tile === 'O' && !player.fall) pullToCenterLine(1);
++  if (tile === '*' && !onSwitch) {
++    proto.flipped = 1 - proto.flipped;
++    Sound.fx('door');
++    game.shake = 5;
++  }
++  onSwitch = tile === '*';
++  updateSpitter();
++  if (tile === 'G' && !game.fade) finishRoom();
++}
++
++function updateSpitter() {
++  const spitter = find('T');
++  if (!spitter || --spitTimer > 0) return;
++  spitTimer = SPIT_EVERY;
++  const [dx, dy] = drawnLeft();
++  const [x, y] = spitter.map(t => t * TILE + 8);
++  shoot(x + dx * 14, y + dy * 14, dx * SPIT_SPEED, dy * SPIT_SPEED);
++}
++
++function finishRoom() {
++  Sound.fx('secret');
++  vibrate(30);
++  burst(player.x + 8, player.y + 8, '#ffe45c', 16);
++  const last = isFinale();
++  startFade(() => {
++    if (last) proto.missing = (proto.missing + 1) % 4;
++    proto.room = last ? 0 : proto.room + 1;
++    if (last) proto.falls = 0;
++    loadRoom(!last);
++    if (last)
++      say([
++        'That was all five rooms. Thank you!',
++        'Now the same rooms with another arm gone. Turned to match.',
++      ]);
++  });
++}
++
++const ANNOUNCE: (() => string | string[])[] = [
++  () => [
++    `CRUNCH! Something bit the ${missing().toUpperCase()} off your pad.`,
++    'Three directions are left. The belts still know the fourth.',
++  ],
++  () => 'Pits lead back to the start. They do not hurt.',
++  () => 'A switch turns ALL the belts round.',
++  () => 'This statue spits. A hit throws you back a step. Could that be useful?',
++  () =>
++    `The ${DIRECTIONS[proto.missing].toUpperCase()} is back, with tape! But now the ${missing().toUpperCase()} is gone.`,
++];
++
++export function loadRoom(keepFalls = true) {
++  if (keepFalls) proto.falls += game.quest.deaths;
++  releaseAll();
++  const size = { w: 12, h: 10 };
++  MAPS.wreck.rooms['0,0'] = Array.from({ length: size.h }, (_, ty) =>
++    Array.from({ length: size.w }, (_, tx) => {
++      const tile = mark(tx, ty);
++      return tile === 'T' ? 'n' : '#O'.includes(tile) ? tile : '.';
++    }).join(''),
++  );
++  Object.assign(proto, { flipped: 0 });
++  onSwitch = false;
++  spitTimer = SPIT_EVERY;
++  const [tx, ty] = find('S') as Cell;
++  const at = { map: 'wreck' as const, rx: 0, ry: 0, x: tx * TILE, y: ty * TILE - 3, tide: 0 };
++  resume({ ...newQuest(), tide: 0, cp: at });
++  game.roomNameTicks = 0;
++  const taped = isFinale() ? DIRECTIONS[proto.missing] : null;
++  paintPad(missing(), taped);
++  (document.getElementById('turn') as HTMLElement).textContent = `Missing: ${missing()}`;
++  if (proto.room === 0 || isFinale()) {
++    game.shake = 14;
++    Sound.fx('boom');
++    vibrate(80);
++  }
++  say(ANNOUNCE[proto.room]());
++}
++
++export function startPuzzles() {
++  proto.missing = Math.floor(Math.random() * 4);
++  loadRoom(false);
++  const onTap = (id: string, act: () => void) =>
++    document.getElementById(id)?.addEventListener('click', e => {
++      (e.currentTarget as HTMLElement).blur();
++      if (game.fade) return;
++      Sound.unlock();
++      act();
++      loadRoom();
++    });
++  onTap('turn', () => {
++    proto.missing = (proto.missing + 1) % 4;
++  });
++  onTap('next', () => {
++    proto.room = (proto.room + 1) % PUZZLES.length;
++  });
++  onTap('again', () => {});
++}
++
++const CHEVRON = [0, 1, 2, 3];
++
++function drawBelt(left: number, top: number, [dx, dy]: Cell) {
++  ctx.save();
++  ctx.translate(left + 8, top + 8);
++  ctx.rotate(Math.atan2(dy, dx));
++  ctx.translate(-8, -8);
++  fillRect(0, 0, 16, 16, '#1b1233');
++  fillRect(0, 2, 16, 12, '#4b5876');
++  const shift = Math.floor(game.tick * BELT_SPEED) % 8;
++  for (const start of [-8, 0, 8])
++    for (const i of CHEVRON) {
++      const x = start + shift + 5 - i;
++      if (x < 0 || x > 15) continue;
++      fillRect(x, 7 - i, 1, 1, '#ffd02e');
++      fillRect(x, 8 + i, 1, 1, '#ffd02e');
++    }
++  ctx.restore();
++}
++
++function drawSwitch(left: number, top: number) {
++  fillRect(left + 1, top + 1, 14, 14, '#1b1233');
++  fillRect(left + 2, top + (onSwitch ? 3 : 2), 12, onSwitch ? 11 : 10, proto.flipped ? '#5fd08a' : '#ea4b35');
++  fillRect(left + 4, top + 6, 8, 1, '#fff');
++  fillRect(left + 4, top + 9, 8, 1, '#fff');
++  fillRect(left + 10, top + 5, 1, 3, '#fff');
++  fillRect(left + 5, top + 8, 1, 3, '#fff');
++}
++
++function drawSpitter(left: number, top: number) {
++  const [dx, dy] = drawnLeft();
++  const loads = spitTimer < WARNING;
++  const size = loads ? 8 : 6;
++  const x = left + 8 + dx * 6 - size / 2;
++  const y = top + 8 + dy * 6 - size / 2;
++  fillRect(x - 1, y - 1, size + 2, size + 2, '#1b1233');
++  fillRect(x, y, size, size, loads && game.tick % 6 < 3 ? '#fff' : '#7cc0fa');
++}
++
++export function drawBelts() {
++  for (let ty = 0; ty < 10; ty++)
++    for (let tx = 0; tx < 12; tx++) {
++      const [left, top] = [tx * TILE, ty * TILE];
++      const belt = beltAt(left + 8, top + 8);
++      if (belt) drawBelt(left, top, belt);
++      const tile = mark(tx, ty);
++      if (tile === '*') drawSwitch(left, top);
++      if (tile === 'T') drawSpitter(left, top);
++      if (tile === 'G') {
++        fillRect(left + 2, top + 2, 12, 12, '#ffe45c55');
++        drawSprite('bosskey', left, top - 1 + Math.round(Math.sin(game.tick * 0.08) * 1.5));
++      }
++    }
++}
+diff --git a/tidebell/src/canvas.ts b/tidebell/src/canvas.ts
+index d523b79..724c66d 100644
+--- a/tidebell/src/canvas.ts
++++ b/tidebell/src/canvas.ts
+@@ -2,10 +2,10 @@ import { paintText, textWidth } from './font.ts';
+ import { context2d, INK, SPRITES, type SpriteName } from './sprites.ts';
+ import type { Rect } from './types.ts';
+ 
+-export const SCREEN_W = 160;
+-export const SCREEN_H = 144;
+-export const ROOM_H = 128;
+-export const TEXT_WIDTH = 140;
++export const SCREEN_W = 192;
++export const SCREEN_H = 176;
++export const ROOM_H = 160;
++export const TEXT_WIDTH = 172;
+ export const GOLD = '#ffd02e';
+ 
+ const OUTLINE = [
+diff --git a/tidebell/src/dialog.ts b/tidebell/src/dialog.ts
+index cc6061b..2a42601 100644
+--- a/tidebell/src/dialog.ts
++++ b/tidebell/src/dialog.ts
+@@ -1,5 +1,5 @@
+ import { Sound } from './audio.ts';
+-import { drawBox, drawText, fillRect, GOLD, TEXT_WIDTH } from './canvas.ts';
++import { drawBox, drawText, fillRect, GOLD, ROOM_H, SCREEN_W, TEXT_WIDTH } from './canvas.ts';
+ import { wrapText } from './font.ts';
+ import { tr } from './lang.ts';
+ import { game, ignoreHeldButton, input, player } from './state.ts';
+@@ -32,7 +32,7 @@ function openDialog({ text, vars, onClose, onYes }: Pick<Dialog, 'text' | 'vars'
+     onClose,
+     onYes,
+     yes: true,
+-    atTop: player.y > 66 && game.mode === 'play',
++    atTop: player.y > 80 && game.mode === 'play',
+     showsButton: false,
+   };
+   player.charge = 0;
+@@ -78,8 +78,8 @@ export function updateDialog(d: Dialog) {
+ }
+ 
+ export function drawDialog(d: Dialog) {
+-  const y = d.atTop ? 4 : 84;
+-  drawBox(4, y, 152, 40);
++  const y = d.atTop ? 4 : ROOM_H - 44;
++  drawBox(4, y, SCREEN_W - 8, 40);
+   let left = Math.floor(d.letters);
+   d.pages[d.page].forEach((line, i) => {
+     drawText(line.slice(0, Math.max(0, left)), 10, y + 6 + i * 10);
+@@ -88,9 +88,9 @@ export function drawDialog(d: Dialog) {
+   if (!isComplete(d)) return;
+   if (asksNow(d)) drawAnswers(d, y + (d.atTop ? 38 : -18));
+   else if (game.tick % 40 < 26) {
+-    fillRect(146, y + 33, 5, 1, '#fff');
+-    fillRect(147, y + 34, 3, 1, '#fff');
+-    fillRect(148, y + 35, 1, 1, '#fff');
++    fillRect(SCREEN_W - 14, y + 33, 5, 1, '#fff');
++    fillRect(SCREEN_W - 13, y + 34, 3, 1, '#fff');
++    fillRect(SCREEN_W - 12, y + 35, 1, 1, '#fff');
+   }
+ }
+ 
+diff --git a/tidebell/src/draw-world.ts b/tidebell/src/draw-world.ts
+index 5ec8ea6..4d19813 100644
+--- a/tidebell/src/draw-world.ts
++++ b/tidebell/src/draw-world.ts
+@@ -1,3 +1,4 @@
++import { drawBelts } from './belts.ts';
+ import { ctx, drawBox, drawSprite, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
+ import { drawEntity } from './draw-entity.ts';
+ import { drawPlayer } from './draw-player.ts';
+@@ -21,6 +22,7 @@ export function drawWorld() {
+   else {
+     if (game.shake) ctx.translate(game.shake % 4 < 2 ? 1 : -1, game.shake % 3 ? 0 : 1);
+     drawRoom(currentRoom(), 0, 0);
++    drawBelts();
+   }
+   drawBodies();
+   for (const s of game.shots) drawSprite('bubble', s.x - 4, s.y - 4, { flip: (game.tick >> 3) % 2 === 1 });
+diff --git a/tidebell/src/entities.ts b/tidebell/src/entities.ts
+index a53d3b1..2a6065b 100644
+--- a/tidebell/src/entities.ts
++++ b/tidebell/src/entities.ts
+@@ -1,4 +1,5 @@
+ import { Sound } from './audio.ts';
++import { pullToCenterLine } from './belts.ts';
+ import { ROOM_H, SCREEN_W } from './canvas.ts';
+ import { hurtPlayer } from './combat.ts';
+ import { updateFoe } from './creatures.ts';
+@@ -93,7 +94,8 @@ function updateShot(s: Shot) {
+   }
+   if (s.dead || player.z >= 8 || !overlap(player.x + 4, player.y + 4, 8, 10, s.x + 1, s.y + 1, 6, 6)) return;
+   s.dead = true;
+-  hurtPlayer(1, s.x + 4, s.y + 4);
++  pullToCenterLine(TILE / 2);
++  hurtPlayer(1, player.x + 8 - Math.sign(s.vx) * 8, player.y + 8 - Math.sign(s.vy) * 8);
+ }
+ 
+ const foesLeft = () => game.entities.some(e => e.foe);
+diff --git a/tidebell/src/foe-moves.ts b/tidebell/src/foe-moves.ts
+index 3d58bf6..47ac859 100644
+--- a/tidebell/src/foe-moves.ts
++++ b/tidebell/src/foe-moves.ts
+@@ -1,11 +1,12 @@
+ import { Sound } from './audio.ts';
++import { ROOM_H, SCREEN_W } from './canvas.ts';
+ import { overlap } from './grid.ts';
+ import { game } from './state.ts';
+ import { anyTile, isSolid } from './tiles.ts';
+ import type { Foe } from './types.ts';
+ 
+ function foeFits(e: Foe, x: number, y: number) {
+-  if (x < 8 || y < 8 || x + e.w > 152 || y + e.h > 122) return false;
++  if (x < 8 || y < 8 || x + e.w > SCREEN_W - 8 || y + e.h > ROOM_H - 6) return false;
+   if (e.type === 'bat') return true;
+   const inset = e.w > 16 ? 4 : 2;
+   return (
+diff --git a/tidebell/src/grid.ts b/tidebell/src/grid.ts
+index d715551..2abb193 100644
+--- a/tidebell/src/grid.ts
++++ b/tidebell/src/grid.ts
+@@ -2,8 +2,8 @@ import type { Direction, Direction8, Point } from './types.ts';
+ 
+ export const TILE = 16;
+ 
+-export const ROOM_COLS = 10;
+-export const ROOM_ROWS = 8;
++export const ROOM_COLS = 12;
++export const ROOM_ROWS = 10;
+ 
+ export const DIR: Record<Direction, Point> = { D: [0, 1], U: [0, -1], L: [-1, 0], R: [1, 0] };
+ 
+diff --git a/tidebell/src/hud.ts b/tidebell/src/hud.ts
+index 554c8a4..1070310 100644
+--- a/tidebell/src/hud.ts
++++ b/tidebell/src/hud.ts
+@@ -1,10 +1,10 @@
+-import { dimScreen, drawIcon, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
++import { status } from './belts.ts';
++import { dimScreen, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
+ import { CASES } from './case.ts';
+ import { prefs } from './save.ts';
+ import { INK } from './sprites.ts';
+ import { game } from './state.ts';
+ import type { Rect } from './types.ts';
+-import { isDungeon } from './world.ts';
+ 
+ const HEARTS_PER_ROW = 7;
+ const RED = '#ef3b4a';
+@@ -42,19 +42,14 @@ export function drawButtonPlate() {
+ }
+ 
+ export function drawHud() {
+-  const { shells, keys, map, max } = game.quest;
++  const { max } = game.quest;
+   fillRect(0, ROOM_H, SCREEN_W, 16, GOLD);
+   fillRect(0, ROOM_H, SCREEN_W, 1, INK);
+-  drawIcon('shell', 4, ROOM_H + 3, [3, 4, 10, 11]);
+-  drawText(String(shells), 16, ROOM_H + 5, INK);
+-  if (isDungeon(map)) {
+-    drawIcon('key', 42, ROOM_H + 1, [4, 1, 8, 14]);
+-    drawText(String(keys[map]), 51, ROOM_H + 5, INK);
+-  }
++  drawText(status(), 4, ROOM_H + 5, INK);
+   const top = ROOM_H + (max > HEARTS_PER_ROW * 2 ? 1 : 4);
+   for (let i = 0; i < max / 2; i++)
+     drawHeart(
+-      103 + (i % HEARTS_PER_ROW) * 8,
++      SCREEN_W - 57 + (i % HEARTS_PER_ROW) * 8,
+       top + Math.floor(i / HEARTS_PER_ROW) * 8,
+       game.quest.hp - i * 2,
+     );
+diff --git a/tidebell/src/input.ts b/tidebell/src/input.ts
+index 713b163..72627d1 100644
+--- a/tidebell/src/input.ts
++++ b/tidebell/src/input.ts
+@@ -3,6 +3,7 @@ import { canvas, SCREEN_H, SCREEN_W } from './canvas.ts';
+ import { asksNow } from './dialog.ts';
+ import { tapSettings } from './draw-settings.ts';
+ import { ITEMS, isItem } from './items.ts';
++import { pad } from './pad.ts';
+ import { game, input } from './state.ts';
+ import { tapTitle } from './title.ts';
+ import type { Button } from './types.ts';
+@@ -40,6 +41,7 @@ const sourcesHolding: Partial<Record<Button, Set<string>>> = {};
+ export function press(button: Button, down: boolean, source: string) {
+   sourcesHolding[button] ??= new Set();
+   const held = sourcesHolding[button];
++  if (down && button === pad.missing) return;
+   if (down) {
+     if (!held.size) {
+       input.hit[button] = true;
+@@ -55,7 +57,7 @@ export function press(button: Button, down: boolean, source: string) {
+   document.querySelector(`[data-b="${button}"]`)?.classList.toggle('on', input.held[button]);
+ }
+ 
+-function releaseAll() {
++export function releaseAll() {
+   for (const [button, held] of Object.entries(sourcesHolding)) {
+     held.clear();
+     press(button as Button, false, '');
+diff --git a/tidebell/src/main.ts b/tidebell/src/main.ts
+index 1ca9632..d8085ca 100644
+--- a/tidebell/src/main.ts
++++ b/tidebell/src/main.ts
+@@ -1,4 +1,4 @@
+-import { Sound } from './audio.ts';
++import { startPuzzles } from './belts.ts';
+ import { placeShownButton } from './buttons.ts';
+ import { canvas, SCREEN_H, SCREEN_W } from './canvas.ts';
+ import { CASES, paintCase } from './case.ts';
+@@ -53,5 +53,5 @@ applyPrefs();
+ listen();
+ new ResizeObserver(fitScreen).observe(bay);
+ fitScreen();
+-Sound.play('title');
++startPuzzles();
+ requestAnimationFrame(runFrame);
+diff --git a/tidebell/src/pad.ts b/tidebell/src/pad.ts
+new file mode 100644
+index 0000000..85ddab7
+--- /dev/null
++++ b/tidebell/src/pad.ts
+@@ -0,0 +1,30 @@
++// PROTOTYPE, throwaway: the d-pad with one arm bitten off, and another one taped back on.
++import { DIRECTIONS, type Missing } from './puzzles.ts';
++
++export const pad: { missing: Missing | null } = { missing: null };
++
++// Drawn for the left arm in a box of 100 x 100, and turned for the others.
++const EDGE = 'L37 41Q43 39 44 45Q50 48 45 52Q47 58 39 58Q40 63 34 62';
++const CORE = 'M33 33H67V67H33V62Q40 63 39 58Q47 58 45 52Q50 48 44 45Q43 39 37 41L33 38Z';
++const ARM = `M34 34V38${EDGE}V66H13Q7 66 7 60V40Q7 34 13 34Z`;
++const WHOLE = '<rect x="7" y="34" width="32" height="32" rx="6"/>';
++const HOLE = `<path d="M13 34H52V66H13Q7 66 7 60V40Q7 34 13 34Z" fill="#8a5a06"/><path d="M13 37H52V66H13Q9 66 9 61V42Q9 37 13 37Z" fill="#5d3a06"/><circle cx="21" cy="51" r="6.4" fill="#2f6b4a"/><circle cx="21" cy="51" r="3.7" fill="#f6cf86"/><path d="M42 46Q33 38 27 43T13 42M41 56Q33 65 26 59T14 61" fill="none" stroke="#ea4b35" stroke-width="1.7" stroke-linecap="round"/>`;
++const STRIP = (x: number, y: number, turn: number) =>
++  `<g transform="rotate(${turn} ${x} ${y})"><rect x="${x - 12}" y="${y - 4.5}" width="24" height="9" fill="#f3ead2"/><path d="M${x - 11.5} ${y - 4.5}v9M${x + 11.5} ${y - 4.5}v9" stroke="#bfae82" stroke-dasharray="1.5 1.5"/></g>`;
++const TAPE = `<path d="M34 38${EDGE}" fill="none" stroke="#f3ead2" stroke-width="1.5"/>${STRIP(36, 45, -14)}${STRIP(37, 57, 9)}`;
++
++const turn = (direction: Missing, shape: string) =>
++  `<g transform="rotate(${DIRECTIONS.indexOf(direction) * 90} 50 50)">${shape}</g>`;
++
++export function paintPad(missing: Missing, taped: Missing | null) {
++  pad.missing = missing;
++  const element = document.getElementById('pad') as HTMLElement;
++  const arms = DIRECTIONS.filter(d => d !== missing).map(d => turn(d, WHOLE));
++  const shape = arms.join('') + turn(missing, `<path d="${CORE}"/>`);
++  element.querySelector('svg')?.remove();
++  element.insertAdjacentHTML(
++    'afterbegin',
++    `<svg viewBox="0 0 100 100" aria-hidden="true">${turn(missing, HOLE)}<g fill="#c98508" transform="translate(0 2.9)">${shape}</g><g fill="#1b1233">${shape}</g>${taped ? turn(taped, TAPE) : ''}${turn(missing, `<path class="lost" d="${ARM}" fill="#1b1233"/>`)}</svg>`,
++  );
++  for (const d of DIRECTIONS) element.querySelector(`[data-b=${d}]`)?.classList.toggle('gone', d === missing);
++}
+diff --git a/tidebell/src/player.ts b/tidebell/src/player.ts
+index 4aa625a..a558169 100644
+--- a/tidebell/src/player.ts
++++ b/tidebell/src/player.ts
+@@ -1,6 +1,5 @@
+ import { Sound } from './audio.ts';
+ import { ROOM_H, SCREEN_W } from './canvas.ts';
+-import { hurtPlayer } from './combat.ts';
+ import { clamp, DIR, overlap, TILE } from './grid.ts';
+ import { interact, unlockDoor } from './interact.ts';
+ import { ITEMS, useItem } from './items.ts';
+@@ -45,7 +44,7 @@ function climbOut() {
+   [player.x, player.y] = player.entry;
+   player.safe = 0;
+   if (playerBlocked(player.x, player.y)) turnTide();
+-  hurtPlayer(1, player.x + 8, player.y + 8);
++  game.quest.deaths++;
+   player.pushX = player.pushY = 0;
+ }
+ 
+@@ -63,7 +62,7 @@ function useButtons() {
+   }
+ }
+ 
+-function step(dx: number, dy: number) {
++export function step(dx: number, dy: number) {
+   const [signX, signY] = [Math.sign(dx), Math.sign(dy)];
+   for (let left = Math.abs(dx + dy); left > 0; left--) {
+     const length = Math.min(1, left);
+@@ -102,8 +101,8 @@ function move() {
+ function bePushed() {
+   const { pushX, pushY } = player;
+   if (Math.abs(pushX) + Math.abs(pushY) <= 0.3) return false;
+-  if (player.x + pushX > -3 && player.x + pushX < 147) step(pushX, 0);
+-  if (player.y + pushY > -6 && player.y + pushY < 115) step(0, pushY);
++  if (player.x + pushX > -3 && player.x + pushX < SCREEN_W - 13) step(pushX, 0);
++  if (player.y + pushY > -6 && player.y + pushY < ROOM_H - 13) step(0, pushY);
+   player.pushX *= 0.8;
+   player.pushY *= 0.8;
+   return player.safe > 56;
+@@ -193,18 +192,21 @@ function closeShuttersBehindPlayer() {
+ }
+ 
+ function leaveRoom() {
+-  const nx = player.x < -4 ? -1 : player.x > 148 ? 1 : 0;
+-  const ny = player.y < -7 ? -1 : player.y > 116 ? 1 : 0;
++  const nx = player.x < -4 ? -1 : player.x > SCREEN_W - 12 ? 1 : 0;
++  const ny = player.y < -7 ? -1 : player.y > ROOM_H - 12 ? 1 : 0;
+   if (!nx && !ny) return;
+   const { rx, ry } = game.quest;
+   if (!roomRows(rx + nx, ry + ny)) {
+-    player.x = clamp(player.x, -3, 147);
+-    player.y = clamp(player.y, -6, 115);
++    player.x = clamp(player.x, -3, SCREEN_W - 13);
++    player.y = clamp(player.y, -6, ROOM_H - 13);
+     return;
+   }
+   const oldRoom = currentRoom();
+   const from: Point = [player.x - nx * SCREEN_W, player.y - ny * ROOM_H];
+-  const to: Point = [nx ? (nx > 0 ? 1 : 143) : player.x, ny ? (ny > 0 ? -5 : 112) : player.y];
++  const to: Point = [
++    nx ? (nx > 0 ? 1 : SCREEN_W - 17) : player.x,
++    ny ? (ny > 0 ? -5 : ROOM_H - 16) : player.y,
++  ];
+   enterRoom(rx + nx, ry + ny);
+   clearBushesAt(...to);
+   game.particles = [];
+diff --git a/tidebell/src/puzzles.ts b/tidebell/src/puzzles.ts
+new file mode 100644
+index 0000000..9e248a9
+--- /dev/null
++++ b/tidebell/src/puzzles.ts
+@@ -0,0 +1,104 @@
++// PROTOTYPE, throwaway. Every puzzle is drawn once, for a missing LEFT, and turned for the others.
++// # wall   . floor   O pit   < > belts   * switch: turns all belts round   T spits to the left
++// S start  G goal
++export const PUZZLES = [
++  {
++    name: 'The belt',
++    rows: ['<<<<<<<<', '.######.', '.#......', '.#......', '.#..S...', '.#......', '.#......', 'G#######'],
++  },
++  {
++    name: 'Mind the end',
++    rows: ['G<<<<#..', '####.#..', 'OO<<<<<<', '#######.', '#.......', '#.......', '#.S.....', '########'],
++  },
++  {
++    name: 'The switch',
++    rows: ['G>>>>>>>', '#######.', '###.....', '###..S..', '###.....', '<<<<<<<<', '*######.', '........'],
++  },
++  {
++    name: 'The spitter',
++    rows: ['########', 'G<<<####', '###.####', '###...T#', '#####.##', '#.....##', '#..S..##', '########'],
++  },
++  {
++    name: 'Another one gone',
++    rows: ['G>>>>>>>', '#######.', '#*...T#.', '#.##.##.', '#.......', 'OO<<<<<<', '###....#', '###S####'],
++  },
++];
++
++export const SIZE = 8;
++export const DIRECTIONS = ['left', 'up', 'right', 'down'] as const;
++export type Missing = (typeof DIRECTIONS)[number];
++
++export type Cell = [x: number, y: number];
++
++// Turning left to up, up to right and so on: a quarter turn clockwise each.
++export function turned([x, y]: Cell, quarters: number): Cell {
++  let cell: Cell = [x, y];
++  for (let i = 0; i < quarters; i++) cell = [SIZE - 1 - cell[1], cell[0]];
++  return cell;
++}
++
++export type Action = 'wait' | 'up' | 'right' | 'down';
++const STEPS: Record<Exclude<Action, 'wait'>, Cell> = { up: [0, -1], right: [1, 0], down: [0, 1] };
++
++// Which way to the goal from every position Wren can reach. Positions that are missing are traps.
++export function solve(rows: string[]) {
++  const at = (x: number, y: number) => rows[y]?.[x] ?? '#';
++  const isSolid = (x: number, y: number) => '#T'.includes(at(x, y));
++  const find = (tile: string): Cell => {
++    const y = rows.findIndex(row => row.includes(tile));
++    return [rows[y].indexOf(tile), y];
++  };
++  const start = find('S');
++  const inFireLine = (x: number, y: number) => {
++    for (let i = x + 1; i < SIZE; i++) {
++      if (at(i, y) === 'T') return true;
++      if (isSolid(i, y)) return false;
++    }
++    return false;
++  };
++  const arrive = (x: number, y: number, flipped: number) => {
++    if (at(x, y) === 'O') return `${start},${flipped}`;
++    return `${x},${y},${at(x, y) === '*' ? 1 - flipped : flipped}`;
++  };
++  const movesFrom = (key: string) => {
++    const [x, y, flipped] = key.split(',').map(Number);
++    const moves: [Action, string][] = [];
++    for (const [action, [dx, dy]] of Object.entries(STEPS) as [Action, Cell][])
++      if (!isSolid(x + dx, y + dy)) moves.push([action, arrive(x + dx, y + dy, flipped)]);
++    const belt = '<>'.indexOf(at(x, y));
++    const carried = belt < 0 ? (inFireLine(x, y) ? -1 : 0) : belt === flipped ? -1 : 1;
++    if (carried && !isSolid(x + carried, y)) moves.push(['wait', arrive(x + carried, y, flipped)]);
++    return moves;
++  };
++  const reached = new Map<string, [Action, string][]>();
++  const queue = [`${start},0`];
++  for (const key of queue) {
++    if (reached.has(key)) continue;
++    const isGoal = key.startsWith(`${find('G')},`);
++    reached.set(key, isGoal ? [] : movesFrom(key));
++    queue.push(...(reached.get(key) as [Action, string][]).map(([, to]) => to));
++  }
++  const plan = new Map<string, Action>();
++  let ends = [...reached.keys()].filter(key => key.startsWith(`${find('G')},`));
++  const solved = new Set(ends);
++  let steps = 0;
++  const distance = new Map(ends.map(key => [key, 0]));
++  while (ends.length) {
++    steps++;
++    const before: string[] = [];
++    for (const [key, moves] of reached) {
++      const move = !solved.has(key) && moves.find(([, to]) => ends.includes(to));
++      if (!move) continue;
++      plan.set(key, move[0]);
++      distance.set(key, steps);
++      before.push(key);
++    }
++    for (const key of before) solved.add(key);
++    ends = before;
++  }
++  return {
++    plan,
++    traps: [...reached.keys()].filter(key => !solved.has(key)),
++    length: distance.get(`${start},0`),
++  };
++}
+diff --git a/tidebell/src/save.ts b/tidebell/src/save.ts
+index cc1a4da..c199c7d 100644
+--- a/tidebell/src/save.ts
++++ b/tidebell/src/save.ts
+@@ -8,29 +8,10 @@ const PREFS_KEY = 'tidebell-settings';
+ const BACKUP_KEY = 'tidebell-backup-';
+ const FILE_COUNT = 6;
+ 
+-// Browsers may block storage, for example in private mode.
+-function readText(key: string) {
+-  try {
+-    return localStorage.getItem(key);
+-  } catch {
+-    return null;
+-  }
+-}
+-
+-function writeText(key: string, text: string) {
+-  try {
+-    localStorage.setItem(key, text);
+-    return true;
+-  } catch {
+-    return false;
+-  }
+-}
+-
+-function removeText(key: string) {
+-  try {
+-    localStorage.removeItem(key);
+-  } catch {}
+-}
++// PROTOTYPE: nothing is stored.
++const readText = (_key: string): string | null => null;
++const writeText = (_key: string, _text: string) => true;
++const removeText = (_key: string) => {};
+ 
+ function parseOr<T>(fallback: T, parse: () => T) {
+   try {
+diff --git a/tidebell/src/test-handle.ts b/tidebell/src/test-handle.ts
+index 1b09da2..f032a45 100644
+--- a/tidebell/src/test-handle.ts
++++ b/tidebell/src/test-handle.ts
+@@ -1,7 +1,9 @@
++import * as beltsModule from './belts.ts';
+ import { draw } from './draw.ts';
+ import { rowMiddle } from './draw-settings.ts';
+ import { press } from './input.ts';
+ import { playTime } from './places.ts';
++import * as puzzlesModule from './puzzles.ts';
+ import { newQuest } from './quest.ts';
+ import { resume, warp } from './rooms.ts';
+ import { files, prefs, writeFile } from './save.ts';
+@@ -33,3 +35,6 @@ const handle = {
+ };
+ 
+ Object.assign(window, { tidebell: handle });
++
++// PROTOTYPE: for the bot that plays every room in every direction.
++Object.assign(window, { proto: { ...beltsModule, ...puzzlesModule } });
+diff --git a/tidebell/src/update.ts b/tidebell/src/update.ts
+index aa37a5b..085428d 100644
+--- a/tidebell/src/update.ts
++++ b/tidebell/src/update.ts
+@@ -1,4 +1,4 @@
+-import { Sound } from './audio.ts';
++import { updateBelts } from './belts.ts';
+ import { updateDialog } from './dialog.ts';
+ import { updateParticles } from './effects.ts';
+ import { updateEnding } from './ending.ts';
+@@ -6,11 +6,11 @@ import { updateEntities } from './entities.ts';
+ import { updateFade } from './fade.ts';
+ import { updateGameOver } from './game-over.ts';
+ import { updateWave } from './items.ts';
+-import { openMenu, updateMenu } from './menu.ts';
++import { updateMenu } from './menu.ts';
+ import { updatePlayer } from './player.ts';
+ import { updateSlide } from './rooms.ts';
+-import { openSettings, updateSettings } from './settings.ts';
+-import { closeSettings, game, input } from './state.ts';
++import { updateSettings } from './settings.ts';
++import { game } from './state.ts';
+ import { updateTitle } from './title.ts';
+ 
+ const MODES = {
+@@ -22,12 +22,6 @@ const MODES = {
+ };
+ 
+ export function update() {
+-  if (input.hit.settings && !game.fade) {
+-    if (game.settings) closeSettings();
+-    else openSettings('main');
+-    Sound.fx('ok');
+-    return;
+-  }
+   if (game.settings) return updateSettings(game.settings);
+   game.tick++;
+   if (game.shake > 0) game.shake--;
+@@ -42,12 +36,13 @@ function updatePlay() {
+   if (game.dialog) return updateDialog(game.dialog);
+   if (game.wave) return updateWave(game.wave);
+   if (game.slide) return updateSlide(game.slide);
+-  if (input.hit.start) return openMenu();
+   if (game.hitStop > 0) {
+     game.hitStop--;
+     return;
+   }
+   updatePlayer();
+   const interrupted = game.dialog || game.wave || game.slide || game.fade || game.mode !== 'play';
+-  if (!interrupted) updateEntities();
++  if (interrupted) return;
++  updateEntities();
++  updateBelts();
+ }
+diff --git a/tidebell/src/world.ts b/tidebell/src/world.ts
+index 8615d34..6a5e063 100644
+--- a/tidebell/src/world.ts
++++ b/tidebell/src/world.ts
+@@ -20,6 +20,18 @@ type Loot = [sprite: SpriteName, message: string, howToUse?: string];
+ const room = (s: string) => s.trim().split(/\s+/);
+ 
+ const ALL_MAPS = {
++  wreck: {
++    theme: 'hollow',
++    song: 'dungeon',
++    name: 'The Belts',
++    w: 1,
++    h: 1,
++    rooms: {
++      '0,0': room(
++        `############ #..........# #.n......n.# #...OO.....# #..........# #..........# #.....OO...# #.n......n.# #..........# ############`,
++      ),
++    },
++  },
+   over: {
+     theme: 'over',
+     song: 'over',
+diff --git a/tidebell/style.css b/tidebell/style.css
+index 942cfa6..f13a310 100644
+--- a/tidebell/style.css
++++ b/tidebell/style.css
+@@ -70,7 +70,7 @@ body {
+ main {
+   height: 100%;
+   display: grid;
+-  grid-template: minmax(0, calc((100vw - 16px) * 0.9 + 22px)) minmax(190px, 1fr) auto / 1fr 1fr;
++  grid-template: minmax(0, calc((100vw - 16px) * 0.9167 + 22px)) minmax(190px, 1fr) auto / 1fr 1fr;
+   grid-template-areas: "bay bay" "pad ab" "bar bar";
+ }
+ .glass {
+@@ -179,7 +179,7 @@ canvas {
+   position: relative;
+   --w: min(44vw, 200px, 32vh);
+   --level-with-pad: calc(0.62 * var(--w));
+-  --space-left: calc(100vh - 90vw - 98px - 1.36 * var(--w));
++  --space-left: calc(100vh - 91.7vw - 98px - 1.36 * var(--w));
+   width: var(--w);
+   aspect-ratio: 0.735;
+   margin: clamp(8px, var(--space-left), var(--level-with-pad)) 0 8px;
+@@ -339,7 +339,7 @@ button:focus-visible {
+ }
+ @media (orientation: landscape) {
+   main {
+-    grid-template: minmax(0, 1fr) auto / minmax(140px, 1fr) minmax(0, calc((100vh - 24px) * 1.16)) minmax(
++    grid-template: minmax(0, 1fr) auto / minmax(140px, 1fr) minmax(0, calc((100vh - 24px) * 1.14)) minmax(
+         140px,
+         1fr
+       );
+@@ -410,3 +410,54 @@ button:focus-visible {
+     line-height: 1.5;
+   }
+ }
++
++#pad i {
++  display: none;
++}
++#pad b {
++  z-index: 1;
++}
++#pad b.gone {
++  display: none;
++}
++#pad svg {
++  position: absolute;
++  inset: 0;
++  width: 100%;
++  height: 100%;
++  overflow: visible;
++  pointer-events: none;
++}
++#pad .lost {
++  transform-origin: 26px 50px;
++  animation: fall 1.4s ease-in forwards;
++}
++@keyframes fall {
++  20% {
++    transform: translate(-10px, -12px) rotate(-25deg);
++  }
++  80% {
++    opacity: 1;
++  }
++  100% {
++    transform: translate(-16px, 130px) rotate(-160deg);
++    opacity: 0;
++  }
++}
++@media (prefers-reduced-motion: reduce) {
++  #pad .lost {
++    display: none;
++  }
++}
++.bar button {
++  padding: 0 12px;
++}
++@media (max-width: 379px) {
++  .bar {
++    gap: 6px;
++  }
++  .bar button {
++    padding: 0 9px;
++    font-size: 14px;
++  }
++}

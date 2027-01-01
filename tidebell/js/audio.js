@@ -57,6 +57,6 @@ const Sound = (() => {
     play(n) { if (n === cur) return; cur = n; song = SONGS[n] || null; step = 0; if (ac) next = ac.currentTime + .08; },
     fx(n) { if (ac && on && ac.state === 'running') FX[n](ac.currentTime); },
     pause(p) { if (ac) (p ? ac.suspend() : ac.resume()).catch(() => {}); },
-    toggle() { on = !on; if (master) master.gain.value = on ? .8 : 0; return on; }
+    set(v) { on = v; if (master) master.gain.value = on ? .8 : 0; }
   };
 })();

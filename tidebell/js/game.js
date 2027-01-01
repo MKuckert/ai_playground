@@ -4,7 +4,7 @@ const VW = 160, VH = 144, PH = 128, T = 16;
 const cvs = document.getElementById('screen'), g = cvs.getContext('2d');
 g.imageSmoothingEnabled = false;
 const DIR = { D: [0, 1], U: [0, -1], L: [-1, 0], R: [1, 0] };
-const SAVE = 'tidebell-save-1';
+const SAVE = 'tidebell-save-1', PREFS = 'tidebell-settings';
 const HP_PER = 2;
 const inp = { x: 0, y: 0, held: {}, hit: {} };
 let G = null, state = 'title', tick = 0, titleSel = 0, trans = null, fade = null, dlg = null, wave = null, getting = null, menuT = 0, overT = 0, endT = 0, hitStop = 0, shake = 0;
@@ -15,6 +15,11 @@ const fresh = () => ({ v: 1, map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1, h
 const load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 1 ? s : null; } catch (e) { return null; } };
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) { /* private mode: play on without saving */ } };
 const M = () => MAPS[G.map];
+const prefs = { lang: (navigator.languages || []).map(l => l.slice(0, 2)).find(l => LANGS[l]) || 'en', sound: true };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS))); } catch (e) { /* first visit, or private mode */ }
+if (!LANGS[prefs.lang]) prefs.lang = 'en';
+let cfg = null; // the open settings menu: { sel }
+let teach = false, shown = false; // swap button: about to be explained, lying on the display
 const rkey = () => `${G.map}:${G.rx},${G.ry}`;
 
 // ---- tiles ----
@@ -95,15 +100,18 @@ function resume(s) {
   G = s; if (['14,16', '10,19', '10,20'].some(k => G.mod['belfry:' + k])) G.mod['belfry:14,24'] = G.mod['belfry:15,24'] = '.'; // saves from before the Belfry's first lock moved
   const c = G.cp || { map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1 };
   G.map = c.map; G.tide = c.tide; pl.x = c.x; pl.y = c.y; pl.entry = [c.x, c.y]; pl.dir = 'D';
-  Object.assign(pl, { atk: 0, inv: 0, kx: 0, ky: 0, z: 0, vz: 0, spin: 0, charge: 0, fall: 0 }); dlg = getting = wave = trans = null; parts = [];
+  Object.assign(pl, { atk: 0, inv: 0, kx: 0, ky: 0, z: 0, vz: 0, spin: 0, charge: 0, fall: 0 }); dlg = getting = wave = trans = null; parts = []; teach = false; if (shown) landSwap();
   if (G.hp <= 0) G.hp = Math.max(6, G.max >> 1 << 0); if (G.hp > G.max) G.hp = G.max;
   enterRoom(c.rx, c.ry); clearArrival(c.x, c.y); state = 'play'; roomName = M().name; nameT = 110;
 }
 
 // ---- dialogue ----
-function say(pages, done, choice) {
-  const out = []; for (const p of [].concat(pages)) { let ln = [], cur = ''; for (const w of p.split(' ')) { const t = cur ? cur + ' ' + w : w; if (textW(t) > 140) { ln.push(cur); cur = w; } else cur = t; } ln.push(cur); for (let i = 0; i < ln.length; i += 3) out.push(ln.slice(i, i + 3)); }
-  dlg = { p: out, i: 0, n: 0, done, choice, sel: 0, top: pl.y > 66 && state === 'play' }; pl.charge = 0;
+function wrap(pages, vars) {
+  const out = []; for (const p of [].concat(pages).map(q => tr(q, vars))) { let ln = [], cur = ''; for (const w of p.split(' ')) { const t = cur ? cur + ' ' + w : w; if (textW(t) > 140) { ln.push(cur); cur = w; } else cur = t; } ln.push(cur); for (let i = 0; i < ln.length; i += 3) out.push(ln.slice(i, i + 3)); }
+  return out;
+}
+function say(pages, done, choice, vars) {
+  dlg = { pages, vars, p: wrap(pages, vars), i: 0, n: 0, done, choice, sel: 0, top: pl.y > 66 && state === 'play' }; pl.charge = 0;
 }
 function talk(e) {
   const f = G.flags, has = i => G.items.includes(i), who = e.k;
@@ -128,7 +136,7 @@ function buy(e) {
   const [cost, msg] = GOODS[e.k];
   if (e.k === 'bomb' && !G.items.includes('bombs')) return say('Live puffers! You need a proper puffer bag to carry these. There is an old one in the Ebb Grotto, out on the flats.');
   say(msg, yes => {
-    if (!yes) return; if (G.shells < cost) { Sound.fx('no'); return say(`You have ${G.shells} shells. Bushes and beasts drop more.`); }
+    if (!yes) return; if (G.shells < cost) { Sound.fx('no'); return say('You have {n} shells. Bushes and beasts drop more.', null, 0, { n: G.shells }); }
     if (e.k === 'heart' && G.hp >= G.max) return say('You are full already! Come back when you are hungry.');
     if (e.k === 'bomb' && G.bombs >= 10) return say('Your bag is full of puffers.');
     G.shells -= cost; Sound.fx('ok');
@@ -152,10 +160,10 @@ function give(id, e) {
   if (id === 'sword') G.sword = 1; else if (id === 'sword2') G.sword = 2;
   else if (id === 'key') G.keys[G.map]++; else if (id === 'bosskey') G.boss = 1;
   else if (id === 'vessel') { G.max += 2; G.hp = G.max; } else if (id.startsWith('shells')) G.shells = Math.min(999, G.shells + +id.slice(6));
-  else { G.items.push(id); G.sel = swp; if (id === 'bombs') G.bombs = 10; }
+  else { G.items.push(id); G.sel = swp; if (id === 'bombs') G.bombs = 10; teach = swp === 1; }
   if (e) G.flags[e.id] = 1;
   getting = spr; Sound.fx('get'); pl.dir = 'D'; pl.atk = 0;
-  say(msg, () => { getting = null; save(); });
+  say(msg, () => { getting = null; save(); if (teach) { say('Two things to use, but only one B! This button swaps what B holds.', landSwap); dlg.top = false; dlg.show = 1; teach = false; showSwap(); } });
 }
 
 // ---- effects ----
@@ -369,6 +377,8 @@ function updateEnts() {
 
 // ---- main update ----
 function update() {
+  if (inp.hit.settings && !fade) { cfg = cfg ? null : { sel: 0 }; Sound.fx('ok'); return; }
+  if (cfg) return updateSettings();
   tick++; if (shake > 0) shake--; if (nameT > 0) nameT--;
   for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += .06; p.t--; } parts = parts.filter(p => p.t > 0);
   if (fade) { fade.t += fade.slow ? .5 : 1; if (fade.t === 14) { fade.mid(); } if (fade.t >= 28) fade = null; return; }
@@ -385,18 +395,80 @@ function update() {
     const d = dlg, len = d.p[d.i].join('').length; if (d.n < len) { d.n += inp.held.B ? 3 : .8; if (tick % 4 === 0) Sound.fx('text'); }
     const last = d.i === d.p.length - 1;
     if (last && d.choice && d.n >= len && (inp.hit.left || inp.hit.right || inp.hit.up || inp.hit.down)) { d.sel = 1 - d.sel; Sound.fx('ok'); }
-    if (inp.hit.A || (inp.hit.B && !d.choice)) { if (d.n < len) d.n = len; else if (!last) { d.i++; d.n = 0; } else { dlg = null; pl.charge = -1; if (d.done) d.done(d.sel === 0); } }
+    if (inp.hit.A || (inp.hit.B && !d.choice) || (d.show && inp.hit.swap)) { if (d.n < len) d.n = len; else if (!last) { d.i++; d.n = 0; } else { dlg = null; pl.charge = -1; if (d.done) d.done(d.sel === 0); } }
     return;
   }
   if (wave) { wave.r += 4.2; if (wave.r > 215) endWave(); return; }
   if (trans) { trans.t++; const k = trans.t / trans.len; pl.x = trans.from[0] + (trans.to[0] - trans.from[0]) * k; pl.y = trans.from[1] + (trans.to[1] - trans.from[1]) * k; pl.walk++; if (trans.t >= trans.len) { trans = null; [pl.x, pl.y] = pl.entry; if (plBlocked(pl.x, pl.y)) unstick(); checkpoint(); } return; }
   if (inp.hit.start) { state = 'menu'; menuT = 0; Sound.fx('ok'); return; }
-  if (inp.hit.swap) { if (G.items.length > 1) { G.sel = (G.sel + 1) % G.items.length; Sound.fx('ok'); } else Sound.fx('no'); }
+  if (inp.hit.swap) { if (G.items.length > 1) { G.sel = (G.sel + 1) % G.items.length; Sound.fx('ok'); } }
   if (hitStop > 0) { hitStop--; return; }
   updatePlayer(); if (dlg || wave || trans || fade || state !== 'play') return;
   updateEnts();
 }
 function unstick() { for (let r = 1; r < 16; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) if (!plBlocked(pl.x + a, pl.y + b)) { pl.x += a; pl.y += b; pl.entry = [pl.x, pl.y]; return; } }
+
+// ---- settings ----
+function setPref(k, v) {
+  prefs[k] = v; try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* private mode */ }
+  applyPrefs();
+}
+function applyPrefs() {
+  lang = prefs.lang; Sound.set(prefs.sound); document.documentElement.lang = lang;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = tr(e.dataset.t);
+  for (const e of document.querySelectorAll('[data-l]')) e.setAttribute('aria-label', tr(e.dataset.l));
+  if (dlg) { dlg.p = wrap(dlg.pages, dlg.vars); dlg.i = Math.min(dlg.i, dlg.p.length - 1); dlg.n = 999; }
+}
+function change(row, d) {
+  if (row === 0) { const l = Object.keys(LANGS); setPref('lang', l[(l.indexOf(prefs.lang) + d + l.length) % l.length]); }
+  else if (row === 1) setPref('sound', !prefs.sound);
+  else { cfg = null; pl.charge = -1; }
+  Sound.fx('ok');
+}
+function updateSettings() {
+  const h = inp.hit;
+  if (h.up || h.down) { cfg.sel = (cfg.sel + (h.up ? 2 : 1)) % 3; Sound.fx('ok'); }
+  else if (h.B || h.start) change(2);
+  else if (h.A) change(cfg.sel, 1);
+  else if ((h.left || h.right) && cfg.sel < 2) change(cfg.sel, h.left ? -1 : 1);
+}
+const ROW = i => 54 + i * 17; // top of a settings row
+function drawSettings() {
+  g.fillStyle = 'rgba(27,18,51,.6)'; g.fillRect(0, 0, VW, VH);
+  box(16, 32, 128, 76); text(g, tr('Settings'), (VW - textW(tr('Settings'))) / 2 | 0, 40, '#ffd02e');
+  [['Language', LANGS[lang]], ['Sound', tr(prefs.sound ? 'On' : 'Off')], ['Back']].forEach(([l, v], i) => {
+    const y = ROW(i), on = cfg.sel === i, c = on ? '#ffd02e' : '#fff'; if (on) rect(20, y, 120, 15, '#28509c');
+    text(g, tr(l), 26, y + 4, c); if (v) { text(g, '<', 78, y + 4, c); text(g, '>', 130, y + 4, c); text(g, v, 106 - textW(v) / 2 | 0, y + 4, c); }
+  });
+}
+
+// ---- the swap button: hidden until there is something to swap, then it moves from the display into the housing ----
+const bar = document.querySelector('.bar'), swapB = bar.querySelector('[data-b=swap]');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function syncSwap() {
+  const on = !!G && state !== 'title' && G.items.length > 1 && !teach; if (on === !swapB.hidden) return;
+  const rest = [...bar.children].filter(b => b !== swapB), was = rest.map(b => b.getBoundingClientRect());
+  swapB.hidden = !on; document.getElementById('swapkey').hidden = !on;
+  rest.forEach((b, i) => { const r = b.getBoundingClientRect(); b.animate([{ transform: `translate(${was[i].left - r.left}px,${was[i].top - r.top}px)` }, { transform: 'none' }], { duration: calm.matches ? 1 : 350, easing: 'ease-out' }); }); // make room smoothly
+}
+function placeSwap() { // over the plate that drawTeach paints
+  swapB.style.transform = 'none'; const r = swapB.getBoundingClientRect(), s = cvs.getBoundingClientRect(), k = s.width / VW, z = Math.min(70 * k / r.width, 24 * k / r.height);
+  return swapB.style.transform = `translate(${s.left + 80 * k - r.left - r.width / 2}px,${s.top + 43 * k - r.top - r.height / 2}px) scale(${z})`;
+}
+function showSwap() {
+  syncSwap(); shown = true; swapB.style.zIndex = 3; const at = placeSwap();
+  swapB.animate([{ transform: at + ' scale(0)' }, { transform: at + ' scale(1.15)', offset: .7 }, { transform: at }], { duration: calm.matches ? 1 : 320, easing: 'ease-out' });
+}
+function landSwap() {
+  const from = swapB.style.transform; shown = false; swapB.style.transform = '';
+  swapB.animate([{ transform: from, easing: 'ease-out' }, { transform: from + ' translateY(-18%) scale(1.12) rotate(-5deg)', offset: .25, easing: 'ease-in' }, { transform: 'translate(0,5px) scale(1.06,.84)', offset: .82, easing: 'ease-out' }, { transform: 'none' }], { duration: calm.matches ? 1 : 900 })
+    .onfinish = () => { if (!shown) swapB.style.zIndex = ''; };
+  setTimeout(() => { Sound.fx('push'); Sound.fx('ok'); buzz(25); }, calm.matches ? 0 : 740);
+}
+function drawTeach() { // a piece of the yellow housing for the button to lie on
+  g.fillStyle = 'rgba(27,18,51,.6)'; g.fillRect(0, 0, VW, PH);
+  rect(36, 23, 88, 42, INK); rect(37, 22, 86, 44, INK); rect(37, 23, 86, 42, '#ffd02e'); rect(37, 62, 86, 3, '#c98508'); rect(37, 23, 86, 1, '#fff0b0');
+}
 
 // ---- drawing ----
 const spr = (n, x, y, f = 0, w = 0) => { const s = SPR[n]; if (s) g.drawImage(s[(w ? 2 : 0) + (f ? 1 : 0)], Math.round(x), Math.round(y)); };
@@ -464,25 +536,25 @@ function drawDlg() {
   const d = dlg, y = d.top ? 4 : 84, ls = d.p[d.i]; box(4, y, 152, 40); let n = d.n | 0;
   ls.forEach((l, i) => { text(g, l.slice(0, Math.max(0, n)), 10, y + 6 + i * 10); n -= l.length; });
   const full = d.n >= ls.join('').length;
-  if (full && d.choice && d.i === d.p.length - 1) { box(96, y + (d.top ? 38 : -18), 60, 20); const by = y + (d.top ? 44 : -12); text(g, 'Yes', 110, by, d.sel ? '#8c98cc' : '#ffd02e'); text(g, 'No', 137, by, d.sel ? '#ffd02e' : '#8c98cc'); text(g, '>', d.sel ? 130 : 103, by, '#fff'); }
+  if (full && d.choice && d.i === d.p.length - 1) { box(90, y + (d.top ? 38 : -18), 66, 20); const by = y + (d.top ? 44 : -12); text(g, tr('Yes'), 103, by, d.sel ? '#8c98cc' : '#ffd02e'); text(g, tr('No'), 131, by, d.sel ? '#ffd02e' : '#8c98cc'); text(g, '>', d.sel ? 124 : 96, by, '#fff'); }
   else if (full && tick % 40 < 26) { rect(146, y + 33, 5, 1, '#fff'); rect(147, y + 34, 3, 1, '#fff'); rect(148, y + 35, 1, 1, '#fff'); }
 }
 // Screen names as on a chessboard: column letter, row number, from the top left.
 const coord = (x, y) => 'ABCD'[x] + (y + 1);
 const outside = () => (G.map === 'over' ? [G.rx, G.ry] : (G.ret || [1, 2]));
 // "Murrow Isle B3", "Mossy Hollow B2" (its own rooms), "Shop B3" (one room: where it stands on the island)
-const place = () => `${M().name} ${M().w * M().h > 1 ? coord(G.rx, G.ry) : coord(...outside())}`;
+const place = () => `${tr(M().name)} ${M().w * M().h > 1 ? coord(G.rx, G.ry) : coord(...outside())}`;
 function drawMenu() {
   rect(0, 0, VW, PH, '#17306a'); for (let y = 0; y < PH; y += 8) for (let x = (y / 8 % 2) * 8; x < VW; x += 16) rect(x, y, 6, 1, '#214290');
-  text(g, 'Items', 8, 4, '#ffd02e'); text(g, place(), 152 - textW(place()), 4, '#ffd02e');
-  ['bell', 'bombs', 'feather'].forEach((id, i) => { const x = 8, y = 17 + i * 21, k = G.items.indexOf(id), s = k >= 0 && k === G.sel; rect(x, y, 66, 19, s ? '#ffd02e' : '#0e1f4c'); if (s) rect(x + 1, y + 1, 64, 17, '#28509c'); if (k >= 0) { spr(ICON[id], x + 3, y + 1); text(g, ['Tidebell', 'Puffers', 'Feather'][i], x + 22, y + 6); } else text(g, '- - -', x + 22, y + 6, '#4c6ab0'); });
+  text(g, tr('Items'), 8, 4, '#ffd02e'); text(g, place(), 152 - textW(place()), 4, '#ffd02e');
+  ['bell', 'bombs', 'feather'].forEach((id, i) => { const x = 8, y = 17 + i * 21, k = G.items.indexOf(id), s = k >= 0 && k === G.sel; rect(x, y, 66, 19, s ? '#ffd02e' : '#0e1f4c'); if (s) rect(x + 1, y + 1, 64, 17, '#28509c'); if (k >= 0) { spr(ICON[id], x + 3, y + 1); text(g, tr(['Tidebell', 'Puffers', 'Feather'][i]), x + 22, y + 6); } else text(g, '- - -', x + 22, y + 6, '#4c6ab0'); });
   const rt = outside(); for (let i = 0; i < 4; i++) { text(g, 'ABCD'[i], 90 + i * 17, 13, i === rt[0] ? '#ffd02e' : '#8cc4ff'); text(g, '' + (i + 1), 77, 25 + i * 15, i === rt[1] ? '#ffd02e' : '#8cc4ff'); }
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
     const px = 84 + x * 17, py = 21 + y * 15, on = G.seen[`${x},${y}`]; rect(px, py, 16, 14, '#0e1f4c'); if (!on) continue;
     const rm = MAPS.over.rooms[`${x},${y}`]; for (let j = 0; j < 7; j++) for (let i = 0; i < 8; i++) { const c = rm[Math.floor(j * 8 / 7)][Math.floor(i * 10 / 8)]; rect(px + i * 2, py + j * 2, 2, 2, 'W='.includes(c) ? '#3f86ea' : c === '~' ? (G.tide ? '#7cc0fa' : '#dcb884') : 'TbP'.includes(c) ? '#2f9a4e' : 'RBQD'.includes(c) ? '#a06a55' : ':s'.includes(c) ? '#fbe6a8' : 'rhwd'.includes(c) ? '#ea5a48' : c === 'L' ? '#fff' : '#a9dd68'); }
   }
   if (tick % 30 < 18) { const px = 84 + rt[0] * 17, py = 21 + rt[1] * 15; g.strokeStyle = '#ffd02e'; g.lineWidth = 1; g.strokeRect(px + .5, py + .5, 15, 13); rect(px + 6, py + 5, 4, 4, '#ef3b4a'); }
-  box(4, 82, 152, 42); let cur = '', y = 85; for (const w of objective().split(' ')) { const t = cur ? cur + ' ' + w : w; if (textW(t) > 140) { text(g, cur, 10, y); y += 9; cur = w; } else cur = t; } text(g, cur, 10, y);
+  box(4, 82, 152, 42); let cur = '', y = 85; for (const w of tr(objective()).split(' ')) { const t = cur ? cur + ' ' + w : w; if (textW(t) > 140) { text(g, cur, 10, y); y += 9; cur = w; } else cur = t; } text(g, cur, 10, y);
 }
 const big = (s, x, y, k, c, sh) => { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [0, 3], [1, 3], [-1, 3], [1, 2], [-1, 2]]) text(g, s, x + a, y + b, sh, k); text(g, s, x, y, c, k); };
 function seaScene(t, dawn) {
@@ -500,16 +572,16 @@ function drawTitle() {
   const w = textW('Tidebell') * 3 + 4; big('Tidebell', (VW - w) / 2 + 2 | 0, by | 0, 3, '#ffd02e', INK);
   for (let x = 0; x < VW; x++) { const h = 14 + Math.sin(x * .05) * 3; rect(x, 144 - h | 0, 1, h + 2, '#fbe6a8'); rect(x, 144 - h - 2 | 0, 1, 2, '#e2f8ff'); }
   g.drawImage(SPR.palm[0], 0, 0, 16, 16, 132, 104, 32, 32); shadow(80, 137, 12); g.drawImage(SPR.heroU[0], 72, 122); g.drawImage(SPR.bell[0], 88, 123);
-  const s = load(), o = s ? ['Continue', 'New game'] : ['New game'], y0 = s ? 88 : 93; o.forEach((l, i) => { const sel = !s || i === titleSel, lw = textW(l); big(l, 80 - lw / 2 | 0, y0 + i * 12, 1, sel ? '#ffd02e' : '#fff', INK); if (sel && tick % 40 < 28) big('>', 80 - lw / 2 - 10 | 0, y0 + i * 12, 1, '#fff', INK); });
+  const s = load(), o = (s ? ['Continue', 'New game'] : ['New game']).map(l => tr(l)), y0 = s ? 88 : 93; o.forEach((l, i) => { const sel = !s || i === titleSel, lw = textW(l); big(l, 80 - lw / 2 | 0, y0 + i * 12, 1, sel ? '#ffd02e' : '#fff', INK); if (sel && tick % 40 < 28) big('>', 80 - lw / 2 - 10 | 0, y0 + i * 12, 1, '#fff', INK); });
 }
 function drawEnd() {
   const t = endT; seaScene(tick, 1); for (let x = 0; x < VW; x++) { const low = 26 + Math.sin(x * .05) * 4 + Math.sin(t * .008) * 7; rect(x, 144 - low | 0, 1, low + 2, '#dcb884'); rect(x, 144 - low - 2 | 0, 1, 2, '#e2f8ff'); rect(x, 128 + Math.sin(x * .04) * 2 | 0, 1, 18, '#fbe6a8'); }
   g.drawImage(SPR.heroU[0], 66, 120); g.drawImage(SPR.elder[0], 84, 118); g.drawImage(SPR.kid[0], 100, 121 - Math.abs(Math.sin(t * .12)) * 4); g.drawImage(SPR.fisher[0], 40, 119);
   const m = Math.floor(G.time / 3600), hrts = G.max / 2;
-  const L = [['And the sea breathed out.', 60, 300], ['Low water. High water. Low again.', 320, 560], [`${m} min, ${hrts} hearts, ${G.deaths} washed out`, 580, 1e9]];
+  const L = [['And the sea breathed out.', 60, 300], ['Low water. High water. Low.', 320, 560], ['{m} min, {h} hearts, {d} falls', 580, 1e9]].map(([s, a, b]) => [tr(s, { m, h: hrts, d: G.deaths }), a, b]);
   for (const [s, a, b] of L) if (t > a && t < b) big(s, (VW - textW(s)) / 2 | 0, 12, 1, '#fff', INK);
-  if (t > 580) big('The End', (VW - textW('The End') * 2) / 2 | 0, 28, 2, '#ffd02e', INK);
-  if (t > 900 && tick % 50 < 34) big('Press A', (VW - textW('Press A')) / 2 | 0, 52, 1, '#fff', INK);
+  if (t > 580) big(tr('The End'), (VW - textW(tr('The End')) * 2) / 2 | 0, 28, 2, '#ffd02e', INK);
+  if (t > 900 && tick % 50 < 34) big(tr('Press A'), (VW - textW(tr('Press A'))) / 2 | 0, 52, 1, '#fff', INK);
 }
 function draw() {
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -529,19 +601,21 @@ function draw() {
       for (const p of parts) if (p.ring) { const r = (15 - p.t) * 2.2; g.strokeStyle = p.t % 2 ? '#fff' : '#ffe45c'; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.stroke(); } else rect(Math.round(p.x), Math.round(p.y), p.s, p.s, p.col);
       if (wave) for (const d of [0, 14, 28]) if (wave.r > d) { g.strokeStyle = d ? '#ffffff88' : '#fff6a8'; g.lineWidth = d ? 1 : 2; g.beginPath(); g.arc(wave.x, wave.y, wave.r - d, 0, 7); g.stroke(); }
       g.restore();
-      if (nameT > 0 && !dlg) { const w = textW(roomName) + 12, y = nameT > 95 ? (110 - nameT) - 15 : nameT < 15 ? nameT - 15 : 0; box((VW - w) / 2 | 0, y + 2, w, 15); text(g, roomName, (VW - w) / 2 + 6 | 0, y + 6, '#ffd02e'); }
+      if (nameT > 0 && !dlg) { const rn = tr(roomName), w = textW(rn) + 12, y = nameT > 95 ? (110 - nameT) - 15 : nameT < 15 ? nameT - 15 : 0; box((VW - w) / 2 | 0, y + 2, w, 15); text(g, rn, (VW - w) / 2 + 6 | 0, y + 6, '#ffd02e'); }
     }
-    drawHud(); if (dlg) drawDlg();
-    if (state === 'over') { g.fillStyle = `rgba(27,18,51,${Math.min(.92, overT / 60)})`; g.fillRect(0, 0, VW, VH); spr('heroD', pl.x, pl.y, (overT >> 3) % 2); if (overT > 50) { big('Washed out', (VW - textW('Washed out') * 2) / 2 | 0, 40, 2, '#ef3b4a', INK); if (overT > 80 && tick % 40 < 28) text(g, 'Press A to try again', (VW - textW('Press A to try again')) / 2 | 0, 68); } }
+    drawHud(); if (dlg && dlg.show) drawTeach(); if (dlg) drawDlg();
+    if (state === 'over') { g.fillStyle = `rgba(27,18,51,${Math.min(.92, overT / 60)})`; g.fillRect(0, 0, VW, VH); spr('heroD', pl.x, pl.y, (overT >> 3) % 2); if (overT > 50) { big(tr('Washed out'), (VW - textW(tr('Washed out')) * 2) / 2 | 0, 40, 2, '#ef3b4a', INK); if (overT > 80 && tick % 40 < 28) text(g, tr('Press A to try again'), (VW - textW(tr('Press A to try again'))) / 2 | 0, 68); } }
   }
   if (fade) { const k = fade.t < 14 ? fade.t / 14 : (28 - fade.t) / 14, h = Math.ceil(k * 72); rect(0, 0, VW, h, INK); rect(0, VH - h, VW, h, INK); const w = Math.ceil(k * 80); rect(0, 0, w, VH, INK); rect(VW - w, 0, w, VH, INK); }
+  if (cfg) drawSettings();
+  syncSwap();
 }
 
 // ---- input ----
-const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyX: 'A', KeyK: 'A', Space: 'A', KeyZ: 'B', KeyJ: 'B', Enter: 'start', KeyC: 'swap', KeyL: 'swap' };
+const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyX: 'A', KeyK: 'A', Space: 'A', KeyZ: 'B', KeyJ: 'B', Enter: 'start', KeyC: 'swap', KeyL: 'swap', Escape: 'settings' };
 const src = {}; // name -> set of sources holding it
 function press(n, on, who) { const s = src[n] || (src[n] = new Set()); if (on) { if (!s.size) inp.hit[n] = 1; s.add(who); Sound.unlock(); } else s.delete(who); inp.held[n] = s.size > 0; inp.x = (inp.held.right ? 1 : 0) - (inp.held.left ? 1 : 0); inp.y = (inp.held.down ? 1 : 0) - (inp.held.up ? 1 : 0); const b = document.querySelector(`[data-b="${n}"]`); if (b) b.classList.toggle('on', inp.held[n]); }
-addEventListener('keydown', e => { const n = KEY[e.code]; if (!n || e.ctrlKey || e.metaKey) return; if (e.target.id === 'sound' && (e.code === 'Enter' || e.code === 'Space')) return; e.preventDefault(); if (!e.repeat) press(n, true, 'k' + e.code); });
+addEventListener('keydown', e => { const n = KEY[e.code]; if (!n || e.ctrlKey || e.metaKey) return; e.preventDefault(); if (!e.repeat) press(n, true, 'k' + e.code); });
 addEventListener('keyup', e => { const n = KEY[e.code]; if (n) press(n, false, 'k' + e.code); });
 const letGo = () => { for (const n in src) { src[n].clear(); press(n, false, ''); } };
 addEventListener('blur', letGo);
@@ -558,28 +632,27 @@ for (const b of document.querySelectorAll('button[data-b]')) {
 }
 cvs.addEventListener('pointerdown', e => { // tapping the picture: choose on title and menu, advance text
   e.preventDefault(); Sound.unlock(); const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * VW, y = (e.clientY - r.top) / r.height * VH;
+  if (cfg) { const i = Math.floor((y - ROW(0)) / 17); if (x > 16 && x < 144 && i >= 0 && i < 3) { cfg.sel = i; change(i, i === 0 && x > 74 && x < 90 ? -1 : 1); } else if (x < 16 || x > 144 || y < 32 || y > 108) change(2); return; }
   if (state === 'title') { if (load()) titleSel = y > 98 ? 1 : 0; inp.hit.A = 1; } else if (state === 'menu') { const i = Math.floor((y - 17) / 21), id = ['bell', 'bombs', 'feather'][i]; if (x < 78 && G.items.includes(id)) { G.sel = G.items.indexOf(id); Sound.fx('ok'); } else inp.hit.start = 1; }
-  else if (dlg) { if (dlg.choice && dlg.i === dlg.p.length - 1) { if (x > 96) dlg.sel = x > 126 ? 1 : 0; } inp.hit.A = 1; } else if (state === 'over' || state === 'end') inp.hit.A = 1; else if (y > PH && x < 30) inp.hit.swap = 1;
+  else if (dlg) { if (dlg.choice && dlg.i === dlg.p.length - 1) { if (x > 90) dlg.sel = x > 121 ? 1 : 0; } inp.hit.A = 1; } else if (state === 'over' || state === 'end') inp.hit.A = 1; else if (y > PH && x < 30 && !swapB.hidden) inp.hit.swap = 1;
 });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest('.scrolls')) e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault());
-const snd = document.getElementById('sound');
-snd.addEventListener('click', () => { Sound.unlock(); const on = Sound.toggle(); snd.textContent = on ? 'Sound on' : 'Sound off'; snd.setAttribute('aria-pressed', on); });
 
 // ---- fit the picture to whole device pixels ----
 const bay = document.getElementById('bay');
 function fit() { const d = devicePixelRatio || 1, r = bay.getBoundingClientRect(), k = Math.min(r.width / VW, r.height / VH); let n = Math.floor(k * d); if (n < k * d * .94) n = k * d; // whole pixels unless that wastes much of the screen
-  cvs.style.width = VW * n / d + 'px'; cvs.style.height = VH * n / d + 'px'; }
+  cvs.style.width = VW * n / d + 'px'; cvs.style.height = VH * n / d + 'px'; if (shown) placeSwap(); }
 const ro = new ResizeObserver(fit); ro.observe(bay); fit();
 
 // ---- loop ----
 let last = 0, acc = 0;
 function frame(t) { requestAnimationFrame(frame); acc += Math.min(100, t - last); last = t; let n = 0; while (acc >= 16.6 && n < 6) { update(); inp.hit = {}; acc -= 16.667; n++; } if (n) draw(); }
-Sound.play('title');
+applyPrefs(); Sound.play('title');
 window.claude?.hot?.snapshot(() => (state !== 'title' && G ? { save: G } : {}));
 const start = d => { if (d && d.save && d.save.v === 1) resume(d.save); requestAnimationFrame(frame); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 // handle for tests and tinkering in the console
-window.tidebell = { get G() { return G; }, get state() { return state; }, get dlg() { return dlg; }, get ents() { return ents; }, pl, warp, resume, fresh, update, draw, press, inp, at, solid, give, set latch(v) { latch = v; }, get busy() { return !!(dlg || fade || trans || wave); } };
+window.tidebell = { get G() { return G; }, get state() { return state; }, get dlg() { return dlg; }, get cfg() { return cfg; }, prefs, setPref, wrap, place, get ents() { return ents; }, pl, warp, resume, fresh, update, draw, press, inp, at, solid, give, set latch(v) { latch = v; }, get busy() { return !!(dlg || fade || trans || wave); } };
 }

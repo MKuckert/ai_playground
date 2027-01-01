@@ -1,9 +1,13 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright';
 
 const GAME_FOLDER = join(import.meta.dirname, '../..');
+const COMPILER = join(GAME_FOLDER, '../node_modules/typescript/bin/tsc');
 const MIME = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -27,13 +31,35 @@ export const check = (ok, what) => {
   console.log('FAIL', what);
 };
 
-async function serve(folder) {
+function compileGame() {
+  const folder = mkdtempSync(join(tmpdir(), 'tidebell-'));
+  execFileSync(
+    process.execPath,
+    [COMPILER, '-p', GAME_FOLDER, '--noEmit', 'false', '--outDir', join(folder, 'js')],
+    {
+      stdio: 'inherit',
+    },
+  );
+  return folder;
+}
+
+async function readFrom(folders, pathname) {
+  for (const folder of folders) {
+    const file = normalize(join(folder, pathname));
+    if (!file.startsWith(folder)) throw new Error('outside the game');
+    try {
+      return await readFile(file);
+    } catch {}
+  }
+  throw new Error(`no such file: ${pathname}`);
+}
+
+async function serve(folders) {
   const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost');
-    const file = normalize(join(folder, pathname === '/' ? 'index.html' : pathname));
+    const file = pathname === '/' ? '/index.html' : pathname;
     try {
-      if (!file.startsWith(folder)) throw new Error('outside the game');
-      const body = await readFile(file);
+      const body = await readFrom(folders, file);
       response
         .writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' })
         .end(body);
@@ -45,8 +71,9 @@ async function serve(folder) {
   return server;
 }
 
-export async function run(test, folder = GAME_FOLDER) {
-  const server = await serve(folder);
+export async function run(test, builtGame) {
+  const compiled = builtGame ? null : compileGame();
+  const server = await serve(builtGame ? [builtGame] : [compiled, GAME_FOLDER]);
   const browser = await chromium.launch();
   const openPage = async ({ width = 390, height = 780, locale = 'en-US' } = {}) => {
     const context = await browser.newContext({
@@ -69,6 +96,7 @@ export async function run(test, folder = GAME_FOLDER) {
   } finally {
     await browser.close();
     server.close();
+    if (compiled) rmSync(compiled, { recursive: true });
   }
   finish();
 }

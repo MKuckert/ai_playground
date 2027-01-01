@@ -1,4 +1,4 @@
-import { newQuest, upgradeSave } from '../js/quest.js';
+import { newQuest, upgradeSave } from '../src/quest.ts';
 import { check, finish } from './support/harness.js';
 
 const OLD_SAVE = {
@@ -41,7 +41,7 @@ Object.defineProperty(globalThis, 'localStorage', {
   },
 });
 
-const { files } = await import('../js/save.js');
+const { files } = await import('../src/save.ts');
 const [quest, ...others] = files;
 
 check(quest?.v === newQuest().v, `old save not upgraded: ${quest?.v}`);

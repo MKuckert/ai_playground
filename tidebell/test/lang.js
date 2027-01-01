@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { CASES } from '../js/case.js';
-import { hasGlyph, textWidth, wrapText } from '../js/font.js';
-import { LANGS, setLang, TEXT, tr } from '../js/lang.js';
-import { MAPS } from '../js/world.js';
+import { CASES } from '../src/case.ts';
+import { hasGlyph, textWidth, wrapText } from '../src/font.ts';
+import { LANGS, setLang, TEXT, tr } from '../src/lang.ts';
+import { MAPS } from '../src/world.ts';
 import { check, gameFile, run, screenshot } from './support/harness.js';
 
-const NO_SENTENCES = ['lang.js', 'sprites.js', 'font.js'];
+const NO_SENTENCES = ['lang.ts', 'sprites.ts', 'font.ts'];
 const DIALOG_WIDTH = 140;
 const WIDTH_LIMITS = [
   [43, ['Tidebell', 'Puffers', 'Feather']],
@@ -31,9 +31,9 @@ const MAP_HINT =
 
 const withoutComments = code => code.replace(/(^|\s)\/\/.*$/gm, '').replace(/\/\*.*?\*\//gs, '');
 
-const code = readdirSync(gameFile('js'))
+const code = readdirSync(gameFile('src'))
   .filter(f => !NO_SENTENCES.includes(f))
-  .map(f => withoutComments(readFileSync(gameFile(`js/${f}`), 'utf8')))
+  .map(f => withoutComments(readFileSync(gameFile(`src/${f}`), 'utf8')))
   .join('\n');
 
 const literals = new Set(

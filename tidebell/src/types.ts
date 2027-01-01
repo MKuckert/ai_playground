@@ -1,0 +1,257 @@
+import type { Item } from './items.ts';
+import type { Quest } from './quest.ts';
+import type { Ware } from './shop.ts';
+import type { SpriteName } from './sprites.ts';
+import type { Find } from './world.ts';
+
+export type Point = [x: number, y: number];
+export type Rect = [x: number, y: number, w: number, h: number];
+
+export type Direction = 'U' | 'D' | 'L' | 'R';
+export type Direction8 = Direction | 'UR' | 'UL' | 'DL' | 'DR';
+
+export type Person = 'note' | 'kid' | 'fisher' | 'elder' | 'keeper' | 'shop' | 'moth';
+
+export type Button = 'up' | 'down' | 'left' | 'right' | 'A' | 'B' | 'start' | 'settings' | Item;
+
+interface Thing {
+  x: number;
+  y: number;
+  dead?: boolean;
+  foe?: false;
+}
+
+export interface Npc extends Thing {
+  type: 'npc';
+  kind: Person;
+}
+
+export interface Good extends Thing {
+  type: 'good';
+  kind: Ware;
+}
+
+export interface Chest extends Thing {
+  type: 'chest';
+  id: string;
+  item: Find;
+  open: boolean;
+  hidden: boolean;
+}
+
+export interface Block extends Thing {
+  type: 'block';
+  moving: number;
+  dx: number;
+  dy: number;
+}
+
+export interface Bomb extends Thing {
+  type: 'bomb';
+  timer: number;
+}
+
+export interface Drop extends Thing {
+  type: 'drop';
+  kind: 'heart' | 'shell' | 'bomb';
+  z: number;
+  vz: number;
+  life: number;
+}
+
+export interface FoeState {
+  foe: true;
+  dead?: boolean;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  dir: Direction;
+  hp: number;
+  ticks: number;
+  timer: number;
+  safe: number;
+  pushX: number;
+  pushY: number;
+}
+
+export interface Slime extends FoeState {
+  type: 'slime';
+  phase: 'rest' | 'hop';
+  pink?: boolean;
+}
+
+export interface Mother extends FoeState {
+  type: 'mother';
+  phase: 'rest' | 'hop';
+}
+
+export interface Crab extends FoeState {
+  type: 'crab';
+  phase: 'rest' | 'walk';
+}
+
+export interface Bat extends FoeState {
+  type: 'bat';
+  phase: 'hang' | 'fly';
+  angle: number;
+}
+
+export interface Guard extends FoeState {
+  type: 'guard';
+  phase: 'patrol' | 'dazed';
+}
+
+export interface Boss extends FoeState {
+  type: 'boss';
+  phase: 'wake' | 'walk' | 'aim' | 'charge' | 'stun' | 'die';
+  heading: number;
+  stunProof: number;
+}
+
+export type Foe = Slime | Mother | Crab | Bat | Guard | Boss;
+export type Entity = Npc | Good | Chest | Block | Bomb | Drop | Foe;
+
+export type OfType<E extends Entity, T extends E['type']> = Extract<E, { type: T }>;
+
+// One function for each type of entity. TypeScript cannot link e.type to the function picked with it,
+// so whoever calls one has to cast it to Handler.
+export type Handlers<E extends Entity, Args extends unknown[] = []> = {
+  [T in E['type']]: (e: OfType<E, T>, ...args: Args) => void;
+};
+export type Handler<E extends Entity, Args extends unknown[] = []> = (e: E, ...args: Args) => void;
+
+export interface Target {
+  dx: number;
+  dy: number;
+  distance: number;
+}
+
+export interface Shot {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  dead?: boolean;
+}
+
+export type Particle = { x: number; y: number; vx: number; vy: number; life: number } & (
+  | { ring: true }
+  | { ring?: false; color: string; size: number }
+);
+
+export type Changes = Record<string, string>;
+
+export interface RoomPlace {
+  rx: number;
+  ry: number;
+}
+
+export interface Room extends RoomPlace {
+  changes: Changes;
+  shuttersMayClose: boolean;
+}
+
+export interface Slide {
+  nx: number;
+  ny: number;
+  ticks: number;
+  length: number;
+  oldRoom: Room;
+  from: Point;
+  to: Point;
+}
+
+export interface Fade {
+  ticks: number;
+  speed: number;
+  whenDark: () => void;
+}
+
+export type Vars = Record<string, string | number>;
+export type Text = string | string[];
+
+export interface Dialog {
+  text: Text;
+  vars?: Vars;
+  pages: string[][];
+  page: number;
+  letters: number;
+  onClose?: () => void;
+  onYes?: () => void;
+  yes: boolean;
+  atTop: boolean;
+  showsButton: boolean;
+}
+
+export interface Wave {
+  radius: number;
+  oldTide: number;
+  x: number;
+  y: number;
+}
+
+export type SettingsPage = 'main' | 'files' | 'file' | 'delete';
+
+export interface Settings {
+  page: SettingsPage;
+  firstPage: SettingsPage;
+  file: number;
+  row: number;
+}
+
+export interface Game {
+  quest: Quest;
+  mode: 'title' | 'play' | 'menu' | 'over' | 'end';
+  tick: number;
+  titleRow: number;
+  overTicks: number;
+  endTicks: number;
+  slide: Slide | null;
+  fade: Fade | null;
+  dialog: Dialog | null;
+  wave: Wave | null;
+  heldUp: SpriteName | null;
+  settings: Settings | null;
+  pendingButton: 'A' | Item | null;
+  shownButton: HTMLElement | null;
+  hitStop: number;
+  shake: number;
+  entities: Entity[];
+  shots: Shot[];
+  particles: Particle[];
+  roomChanges: Changes;
+  shuttersMayClose: boolean;
+  roomName: string;
+  roomNameTicks: number;
+}
+
+export interface Input {
+  x: number;
+  y: number;
+  held: Partial<Record<Button, boolean>>;
+  hit: Partial<Record<Button, boolean>>;
+}
+
+export interface Player {
+  x: number;
+  y: number;
+  dir: Direction;
+  walk: number;
+  push: number;
+  entry: Point;
+  swing: number;
+  safe: number;
+  pushX: number;
+  pushY: number;
+  z: number;
+  vz: number;
+  spin: number;
+  charge: number;
+  fall: number;
+}

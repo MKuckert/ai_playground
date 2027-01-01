@@ -1,10 +1,10 @@
 # Tidebell
 
-A top-down action adventure for phones, inspired by classic handheld adventures. Plain HTML, canvas and Web Audio, written as JavaScript modules: no build step, no dependencies. Modules need a web server: run `npm start` in the repository root and open `http://localhost:8080/tidebell/`.
+A top-down action adventure for phones, inspired by classic handheld adventures. Plain HTML, canvas and Web Audio, written in TypeScript, with no dependencies in the published game. Run `npm start` in the repository root and open `http://localhost:8080/tidebell/`. Run it again after a change: it compiles `src/` into the `js/` that `index.html` loads.
 
 ## Source
 
-`index.html` and `style.css` are the handheld. In `js/`:
+`index.html` and `style.css` are the handheld. In `src/`:
 
 | Area            | Files                                                                                                                                                                    |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -19,9 +19,13 @@ A top-down action adventure for phones, inspired by classic handheld adventures.
 | Saving          | `quest` (what a save file holds, and how old ones are upgraded), `save` (save files and settings in the browser)                                                         |
 | Languages       | `lang`: the English text in the code is the key, every other language is one dictionary. To add one, put its name in `LANGS` and its dictionary in `TEXT`                |
 
+`types` describes what several areas share, such as entities and the game state. Types that follow from a table sit next to it: a new map in `world` or a new item in `items` extends `MapId` or `Item`, and `make check` then points at the places that do not handle it yet.
+
+To change what saved data means, append a step to `UPGRADES` in `quest`. It raises the version of the save files. A new field only needs its starting value in `newQuest`.
+
 `test-handle` is what the tests use to look into the game.
 
-The version is `VERSION` in `js/version.js` and is shown in the settings. Raise it with each release.
+The version is `VERSION` in `src/version.ts` and is shown in the settings. Raise it with each release.
 
 ## Tests
 

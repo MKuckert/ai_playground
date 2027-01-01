@@ -1,5 +1,5 @@
 import { Sound } from './audio.js';
-import { centered, ctx, drawOutlined, fillRect, SCREEN_W } from './canvas.js';
+import { centered, ctx, drawOutlined, fillRect, GOLD, SCREEN_W } from './canvas.js';
 import { startFade } from './fade.js';
 import { tr } from './lang.js';
 import { checkpoint } from './rooms.js';
@@ -47,7 +47,7 @@ export function drawEnding() {
   if (line) drawOutlined(line, centered(line), 12);
   const title = tr('The End');
   const hint = tr('Press a button');
-  if (ticks > SUMMARY_AT) drawOutlined(title, centered(title, 2), 28, '#ffd02e', 2);
+  if (ticks > SUMMARY_AT) drawOutlined(title, centered(title, 2), 28, GOLD, 2);
   if (ticks > SKIPPABLE_AT && game.tick % 50 < 34) drawOutlined(hint, centered(hint), 52);
 }
 

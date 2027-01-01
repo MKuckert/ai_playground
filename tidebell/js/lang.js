@@ -190,11 +190,11 @@ export const TEXT = {
 
 export let lang = 'en';
 
-export const setLang = l => {
-  lang = l;
+export const setLang = code => {
+  lang = code;
 };
 
-export const tr = (s, v) => {
-  const o = TEXT[lang][s] || s;
-  return v ? o.replace(/\{(\w+)\}/g, (_, k) => v[k]) : o;
+export const tr = (text, vars) => {
+  const translated = TEXT[lang][text] || text;
+  return vars ? translated.replace(/\{(\w+)\}/g, (_, name) => vars[name]) : translated;
 };

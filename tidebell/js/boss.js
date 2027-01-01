@@ -1,8 +1,8 @@
 import { Sound } from './audio.js';
-import { moveFoe, shoot } from './creatures.js';
 import { say } from './dialog.js';
 import { burst } from './effects.js';
 import { startEnding } from './ending.js';
+import { moveFoe, shoot } from './foe-moves.js';
 import { game } from './state.js';
 
 const PHASES = {

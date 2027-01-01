@@ -1,14 +1,14 @@
-import { ctx, drawBox, drawSprite, drawText, fillRect, ROOM_H, SCREEN_W } from './canvas.js';
+import { ctx, drawBox, drawSprite, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.js';
 import { drawEntity } from './draw-entity.js';
 import { drawPlayer } from './draw-player.js';
 import { textWidth } from './font.js';
-import { TILE } from './grid.js';
+import { ROOM_COLS, ROOM_ROWS, TILE } from './grid.js';
 import { tr } from './lang.js';
 import { drawLighthouse, drawTile } from './paint-tiles.js';
+import { ROOM_NAME_TICKS } from './rooms.js';
 import { game, player } from './state.js';
 import { currentMap, currentRoom, isPlateDown, roomHas, shuttersOpen, tileAt } from './tiles.js';
 
-const ROOM_NAME_TICKS = 110;
 const BAT_LIFT = 40;
 
 export function drawWorld() {
@@ -45,10 +45,10 @@ function drawRoom(room, left, top) {
   const open = roomHas('C', room) && shuttersOpen(room);
   const plateDown = isPlateDown(room);
   const at = (x, y) => tileAt(x, y, room.changes);
-  for (let ty = 0; ty < 8; ty++)
-    for (let tx = 0; tx < 10; tx++) {
-      const x = room.rx * 10 + tx;
-      const y = room.ry * 8 + ty;
+  for (let ty = 0; ty < ROOM_ROWS; ty++)
+    for (let tx = 0; tx < ROOM_COLS; tx++) {
+      const x = room.rx * ROOM_COLS + tx;
+      const y = room.ry * ROOM_ROWS + ty;
       const tile = at(x, y) || '#';
       drawTile({
         tile,
@@ -113,5 +113,5 @@ function drawRoomName() {
   const shown = Math.min(ROOM_NAME_TICKS - game.roomNameTicks, game.roomNameTicks, 15);
   const y = shown - 13;
   drawBox(Math.floor(x), y, w, 15);
-  drawText(name, x + 6, y + 4, '#ffd02e');
+  drawText(name, x + 6, y + 4, GOLD);
 }

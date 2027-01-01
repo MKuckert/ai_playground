@@ -55,9 +55,20 @@ export const roomTile = (tx, ty) => {
   return standsOnlyInCurrentRoom(tile) && !inRoom(tx, ty) ? '.' : tile;
 };
 
-export const isPlateDown = room => !!game.quest.flags[`plate:${roomKey(room)}`];
+const plateFlag = room => `plate:${roomKey(room)}`;
+const clearedFlag = room => `clr:${roomKey(room)}`;
 
-export const isCleared = room => !!game.quest.flags[`clr:${roomKey(room)}`];
+export const isPlateDown = room => !!game.quest.flags[plateFlag(room)];
+
+export const isCleared = room => !!game.quest.flags[clearedFlag(room)];
+
+export const pressPlate = () => {
+  game.quest.flags[plateFlag()] = 1;
+};
+
+export const markCleared = () => {
+  game.quest.flags[clearedFlag()] = 1;
+};
 
 export const shuttersOpen = (room = currentRoom()) =>
   roomHas('_', room) ? isPlateDown(room) : isCleared(room) || !room.shuttersMayClose;

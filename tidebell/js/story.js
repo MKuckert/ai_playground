@@ -5,6 +5,8 @@ import { give } from './finds.js';
 import { saveQuest } from './save.js';
 import { game, player } from './state.js';
 
+const BELFRY_KEY_CHEST = 'ch:belfry:0,1:1,3';
+
 const owns = item => game.quest.items.includes(item);
 
 const PEOPLE = {
@@ -91,7 +93,7 @@ export function objective() {
     return 'Ring the bell for low water, then find the grotto on the flats, east of the beach.';
   if (!owns('feather'))
     return 'Take the ridge road north of the village. A cracked cliff there hides the Gull Roost.';
-  if (!flags['ch:belfry:0,1:1,3'])
+  if (!flags[BELFRY_KEY_CHEST])
     return 'East of the ridge, cross the ford at low tide and the log bridge at high tide. Then go north.';
   return 'The Belfry key opens the great red door. Your bell may stun what waits behind it.';
 }

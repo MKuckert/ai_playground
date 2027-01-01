@@ -1,11 +1,10 @@
 import { Sound } from './audio.js';
-import { drawBox, drawText, fillRect, TEXT_WIDTH } from './canvas.js';
+import { drawBox, drawText, fillRect, GOLD, TEXT_WIDTH } from './canvas.js';
 import { wrapText } from './font.js';
 import { tr } from './lang.js';
 import { game, ignoreHeldButton, input, player } from './state.js';
 
 const LINES_PER_PAGE = 3;
-const GOLD = '#ffd02e';
 const FAINT = '#8c98cc';
 
 function toPages(text, vars) {

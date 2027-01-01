@@ -9,15 +9,15 @@ A top-down action adventure for phones, inspired by classic handheld adventures.
 | Area            | Files                                                                                                                                                                    |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Start and clock | `main` starts the game, `update` is one tick (60 each second), `state` holds what the game currently is, `fade`, `version`                                               |
-| The island      | `world` (maps, doors, creatures, chests, signs), `tiles` (what can be walked on), `grid`, `rooms` (entering and crossing rooms), `places`                                |
-| Rules           | `player`, `sword`, `items`, `interact`, `finds`, `shop`, `story`, `entities`, `creatures`, `boss`, `combat`, `effects`                                                   |
+| The island      | `world` (maps, doors, creatures, chests, signs, texts of finds), `tiles` (what can be walked on), `grid`, `rooms` (entering and crossing rooms), `places`                |
+| Rules           | `player`, `sword`, `items`, `interact`, `finds`, `shop`, `story`, `entities`, `creatures`, `foe-moves`, `boss`, `loot`, `combat`, `effects`                              |
 | Screens         | `title`, `menu` (the map), `settings`, `dialog`, `game-over`, `ending`                                                                                                   |
 | Drawing         | `draw` picks the screen; `draw-world`, `draw-player`, `draw-entity`, `draw-settings`, `hud`, `sea`; `canvas` has the basics, `font` the letters, `sprites` the pixel art |
 | Tiles           | `paint-tiles`, `island-tiles`, `indoor-tiles`, `tile-kit`                                                                                                                |
 | The handheld    | `input`, `buttons`, `case` (housing colours), `board` (the insides of the clear case), `fullscreen`                                                                      |
 | Sound           | `audio` plays, `songs` holds the tunes                                                                                                                                   |
 | Saving          | `save` (save files and settings in the browser)                                                                                                                          |
-| Languages       | `lang`: the English text in the code is the key, every other language is one dictionary. To add one, put its name in `LANGS` and its dictionary in `TEXT` |
+| Languages       | `lang`: the English text in the code is the key, every other language is one dictionary. To add one, put its name in `LANGS` and its dictionary in `TEXT`                |
 
 `test-handle` is what the tests use to look into the game.
 
@@ -32,6 +32,7 @@ Run `npm test` in the repository root. To look at what a test saw, run it alone 
 - `test/keys.js`: no order of opening doors may leave a dungeon door locked for good
 - `test/lang.js`: every text is translated, drawable and fits; settings menu
 - `test/buttons.js`: every item's button appears on the display, moves into the housing and works; the puffer dial
+- `test/site.js`: the built site, with its versioned file names, starts
 - `test/files.js`: save files and housing colours
 
 `fonts/` holds Pixelify Sans, under the SIL Open Font License (`fonts/OFL.txt`).

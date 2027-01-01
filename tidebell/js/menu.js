@@ -1,5 +1,15 @@
 import { Sound } from './audio.js';
-import { ctx, drawBox, drawSprite, drawText, fillRect, ROOM_H, SCREEN_W, TEXT_WIDTH } from './canvas.js';
+import {
+  ctx,
+  drawBox,
+  drawSprite,
+  drawText,
+  fillRect,
+  GOLD,
+  ROOM_H,
+  SCREEN_W,
+  TEXT_WIDTH,
+} from './canvas.js';
 import { textWidth, wrapText } from './font.js';
 import { ITEM_SPRITES, ITEMS } from './items.js';
 import { tr } from './lang.js';
@@ -9,7 +19,6 @@ import { game, pressedAny } from './state.js';
 import { objective } from './story.js';
 import { MAPS } from './world.js';
 
-const GOLD = '#ffd02e';
 const PANEL = '#0e1f4c';
 const ITEM_NAMES = { bell: 'Tidebell', bombs: 'Puffers', feather: 'Feather' };
 

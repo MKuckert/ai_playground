@@ -7,6 +7,9 @@ const PREFS_KEY = 'tidebell-settings';
 const SAVE_VERSION = 1;
 const FILE_COUNT = 6;
 
+const DOORS_BEHIND_OLD_BELFRY_LOCK = ['belfry:14,16', 'belfry:10,19', 'belfry:10,20'];
+const MOVED_BELFRY_LOCK = ['belfry:14,24', 'belfry:15,24'];
+
 export const newQuest = () => ({
   v: SAVE_VERSION,
   map: 'home',
@@ -46,6 +49,11 @@ function writeStorage(key, value) {
     if (value) localStorage.setItem(key, JSON.stringify(value));
     else localStorage.removeItem(key);
   } catch {}
+}
+
+export function migrateOldSave({ mod }) {
+  const passedOldLock = DOORS_BEHIND_OLD_BELFRY_LOCK.some(tile => mod[tile]);
+  if (passedOldLock) for (const tile of MOVED_BELFRY_LOCK) mod[tile] = '.';
 }
 
 export const canLoad = quest => quest?.v === SAVE_VERSION;

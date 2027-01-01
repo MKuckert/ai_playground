@@ -8,7 +8,17 @@ import { addPuffers, addShells, explode } from './items.js';
 import { saveQuest } from './save.js';
 import { game, player } from './state.js';
 import { swordDirection } from './sword.js';
-import { anyTile, currentMap, isCleared, isIndoors, isSolid, roomHas, roomKey, roomTile } from './tiles.js';
+import {
+  anyTile,
+  currentMap,
+  isCleared,
+  isIndoors,
+  isSolid,
+  markCleared,
+  pressPlate,
+  roomHas,
+  roomTile,
+} from './tiles.js';
 
 const COLLECT = {
   heart() {
@@ -49,7 +59,7 @@ const UPDATE = {
     e.x += e.dx;
     e.y += e.dy;
     if (e.moving || roomTile(e.x / TILE, e.y / TILE) !== '_') return;
-    game.quest.flags[`plate:${roomKey()}`] = 1;
+    pressPlate();
     Sound.fx('door');
     Sound.fx('secret');
     game.shake = 6;
@@ -102,7 +112,7 @@ function rewardVictory() {
   const shutters = roomHas('C') && !roomHas('_');
   const chests = game.entities.filter(e => e.type === 'chest' && e.hidden);
   if (!isIndoors() || !(shutters || chests.length) || isCleared()) return;
-  game.quest.flags[`clr:${roomKey()}`] = 1;
+  markCleared();
   for (const chest of chests) {
     chest.hidden = false;
     burst(chest.x + 8, chest.y + 8, '#fff', 14);

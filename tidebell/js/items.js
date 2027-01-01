@@ -3,12 +3,12 @@ import { hitFoe, hurtPlayer, kill, stun } from './combat.js';
 import { say } from './dialog.js';
 import { blastRing, burst, vibrate } from './effects.js';
 import { DIR, TILE } from './grid.js';
+import { cutBush } from './loot.js';
 import { saveQuest } from './save.js';
 import { game, player } from './state.js';
 import {
   anyTile,
   changeForever,
-  clearUntilLeaving,
   inRoom,
   isSolid,
   playerOnWater,
@@ -121,20 +121,4 @@ function breakWalls(x, y) {
     opened ||= tile === 'B' || tile === 'X';
   });
   return opened;
-}
-
-export function cutBush(tx, ty) {
-  clearUntilLeaving(tx, ty);
-  Sound.fx('cut');
-  burst(tx * TILE + 8, ty * TILE + 8, '#2f9a4e', 8);
-  burst(tx * TILE + 8, ty * TILE + 8, '#8edb5a', 5);
-  if (Math.random() < 0.6) dropLoot(tx * TILE, ty * TILE);
-}
-
-export function dropLoot(x, y, luck = 1) {
-  const roll = Math.random() / luck;
-  const drop = kind => game.entities.push({ type: 'drop', kind, x, y, z: 6, vz: 1.2, life: 480 });
-  if (roll < 0.22) drop('heart');
-  else if (roll < 0.5) drop('shell');
-  else if (roll < 0.62 && game.quest.items.includes('bombs')) drop('bomb');
 }

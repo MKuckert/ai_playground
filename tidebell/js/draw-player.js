@@ -1,10 +1,9 @@
-import { ctx, drawShadow, drawSprite, fillRect } from './canvas.js';
+import { ctx, drawShadow, drawSprite, fillRect, GOLD } from './canvas.js';
 import { DIR, DIR8 } from './grid.js';
 import { INK, SPRITES } from './sprites.js';
 import { game, player } from './state.js';
 import { FULL_CHARGE, spinDirection, swordDirection } from './sword.js';
 
-const GOLD = '#ffd02e';
 const BLADE = 15;
 
 export function drawPlayer() {

@@ -1,4 +1,4 @@
-import { dimScreen, drawIcon, drawText, fillRect, ROOM_H, SCREEN_W } from './canvas.js';
+import { dimScreen, drawIcon, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.js';
 import { CASES } from './case.js';
 import { prefs } from './save.js';
 import { INK } from './sprites.js';
@@ -42,7 +42,7 @@ export function drawButtonPlate() {
 
 export function drawHud() {
   const { shells, keys, map, max } = game.quest;
-  fillRect(0, ROOM_H, SCREEN_W, 16, '#ffd02e');
+  fillRect(0, ROOM_H, SCREEN_W, 16, GOLD);
   fillRect(0, ROOM_H, SCREEN_W, 1, INK);
   drawIcon('shell', 4, ROOM_H + 3, [3, 4, 10, 11]);
   drawText(String(shells), 16, ROOM_H + 5, INK);

@@ -2,7 +2,7 @@ import { Sound } from './audio.js';
 import { newCreature } from './creatures.js';
 import { burst, vibrate } from './effects.js';
 import { clamp, DIR, overlap } from './grid.js';
-import { cutBush, dropLoot } from './items.js';
+import { cutBush, dropLoot } from './loot.js';
 import { game, player } from './state.js';
 import { anyTile } from './tiles.js';
 

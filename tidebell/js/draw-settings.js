@@ -6,6 +6,7 @@ import {
   drawSprite,
   drawText,
   fillRect,
+  GOLD,
   SCREEN_H,
 } from './canvas.js';
 import { CASES } from './case.js';
@@ -20,7 +21,6 @@ import { activateRow, goBack, isPlaying, settingsRows } from './settings.js';
 import { game } from './state.js';
 import { VERSION } from './version.js';
 
-const GOLD = '#ffd02e';
 const SKY = '#8cc4ff';
 const ROW_HEIGHT = 15;
 const LEFT = 12;

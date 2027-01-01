@@ -3,7 +3,7 @@ import { landButton } from './buttons.js';
 import { newCreature } from './creatures.js';
 import { startFade } from './fade.js';
 import { TILE } from './grid.js';
-import { saveQuest } from './save.js';
+import { migrateOldSave, saveQuest } from './save.js';
 import { calmPlayer, game, placePlayer, player } from './state.js';
 import {
   anyTile,
@@ -22,8 +22,7 @@ import {
 } from './tiles.js';
 import { SPAWN } from './world.js';
 
-const DOORS_BEHIND_OLD_BELFRY_LOCK = ['belfry:14,16', 'belfry:10,19', 'belfry:10,20'];
-const MOVED_BELFRY_LOCK = ['belfry:14,24', 'belfry:15,24'];
+export const ROOM_NAME_TICKS = 110;
 
 const RING = [
   [1, 0],
@@ -114,7 +113,7 @@ export const turnTide = () => {
 
 function announceRoom() {
   game.roomName = currentMap().name;
-  game.roomNameTicks = 110;
+  game.roomNameTicks = ROOM_NAME_TICKS;
 }
 
 export function checkpoint() {
@@ -123,11 +122,6 @@ export function checkpoint() {
   [quest.x, quest.y] = player.entry;
   quest.cp = { map, rx, ry, x: quest.x, y: quest.y, tide };
   saveQuest();
-}
-
-function migrateOldSave({ mod }) {
-  const passedOldLock = DOORS_BEHIND_OLD_BELFRY_LOCK.some(tile => mod[tile]);
-  if (passedOldLock) for (const tile of MOVED_BELFRY_LOCK) mod[tile] = '.';
 }
 
 export function resume(quest) {

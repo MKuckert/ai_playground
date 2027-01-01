@@ -1,4 +1,4 @@
-import { ctx, drawShadow, drawSprite, drawText, fillRect } from './canvas.js';
+import { ctx, drawShadow, drawSprite, drawText, fillRect, GOLD } from './canvas.js';
 import { textWidth } from './font.js';
 import { GOODS } from './shop.js';
 import { INK, SPRITES } from './sprites.js';
@@ -32,7 +32,7 @@ const DRAW = {
     const x = Math.floor(e.x + 6 - textWidth(price) / 2);
     drawSprite(e.kind, e.x, e.y - 5);
     fillRect(x, e.y - 13, textWidth(price) + 4, 9, INK);
-    drawText(price, x + 2, e.y - 12, '#ffd02e');
+    drawText(price, x + 2, e.y - 12, GOLD);
   },
   chest(e) {
     if (!e.hidden) drawSprite(e.open ? 'chestO' : 'chest', e.x, e.y);

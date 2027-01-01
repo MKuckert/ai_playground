@@ -28,7 +28,7 @@ Small games and experiments, built together with AI.
    }
    ```
 
-   Only `title` and `description` are required. `order` (a number) changes the position on the landing page, `site` publishes a subfolder in place of the whole project folder, and `versioned` lists files and folders in the project folder to publish under a name that changes with their content, so that browsers never mix old and new ones.
+   Only `title` and `description` are required. `order` (a number) changes the position on the landing page, `site` publishes a subfolder in place of the whole project folder, and `versioned` lists published files and folders, each linked in `index.html`, that get a name which changes with their content, so that browsers never mix old and new ones.
 4. Optional: add tests as `test/*.js`. Each one is a script that exits with 0 when it passes.
 5. Add a row to the table above.
 
@@ -46,6 +46,8 @@ npx playwright install chromium          # once, for the tests
 git config core.hooksPath .githooks      # once: checks commit messages, and everything before a push
 npm start                                # builds and serves the site at http://localhost:8080
 ```
+
+The hooks come from the branch you check out, so look at `.githooks/` before checking out a branch from somebody else.
 
 `AGENTS.md` holds the rules for AI agents and people. Agent skills are declared in `apm.yml` and locked in `apm.lock.yaml`: `apm install` restores the locked versions, `apm update` moves to newer ones.
 

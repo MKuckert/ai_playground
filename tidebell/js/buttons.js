@@ -49,10 +49,10 @@ function dialSegment(_, i) {
 const dial = Array.from({ length: MAX_PUFFERS }, dialSegment);
 pufferButton.querySelector('svg').append(...dial);
 
-let puffersShown = 0;
+let puffersShown = null;
 
 export const nameDial = () =>
-  pufferButton.setAttribute('aria-label', tr('Set down a puffer, {n} left', { n: puffersShown }));
+  pufferButton.setAttribute('aria-label', tr('Set down a puffer, {n} left', { n: puffersShown ?? 0 }));
 
 function setDial(puffers) {
   if (puffers === puffersShown) return;

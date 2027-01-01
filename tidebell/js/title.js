@@ -1,5 +1,5 @@
 import { Sound } from './audio.js';
-import { ctx, drawOutlined, drawShadow, fillRect, SCREEN_W } from './canvas.js';
+import { ctx, drawOutlined, drawShadow, fillRect, GOLD, SCREEN_W } from './canvas.js';
 import { textWidth } from './font.js';
 import { clamp } from './grid.js';
 import { tr } from './lang.js';
@@ -9,7 +9,6 @@ import { openSettings, playFile } from './settings.js';
 import { SPRITES } from './sprites.js';
 import { game, input } from './state.js';
 
-const GOLD = '#ffd02e';
 const ROW_HEIGHT = 12;
 const TAP_TOP = 80;
 

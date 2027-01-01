@@ -154,8 +154,26 @@ run(async openPage => {
       'no new game after deleting all',
     );
   };
+  const noPuffersLeft = async () => {
+    const p = await openPage();
+    await p.evaluate(() => {
+      const quest = { ...tidebell.newQuest(), sword: 1, items: ['bell', 'bombs'], bombs: 0 };
+      tidebell.writeFile(1, quest);
+    });
+    await p.reload();
+    await p.waitForFunction(() => window.tidebell);
+    await p.evaluate(() => tidebell.resume(tidebell.files[0]));
+    await p.waitForTimeout(150);
+    const button = p.locator('[data-b=bombs]');
+    check(await button.isVisible(), 'no puffer button after loading');
+    check(
+      await button.evaluate(e => e.classList.contains('empty')),
+      'empty puffer button looks full after loading',
+    );
+  };
   await Promise.all([
     slots(),
+    noPuffersLeft(),
     colours(390, 780, 'phone'),
     colours(320, 568, 'small'),
     colours(844, 390, 'land'),

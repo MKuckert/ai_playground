@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { dirname, extname, join, normalize } from 'node:path';
+import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright';
 
 const GAME_FOLDER = join(import.meta.dirname, '../..');
@@ -27,12 +27,12 @@ export const check = (ok, what) => {
   console.log('FAIL', what);
 };
 
-async function serveGame() {
+async function serve(folder) {
   const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost');
-    const file = normalize(join(GAME_FOLDER, pathname === '/' ? 'index.html' : pathname));
+    const file = normalize(join(folder, pathname === '/' ? 'index.html' : pathname));
     try {
-      if (!file.startsWith(dirname(join(GAME_FOLDER, 'index.html')))) throw new Error('outside the game');
+      if (!file.startsWith(folder)) throw new Error('outside the game');
       const body = await readFile(file);
       response
         .writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' })
@@ -45,8 +45,8 @@ async function serveGame() {
   return server;
 }
 
-export async function run(test) {
-  const server = await serveGame();
+export async function run(test, folder = GAME_FOLDER) {
+  const server = await serve(folder);
   const browser = await chromium.launch();
   const openPage = async ({ width = 390, height = 780, locale = 'en-US' } = {}) => {
     const context = await browser.newContext({
@@ -57,6 +57,7 @@ export async function run(test) {
     });
     const page = await context.newPage();
     page.on('pageerror', e => check(false, `page error ${e.message}`));
+    page.on('response', r => check(r.ok(), `${r.status()} for ${r.url()}`));
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.waitForFunction(() => window.tidebell);
     return page;

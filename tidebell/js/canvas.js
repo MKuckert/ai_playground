@@ -5,6 +5,7 @@ export const SCREEN_W = 160;
 export const SCREEN_H = 144;
 export const ROOM_H = 128;
 export const TEXT_WIDTH = 140;
+export const GOLD = '#ffd02e';
 
 const OUTLINE = [
   [-1, 0],
@@ -50,7 +51,7 @@ export const dimScreen = (h = SCREEN_H) => fillRect(0, 0, SCREEN_W, h, 'rgba(27,
 
 export function drawBox(x, y, w, h) {
   fillRect(x, y, w, h, INK);
-  fillRect(x + 1, y + 1, w - 2, h - 2, '#ffd02e');
+  fillRect(x + 1, y + 1, w - 2, h - 2, GOLD);
   fillRect(x + 2, y + 2, w - 4, h - 4, INK);
 }
 

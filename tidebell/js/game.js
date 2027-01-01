@@ -4,7 +4,7 @@ const VW = 160, VH = 144, PH = 128, T = 16;
 const cvs = document.getElementById('screen'), g = cvs.getContext('2d');
 g.imageSmoothingEnabled = false;
 const DIR = { D: [0, 1], U: [0, -1], L: [-1, 0], R: [1, 0] };
-const VERSION = '0.4.1'; // shown in the settings. The script links in index.html carry it too, so browsers load them afresh
+const VERSION = '0.5'; // shown in the settings. The script links in index.html carry it too, so browsers load them afresh
 const SAVE = 'tidebell-save-', FILES = 6, PREFS = 'tidebell-settings';
 const HP_PER = 2;
 const inp = { x: 0, y: 0, held: {}, hit: {} };
@@ -12,7 +12,7 @@ let G = null, state = 'title', tick = 0, titleSel = 0, trans = null, fade = null
 let ents = [], shots = [], parts = [], tmp = {}, latch = false, roomName = '', nameT = 0, shut = false, pendingDrop = 0;
 const pl = { x: 72, y: 80, dir: 'D', walk: 0, atk: 0, inv: 0, kx: 0, ky: 0, z: 0, vz: 0, charge: 0, spin: 0, fall: 0, push: 0, entry: [72, 80] };
 
-const fresh = () => ({ v: 1, map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1, hp: 6, max: 6, shells: 0, bombs: 0, sword: 0, items: [], sel: 0, keys: { hollow: 0, belfry: 0 }, boss: 0, flags: {}, mod: {}, seen: {}, time: 0, deaths: 0, won: 0, ret: null });
+const fresh = () => ({ v: 1, map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1, hp: 6, max: 6, shells: 0, bombs: 0, sword: 0, items: [], keys: { hollow: 0, belfry: 0 }, boss: 0, flags: {}, mod: {}, seen: {}, time: 0, deaths: 0, won: 0, ret: null });
 const files = Array.from({ length: FILES }, (_, i) => { try { const s = JSON.parse(localStorage.getItem(SAVE + (i + 1))); return s && s.v === 1 ? s : null; } catch (e) { return null; } });
 function putFile(n, s) { const t = s && JSON.stringify(s); files[n - 1] = s && JSON.parse(t); try { if (s) localStorage.setItem(SAVE + n, t); else localStorage.removeItem(SAVE + n); } catch (e) { /* private mode: play on without saving */ } }
 const save = () => putFile(prefs.slot, G);
@@ -22,7 +22,7 @@ const prefs = { lang: (navigator.languages || []).map(l => l.slice(0, 2)).find(l
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS))); } catch (e) { /* first visit, or private mode */ }
 if (!LANGS[prefs.lang]) prefs.lang = 'en'; if (!CASES[prefs.case]) prefs.case = 'yellow'; if (!(prefs.slot >= 1 && prefs.slot <= FILES)) prefs.slot = 1;
 let cfg = null; // the open settings menu
-let teach = false, shown = false; // swap button: about to be explained, lying on the display
+let teach = false, shown = null; // item button: about to be explained (its name), lying on the display (the element)
 const rkey = () => `${G.map}:${G.rx},${G.ry}`;
 
 // ---- tiles ----
@@ -103,7 +103,7 @@ function resume(s) {
   G = s; if (['14,16', '10,19', '10,20'].some(k => G.mod['belfry:' + k])) G.mod['belfry:14,24'] = G.mod['belfry:15,24'] = '.'; // saves from before the Belfry's first lock moved
   const c = G.cp || { map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1 };
   G.map = c.map; G.tide = c.tide; pl.x = c.x; pl.y = c.y; pl.entry = [c.x, c.y]; pl.dir = 'D';
-  Object.assign(pl, { atk: 0, inv: 0, kx: 0, ky: 0, z: 0, vz: 0, spin: 0, charge: 0, fall: 0 }); dlg = getting = wave = trans = null; parts = []; teach = false; if (shown) landSwap();
+  Object.assign(pl, { atk: 0, inv: 0, kx: 0, ky: 0, z: 0, vz: 0, spin: 0, charge: 0, fall: 0 }); dlg = getting = wave = trans = null; parts = []; teach = false; if (shown) landBtn();
   if (G.hp <= 0) G.hp = Math.max(6, G.max >> 1 << 0); if (G.hp > G.max) G.hp = G.max;
   enterRoom(c.rx, c.ry); clearArrival(c.x, c.y); state = 'play'; roomName = M().name; nameT = 110;
 }
@@ -128,7 +128,7 @@ function talk(e) {
     return say(objective());
   }
   if (who === 'keeper') return say(G.won ? 'Forty years I have kept this light. Never seen the sea so pleased with itself.' : ['From up here I saw it: a crab the size of a cottage, climbing to the Belfry.', 'It was wearing the great bell. As a HAT. A bell can be hurt by a bell, I should think.', 'I keep a heart vessel on the table, if you have shells to spare.']);
-  if (who === 'shop') return say(G.won ? 'Heroes pay full price. Sorry! Policy.' : 'Welcome! Step up to the counter and press A by the thing you want.');
+  if (who === 'shop') return say(G.won ? 'Heroes pay full price. Sorry! Policy.' : 'Welcome! Step up to the counter and use the hand on the thing you want.');
   if (who === 'moth') {
     if (!f.moth) return say(['Oh! Hands that carry a puffer AND knock politely. How rare.', 'I am the moth of this spring. Take this. It beats quite loudly at night.'], () => { f.moth = 1; give('vessel'); });
     G.hp = G.max; Sound.fx('secret'); burst(pl.x + 8, pl.y + 8, '#fff', 16); return say('Drink, and be mended. The spring has no bottom, and neither do I.');
@@ -159,14 +159,15 @@ function objective() {
   return 'The Belfry key opens the great red door. Your bell may stun what waits behind it.';
 }
 function give(id, e) {
-  const [spr, msg] = LOOT[id]; const swp = G.items.length;
+  const [spr, msg] = LOOT[id];
   if (id === 'sword') G.sword = 1; else if (id === 'sword2') G.sword = 2;
   else if (id === 'key') G.keys[G.map]++; else if (id === 'bosskey') G.boss = 1;
   else if (id === 'vessel') { G.max += 2; G.hp = G.max; } else if (id.startsWith('shells')) G.shells = Math.min(999, G.shells + +id.slice(6));
-  else { G.items.push(id); G.sel = swp; if (id === 'bombs') G.bombs = 10; teach = swp === 1; }
+  else { G.items.push(id); if (id === 'bombs') G.bombs = 10; teach = id; }
+  if (id === 'sword') teach = 'A';
   if (e) G.flags[e.id] = 1;
   getting = spr; Sound.fx('get'); pl.dir = 'D'; pl.atk = 0;
-  say(msg, () => { getting = null; save(); if (teach) { say('Two things to use, but only one B! This button swaps what B holds.', landSwap); dlg.top = false; dlg.show = 1; teach = false; showSwap(); } });
+  say(msg, () => { getting = null; save(); if (teach) { say(LOOT[id][2], landBtn); dlg.top = false; dlg.show = 1; showBtn(teach); } });
 }
 
 // ---- effects ----
@@ -207,8 +208,7 @@ function endWave() {
     else if (e.foe && e.t !== 'bat' && e.t !== 'mother' && solid(local(Math.floor((e.x + 8) / T), Math.floor((e.y + 10) / T)), 'foe')) { kill(e); burst(e.x + 8, e.y + 8, '#7cc0fa', 12); }
   }
 }
-function useB() {
-  const it = G.items[G.sel]; if (!it) return Sound.fx('no');
+function useItem(it) {
   if (it === 'bell') { if (!pl.z) ring(); }
   else if (it === 'feather') { if (!pl.z) { pl.z = .1; pl.vz = 2.25; Sound.fx('jump'); } }
   else if (it === 'bombs') { if (G.bombs <= 0) return Sound.fx('no'); if (ents.some(e => e.t === 'bomb')) return; G.bombs--; const d = DIR[pl.dir]; ents.push({ t: 'bomb', x: pl.x + d[0] * 11, y: pl.y + d[1] * 11 + 1, tm: 95 }); Sound.fx('fuse'); }
@@ -232,14 +232,15 @@ function strike(x, y, w, h, d) {
   for (const s of shots) if (overlap(x, y, w, h, s.x, s.y, 8, 8)) { s.dead = 1; burst(s.x + 4, s.y + 4, '#7cc0fa', 5); }
   tilesHit(x + 3, y + 3, w - 6, h - 6, (c, tx, ty) => { if (c === 'b') cut(tx, ty); });
 }
-function interact() {
+function interact(look) { // look: only tell whether there is something
   const d = DIR[pl.dir], px = pl.x + 8 + d[0] * 11, py = pl.y + 11 + d[1] * 11;
   for (const e of ents) {
-    if (e.t === 'chest' && !e.hidden && !e.open && overlap(px - 3, py - 3, 6, 6, e.x, e.y, 16, 16)) { e.open = true; Sound.fx('door'); give(e.item, e); return true; }
-    if (e.t === 'npc') { const r = 1; for (let i = 0; i <= r; i++) if (overlap(px - 4 + d[0] * 14 * i, py - 4 + d[1] * 14 * i, 8, 8, e.x, e.y, 16, 16)) { talk(e); return true; } }
-    if (e.t === 'good' && overlap(px - 6, py - 6, 12, 12, e.x, e.y, 16, 16)) { buy(e); return true; }
+    if (e.t === 'chest' && !e.hidden && !e.open && overlap(px - 3, py - 3, 6, 6, e.x, e.y, 16, 16)) { if (look) return true; e.open = true; Sound.fx('door'); give(e.item, e); return true; }
+    if (e.t === 'npc') { const r = 1; for (let i = 0; i <= r; i++) if (overlap(px - 4 + d[0] * 14 * i, py - 4 + d[1] * 14 * i, 8, 8, e.x, e.y, 16, 16)) { if (look) return true; talk(e); return true; } }
+    if (e.t === 'good' && overlap(px - 6, py - 6, 12, 12, e.x, e.y, 16, 16)) { if (look) return true; buy(e); return true; }
   }
   const tx = Math.floor(px / T), ty = Math.floor(py / T), c = local(tx, ty);
+  if (look) return c === 'S' || (c === 'K' && !G.keys[G.map]) || (c === 'Z' && !G.boss);
   if (c === 'S') { say(SIGNS[`${G.rx * 10 + tx},${G.ry * 8 + ty}`] || 'The paint has washed off.'); return true; }
   if (c === 'K' && !G.keys[G.map]) { say('Locked. A small key from somewhere in here should fit.'); return true; }
   if (c === 'Z' && !G.boss) { say('A great red door. It wants an equally great key.'); return true; }
@@ -268,7 +269,7 @@ function updatePlayer() {
   if (pl.fall) { if (--pl.fall === 0) { [pl.x, pl.y] = pl.entry; pl.inv = 0; if (plBlocked(pl.x, pl.y)) G.tide = 1 - G.tide; hurt(1, pl.x + 8, pl.y + 8); pl.kx = pl.ky = 0; } return; }
   if (pl.z > 0) { pl.z += pl.vz; pl.vz -= .165; if (pl.z <= 0) { pl.z = 0; } }
   if (inp.hit.A) { if (!interact() && G.sword && !pl.atk && !pl.spin) { pl.atk = 15; pl.charge = 0; Sound.fx('sword'); } if (dlg) return; }
-  if (inp.hit.B && !pl.atk && !pl.spin) { useB(); if (dlg || wave) return; }
+  for (const it of ITEMS) if (inp.hit[it] && G.items.includes(it) && !pl.atk && !pl.spin) { useItem(it); if (dlg || wave) return; }
   if (pl.atk) pl.atk--; if (pl.spin) pl.spin--;
   if (G.sword && inp.held.A && !pl.atk && !pl.spin && pl.charge >= 0) { pl.charge++; if (pl.charge === 45) Sound.fx('charge'); }
   else if (!inp.held.A) { if (pl.charge >= 45 && !pl.atk) { pl.spin = 24; Sound.fx('spin'); } pl.charge = 0; }
@@ -391,21 +392,20 @@ function update() {
     if (inp.hit.A || inp.hit.start) { const r = o[titleSel]; if (r === 'Continue') playFile(n); else if (r === 'New game' && freeFile()) playFile(freeFile()); else { openCfg('files', prefs.slot - 1); Sound.fx('ok'); } }
     return;
   }
-  if (state === 'over') { overT++; if (overT > 80 && (inp.hit.A || inp.hit.start)) { fade = { t: 0, mid() { const s = G; s.hp = Math.max(6, Math.ceil(s.max / 4) * 2); resume(s); save(); } }; } return; }
-  if (state === 'end') { endT++; if (endT > 900 && (inp.hit.A || inp.hit.start)) fade = { t: 0, mid() { state = 'title'; titleSel = 0; Sound.play('title'); } }; return; }
-  if (state === 'menu') { menuT++; const n = G.items.length; if (inp.hit.left && n) { G.sel = (G.sel + n - 1) % n; Sound.fx('ok'); } if (inp.hit.right && n) { G.sel = (G.sel + 1) % n; Sound.fx('ok'); } if (inp.hit.start || inp.hit.A || inp.hit.B) { state = 'play'; Sound.fx('ok'); } return; }
+  if (state === 'over') { overT++; if (overT > 80 && (inp.hit.A || inp.hit.B || inp.hit.start)) { fade = { t: 0, mid() { const s = G; s.hp = Math.max(6, Math.ceil(s.max / 4) * 2); resume(s); save(); } }; } return; }
+  if (state === 'end') { endT++; if (endT > 900 && (inp.hit.A || inp.hit.B || inp.hit.start)) fade = { t: 0, mid() { state = 'title'; titleSel = 0; Sound.play('title'); } }; return; }
+  if (state === 'menu') { menuT++; if (inp.hit.start || inp.hit.A || inp.hit.B) { state = 'play'; Sound.fx('ok'); } return; }
   G.time++;
   if (dlg) {
     const d = dlg, len = d.p[d.i].join('').length; if (d.n < len) { d.n += inp.held.B ? 3 : .8; if (tick % 4 === 0) Sound.fx('text'); }
     const last = d.i === d.p.length - 1;
     if (last && d.choice && d.n >= len && (inp.hit.left || inp.hit.right || inp.hit.up || inp.hit.down)) { d.sel = 1 - d.sel; Sound.fx('ok'); }
-    if (inp.hit.A || (inp.hit.B && !d.choice) || (d.show && inp.hit.swap)) { if (d.n < len) d.n = len; else if (!last) { d.i++; d.n = 0; } else { dlg = null; pl.charge = -1; if (d.done) d.done(d.sel === 0); } }
+    if (inp.hit.A || (inp.hit.B && !d.choice)) { if (d.n < len) d.n = len; else if (!last) { d.i++; d.n = 0; } else { dlg = null; pl.charge = -1; if (d.done) d.done(d.sel === 0); } }
     return;
   }
   if (wave) { wave.r += 4.2; if (wave.r > 215) endWave(); return; }
   if (trans) { trans.t++; const k = trans.t / trans.len; pl.x = trans.from[0] + (trans.to[0] - trans.from[0]) * k; pl.y = trans.from[1] + (trans.to[1] - trans.from[1]) * k; pl.walk++; if (trans.t >= trans.len) { trans = null; [pl.x, pl.y] = pl.entry; if (plBlocked(pl.x, pl.y)) unstick(); checkpoint(); } return; }
   if (inp.hit.start) { state = 'menu'; menuT = 0; Sound.fx('ok'); return; }
-  if (inp.hit.swap) { if (G.items.length > 1) { G.sel = (G.sel + 1) % G.items.length; Sound.fx('ok'); } }
   if (hitStop > 0) { hitStop--; return; }
   updatePlayer(); if (dlg || wave || trans || fade || state !== 'play') return;
   updateEnts();
@@ -421,6 +421,7 @@ function applyPrefs() {
   lang = prefs.lang; paintCase(prefs.case); Sound.set(prefs.sound); document.documentElement.lang = lang;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tr(e.dataset.t);
   for (const e of document.querySelectorAll('[data-l]')) e.setAttribute('aria-label', tr(e.dataset.l));
+  nameDial();
   if (dlg) { dlg.p = wrap(dlg.pages, dlg.vars); dlg.i = Math.min(dlg.i, dlg.p.length - 1); dlg.n = 999; }
 }
 // Full screen: browsers only allow it right after a finished tap or key press, and not at all on iPhones (there the row is left out).
@@ -449,7 +450,7 @@ function playFile(n) {
   cfg = null; Sound.fx('secret');
   fade = { t: 0, mid() {
     setPref('slot', n); const s = files[n - 1]; if (s) return resume(JSON.parse(JSON.stringify(s)));
-    resume(fresh()); save(); say(['Murrow Isle. Morning. Ninth day of high water.', 'Move with the pad. A talks and swings. B uses the item you hold.']);
+    resume(fresh()); save(); say(['Murrow Isle. Morning. Ninth day of high water.', 'Move with the pad. The hand talks, opens things and turns the page.']);
   } };
 }
 function change(row, d) {
@@ -500,27 +501,38 @@ function drawFile(n, y, c) { // number, hearts, things found, time played
   const t = s.won ? '*' + played(s) : played(s); text(g, t, 142 - textW(t), y + 4, c);
 }
 
-// ---- the swap button: hidden until there is something to swap, then it moves from the display into the housing ----
-const bar = document.querySelector('.bar'), swapB = bar.querySelector('[data-b=swap]');
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-function syncSwap() {
-  const on = !!G && state !== 'title' && G.items.length > 1 && !teach; if (on === !swapB.hidden) return;
-  const rest = [...bar.children].filter(b => b !== swapB), was = rest.map(b => b.getBoundingClientRect());
-  swapB.hidden = !on; document.getElementById('swapkey').hidden = !on;
-  rest.forEach((b, i) => { const r = b.getBoundingClientRect(); b.animate([{ transform: `translate(${was[i].left - r.left}px,${was[i].top - r.top}px)` }, { transform: 'none' }], { duration: calm.matches ? 1 : 350, easing: 'ease-out' }); }); // make room smoothly
+// ---- item buttons: each lies on the display when its item is found, then moves into the housing ----
+const ITEMS = ['bell', 'bombs', 'feather'], btn = n => document.querySelector(`.ab [data-b=${n}]`), act = btn('A');
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), faces = {};
+function face(n, icon) { if (faces[n] === icon) return; faces[n] = icon; const q = btn(n).querySelector('canvas').getContext('2d'); q.clearRect(0, 0, 16, 16); q.drawImage(SPR[icon][0], 0, 0); }
+// Around the puffer button: a dial of ten segments, one lit for each puffer in the bag, growing like on an old car heater.
+let lit = -1;
+const dial = Array.from({ length: 10 }, (_, i) => {
+  const at = (r, deg) => { const a = deg * Math.PI / 180; return `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`; }; // degrees clockwise from the top
+  const a = -135 + i * 27.4, b = a + 23.4, r = 55, q = r + 2.5 + i * .65, p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', `M${at(r, a)}A${r} ${r} 0 0 1 ${at(r, b)}L${at(q, b)}A${q} ${q} 0 0 0 ${at(q, a)}Z`); btn('bombs').querySelector('svg').append(p); return p;
+});
+function nameDial() { btn('bombs').setAttribute('aria-label', tr('Set down a puffer, {n} left', { n: Math.max(0, lit) })); }
+function syncButtons() {
+  const on = !!G && state !== 'title';
+  // the round one is a hand until there is a sword, and whenever there is something to talk to, open or answer
+  face('A', on && G.sword && (shown === act || (state === 'play' && !cfg && !dlg && !interact(true))) ? (G.sword > 1 ? 'sword2' : 'sword') : 'hand');
+  for (const n of ITEMS) { face(n, ICON[n]); const h = !(on && G.items.includes(n)) || teach === n; if (btn(n).hidden !== h) btn(n).hidden = h; }
+  const n = on ? G.bombs : 0; if (n === lit) return; lit = n;
+  dial.forEach((d, i) => d.classList.toggle('lit', i < n)); btn('bombs').classList.toggle('empty', !n); nameDial();
 }
-function placeSwap() { // over the plate that drawTeach paints
-  swapB.style.transform = 'none'; const r = swapB.getBoundingClientRect(), s = cvs.getBoundingClientRect(), k = s.width / VW, z = Math.min(70 * k / r.width, 24 * k / r.height);
-  return swapB.style.transform = `translate(${s.left + 80 * k - r.left - r.width / 2}px,${s.top + 43 * k - r.top - r.height / 2}px) scale(${z})`;
+function placeBtn() { // over the plate that drawTeach paints
+  const el = shown; el.style.transform = 'none'; const r = el.getBoundingClientRect(), s = cvs.getBoundingClientRect(), k = s.width / VW, z = (el === act || el.dataset.b !== 'bombs' ? 33 : 28) * k / r.height; // the puffers bring their dial
+  return el.style.transform = `translate(${s.left + 80 * k - r.left - r.width / 2}px,${s.top + 42 * k - r.top - r.height / 2}px) scale(${z})`;
 }
-function showSwap() {
-  syncSwap(); shown = true; swapB.style.zIndex = 3; const at = placeSwap();
-  swapB.animate([{ transform: at + ' scale(0)' }, { transform: at + ' scale(1.15)', offset: .7 }, { transform: at }], { duration: calm.matches ? 1 : 320, easing: 'ease-out' });
+function showBtn(n) {
+  teach = false; shown = btn(n); syncButtons(); shown.style.zIndex = 3; const at = placeBtn();
+  shown.animate([{ transform: at + ' scale(0)' }, { transform: at + ' scale(1.15)', offset: .7 }, { transform: at }], { duration: calm.matches ? 1 : 320, easing: 'ease-out' });
 }
-function landSwap() {
-  const from = swapB.style.transform; shown = false; swapB.style.transform = '';
-  swapB.animate([{ transform: from, easing: 'ease-out' }, { transform: from + ' translateY(-18%) scale(1.12) rotate(-5deg)', offset: .25, easing: 'ease-in' }, { transform: 'translate(0,5px) scale(1.06,.84)', offset: .82, easing: 'ease-out' }, { transform: 'none' }], { duration: calm.matches ? 1 : 900 })
-    .onfinish = () => { if (!shown) swapB.style.zIndex = ''; };
+function landBtn() {
+  const el = shown, from = el.style.transform; shown = null; el.style.transform = '';
+  el.animate([{ transform: from, easing: 'ease-out' }, { transform: from + ' translateY(-18%) scale(1.12) rotate(-8deg)', offset: .25, easing: 'ease-in' }, { transform: 'translate(0,5px) scale(1.06,.84)', offset: .82, easing: 'ease-out' }, { transform: 'none' }], { duration: calm.matches ? 1 : 900 })
+    .onfinish = () => { if (shown !== el) el.style.zIndex = ''; };
   setTimeout(() => { Sound.fx('push'); Sound.fx('ok'); buzz(25); }, calm.matches ? 0 : 740);
 }
 function drawTeach() { // a piece of the yellow housing for the button to lie on
@@ -582,11 +594,8 @@ function hearts(x, y) { for (let i = 0; i < G.max / 2; i++) { const hx = x + (i 
 const ICON = { bell: 'bell', bombs: 'bomb', feather: 'feather' };
 function drawHud() {
   rect(0, PH, VW, 16, '#ffd02e'); rect(0, PH, VW, 1, INK);
-  text(g, 'B', 2, PH + 5, INK); rect(9, PH + 1, 18, 15, '#fff0b0'); const it = G.items[G.sel]; if (it) spr(ICON[it], 10, PH + 1);
-  if (it === 'bombs') { rect(20, PH + 8, textW('' + G.bombs) + 2, 8, '#fff0b0'); text(g, '' + G.bombs, 21, PH + 8, '#a8304a'); }
-  text(g, 'A', 31, PH + 5, INK); rect(38, PH + 1, 18, 15, '#fff0b0'); if (G.sword) spr(G.sword > 1 ? 'sword2' : 'sword', 39, PH + 1);
-  g.drawImage(SPR.shell[0], 3, 4, 10, 11, 59, PH + 3, 10, 11); text(g, '' + G.shells, 71, PH + 5, INK);
-  if (M().dungeon) { g.drawImage(SPR.key[0], 4, 1, 8, 14, 87, PH + 1, 8, 14); text(g, '' + G.keys[G.map], 95, PH + 5, INK); }
+  g.drawImage(SPR.shell[0], 3, 4, 10, 11, 4, PH + 3, 10, 11); text(g, '' + G.shells, 16, PH + 5, INK);
+  if (M().dungeon) { g.drawImage(SPR.key[0], 4, 1, 8, 14, 42, PH + 1, 8, 14); text(g, '' + G.keys[G.map], 51, PH + 5, INK); }
   hearts(103, PH + (G.max > 14 ? 1 : 4));
 }
 function box(x, y, w, h) { rect(x, y, w, h, INK); rect(x + 1, y + 1, w - 2, h - 2, '#ffd02e'); rect(x + 2, y + 2, w - 4, h - 4, INK); }
@@ -607,7 +616,7 @@ const played = (s = G) => { const m = s.time / 3600 | 0; return `${m / 60 | 0}:$
 function drawMenu() {
   rect(0, 0, VW, PH, '#17306a'); for (let y = 0; y < PH; y += 8) for (let x = (y / 8 % 2) * 8; x < VW; x += 16) rect(x, y, 6, 1, '#214290');
   rect(9, 4, 5, 7, '#ffd02e'); rect(8, 5, 7, 5, '#ffd02e'); rect(11, 5, 1, 3, INK); rect(11, 7, 2, 1, INK); text(g, played(), 18, 4, '#ffd02e'); text(g, place(), 152 - textW(place()), 4, '#ffd02e');
-  ['bell', 'bombs', 'feather'].forEach((id, i) => { const x = 8, y = 17 + i * 21, k = G.items.indexOf(id), s = k >= 0 && k === G.sel; rect(x, y, 66, 19, s ? '#ffd02e' : '#0e1f4c'); if (s) rect(x + 1, y + 1, 64, 17, '#28509c'); if (k >= 0) { spr(ICON[id], x + 3, y + 1); text(g, tr(['Tidebell', 'Puffers', 'Feather'][i]), x + 22, y + 6); } else text(g, '- - -', x + 22, y + 6, '#4c6ab0'); });
+  ['bell', 'bombs', 'feather'].forEach((id, i) => { const x = 8, y = 17 + i * 21, k = G.items.indexOf(id), s = false; rect(x, y, 66, 19, s ? '#ffd02e' : '#0e1f4c'); if (s) rect(x + 1, y + 1, 64, 17, '#28509c'); if (k >= 0) { spr(ICON[id], x + 3, y + 1); text(g, tr(['Tidebell', 'Puffers', 'Feather'][i]), x + 22, y + 6); } else text(g, '- - -', x + 22, y + 6, '#4c6ab0'); });
   const rt = outside(); for (let i = 0; i < 4; i++) { text(g, 'ABCD'[i], 90 + i * 17, 13, i === rt[0] ? '#ffd02e' : '#8cc4ff'); text(g, '' + (i + 1), 77, 25 + i * 15, i === rt[1] ? '#ffd02e' : '#8cc4ff'); }
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
     const px = 84 + x * 17, py = 21 + y * 15, on = G.seen[`${x},${y}`]; rect(px, py, 16, 14, '#0e1f4c'); if (!on) continue;
@@ -641,7 +650,7 @@ function drawEnd() {
   const L = [['And the sea breathed out.', 60, 300], ['Low water. High water. Low.', 320, 560], ['{m} min, {h} hearts, {d} falls', 580, 1e9]].map(([s, a, b]) => [tr(s, { m, h: hrts, d: G.deaths }), a, b]);
   for (const [s, a, b] of L) if (t > a && t < b) big(s, (VW - textW(s)) / 2 | 0, 12, 1, '#fff', INK);
   if (t > 580) big(tr('The End'), (VW - textW(tr('The End')) * 2) / 2 | 0, 28, 2, '#ffd02e', INK);
-  if (t > 900 && tick % 50 < 34) big(tr('Press A'), (VW - textW(tr('Press A'))) / 2 | 0, 52, 1, '#fff', INK);
+  if (t > 900 && tick % 50 < 34) big(tr('Press a button'), (VW - textW(tr('Press a button'))) / 2 | 0, 52, 1, '#fff', INK);
 }
 function draw() {
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -664,17 +673,17 @@ function draw() {
       if (nameT > 0 && !dlg) { const rn = tr(roomName), w = textW(rn) + 12, y = nameT > 95 ? (110 - nameT) - 15 : nameT < 15 ? nameT - 15 : 0; box((VW - w) / 2 | 0, y + 2, w, 15); text(g, rn, (VW - w) / 2 + 6 | 0, y + 6, '#ffd02e'); }
     }
     drawHud(); if (dlg && dlg.show) drawTeach(); if (dlg) drawDlg();
-    if (state === 'over') { g.fillStyle = `rgba(27,18,51,${Math.min(.92, overT / 60)})`; g.fillRect(0, 0, VW, VH); spr('heroD', pl.x, pl.y, (overT >> 3) % 2); if (overT > 50) { big(tr('Washed out'), (VW - textW(tr('Washed out')) * 2) / 2 | 0, 40, 2, '#ef3b4a', INK); if (overT > 80 && tick % 40 < 28) text(g, tr('Press A to try again'), (VW - textW(tr('Press A to try again'))) / 2 | 0, 68); } }
+    if (state === 'over') { g.fillStyle = `rgba(27,18,51,${Math.min(.92, overT / 60)})`; g.fillRect(0, 0, VW, VH); spr('heroD', pl.x, pl.y, (overT >> 3) % 2); if (overT > 50) { big(tr('Washed out'), (VW - textW(tr('Washed out')) * 2) / 2 | 0, 40, 2, '#ef3b4a', INK); if (overT > 80 && tick % 40 < 28) text(g, tr('Press a button to try again'), (VW - textW(tr('Press a button to try again'))) / 2 | 0, 68); } }
   }
   if (fade) { const k = fade.t < 14 ? fade.t / 14 : (28 - fade.t) / 14, h = Math.ceil(k * 72); rect(0, 0, VW, h, INK); rect(0, VH - h, VW, h, INK); const w = Math.ceil(k * 80); rect(0, 0, w, VH, INK); rect(VW - w, 0, w, VH, INK); }
   if (cfg) drawSettings();
-  syncSwap();
+  syncButtons();
 }
 
 // ---- input ----
-const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyX: 'A', KeyK: 'A', Space: 'A', KeyZ: 'B', KeyJ: 'B', Enter: 'start', KeyC: 'swap', KeyL: 'swap', Escape: 'settings' };
+const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyX: 'A', KeyK: 'A', Space: 'A', KeyZ: 'bell', KeyC: 'bombs', KeyV: 'feather', Enter: 'start', Escape: 'settings' };
 const src = {}; // name -> set of sources holding it
-function press(n, on, who) { const s = src[n] || (src[n] = new Set()); if (on) { if (!s.size) inp.hit[n] = 1; s.add(who); Sound.unlock(); } else s.delete(who); inp.held[n] = s.size > 0; inp.x = (inp.held.right ? 1 : 0) - (inp.held.left ? 1 : 0); inp.y = (inp.held.down ? 1 : 0) - (inp.held.up ? 1 : 0); const b = document.querySelector(`[data-b="${n}"]`); if (b) b.classList.toggle('on', inp.held[n]); }
+function press(n, on, who) { const s = src[n] || (src[n] = new Set()); if (on) { if (!s.size) { inp.hit[n] = 1; if (ITEMS.includes(n)) inp.hit.B = 1; } s.add(who); Sound.unlock(); } else s.delete(who); inp.held[n] = s.size > 0; inp.held.B = ITEMS.some(i => inp.held[i]); inp.x = (inp.held.right ? 1 : 0) - (inp.held.left ? 1 : 0); inp.y = (inp.held.down ? 1 : 0) - (inp.held.up ? 1 : 0); const b = document.querySelector(`[data-b="${n}"]`); if (b) b.classList.toggle('on', inp.held[n]); }
 addEventListener('keydown', e => { const n = KEY[e.code]; if (!n || e.ctrlKey || e.metaKey) return; e.preventDefault(); if (!e.repeat) press(n, true, 'k' + e.code); });
 addEventListener('keyup', e => { const n = KEY[e.code]; if (n) press(n, false, 'k' + e.code); });
 const letGo = () => { for (const n in src) { src[n].clear(); press(n, false, ''); } };
@@ -693,8 +702,8 @@ for (const b of document.querySelectorAll('button[data-b]')) {
 cvs.addEventListener('pointerdown', e => { // tapping the picture: choose on title and menu, advance text
   e.preventDefault(); Sound.unlock(); const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * VW, y = (e.clientY - r.top) / r.height * VH;
   if (cfg) { const b = cfgBox(), r = PAGES[cfg.page](), i = Math.floor((y - b.row(0)) / RH); if (x > 12 && x < 148 && i >= 0 && i < r.length) { cfg.sel = i; change(r[i], x > 79 && x < 95 ? -1 : 1); } else if (x < 12 || x > 148 || y < b.y || y > b.y + b.h) { goBack(); Sound.fx('ok'); } return; }
-  if (state === 'title') { if (used()) titleSel = Math.max(0, Math.min(2, Math.floor((y - 80) / 12))); inp.hit.A = 1; } else if (state === 'menu') { const i = Math.floor((y - 17) / 21), id = ['bell', 'bombs', 'feather'][i]; if (x < 78 && G.items.includes(id)) { G.sel = G.items.indexOf(id); Sound.fx('ok'); } else inp.hit.start = 1; }
-  else if (dlg) { if (dlg.choice && dlg.i === dlg.p.length - 1) { if (x > 90) dlg.sel = x > 121 ? 1 : 0; } inp.hit.A = 1; } else if (state === 'over' || state === 'end') inp.hit.A = 1; else if (y > PH && x < 30 && !swapB.hidden) inp.hit.swap = 1;
+  if (state === 'title') { if (used()) titleSel = Math.max(0, Math.min(2, Math.floor((y - 80) / 12))); inp.hit.A = 1; } else if (state === 'menu') { inp.hit.start = 1; }
+  else if (dlg) { if (dlg.choice && dlg.i === dlg.p.length - 1) { if (x > 90) dlg.sel = x > 121 ? 1 : 0; } inp.hit.A = 1; } else if (state === 'over' || state === 'end') inp.hit.A = 1; 
 });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest('.scrolls')) e.preventDefault(); }, { passive: false });
@@ -703,7 +712,7 @@ document.addEventListener('dblclick', e => e.preventDefault());
 // ---- fit the picture to whole device pixels ----
 const bay = document.getElementById('bay');
 function fit() { const d = devicePixelRatio || 1, r = bay.getBoundingClientRect(), k = Math.min(r.width / VW, r.height / VH); let n = Math.floor(k * d); if (n < k * d * .94) n = k * d; // whole pixels unless that wastes much of the screen
-  cvs.style.width = VW * n / d + 'px'; cvs.style.height = VH * n / d + 'px'; if (shown) placeSwap(); if (CASES[prefs.case].clear) paintCase(prefs.case); }
+  cvs.style.width = VW * n / d + 'px'; cvs.style.height = VH * n / d + 'px'; if (shown) placeBtn(); if (CASES[prefs.case].clear) paintCase(prefs.case); }
 const ro = new ResizeObserver(fit); ro.observe(bay); fit();
 
 // ---- loop ----

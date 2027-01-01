@@ -37,6 +37,7 @@ const ART = {
   palm: ['palm', '........ ...ddd.. ..dmmldd .dmddmml dmd.ddml dd.dmmmm d.dmmddm ..dmd.kd ..dd..kt ......kt ......kt ......ko ......kt .....kkt .....kto .....kkk'],
   bush: ['tree', '........ ....ddd. ..ddmlld .dmllmmd .dmmmddm dmlmdmll dmmmdmmm ddmdmmdd dmddmmdm dmllddml dmmmmdmm .dmmmddm .dddmmmd ...ddddd ........ ........'],
   // items
+  hand: ['hero', '................ ......kk.kk..... ...kkksskssk.... ..ksskssksskkk.. ..ksskssksskssk. ..ksskssksskssk. ..ksskssksskssk. ..ksssssssssssk. kkksssssssssssk. ksssssssssssssk. .kssssssssssssk. ..ksssssssssssk. ...ksssssssssk.. ....kssssssssk.. ....kyyyyyyyyk.. ....kkkkkkkkkk..'],
   heart: ['item', '........ ........ ........ ........ ...kk.k. ..krrkrk ..krwrrr ..krrrrr ..krrrrr ...krrrr ....krrr .....krr ......kr .......k ........ ........'],
   vessel: ['item', '........ ..kkk... .krrrkk. krwwrrrk krwrrrrr krrrrrrr krrrrrrr krrrrrrr .krrrrrr .krrrrrr ..krrrrr ...krrrr ....krrr .....krr ......kr .......k'],
   shell: ['item', '........ ........ ........ ........ .....kkk ....kpwp ...kpwpp ..kpwppw ..kwppwp ..kppwpp ...kwppw ....kwpp .....kkk .....kpp .....kkk ........'],

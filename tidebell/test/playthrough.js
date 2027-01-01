@@ -12,8 +12,8 @@ const out = process.argv[2];
     window.requestAnimationFrame = () => 0; // the bot drives time
     const T = tidebell, pl = T.pl; const B = window.B = { god: true, frames: 0 };
     const tick = (n = 1) => { for (let i = 0; i < n; i++) { if (B.god && T.G && T.state === 'play') { T.G.hp = T.G.max; } T.update(); T.inp.hit = {}; B.frames++; } T.draw(); };
-    const rel = () => ['up', 'down', 'left', 'right', 'A', 'B'].forEach(k => T.press(k, false, 'bot'));
-    const tap = k => { T.press(k, true, 'bot'); tick(2); T.press(k, false, 'bot'); tick(1); };
+    const rel = () => ['up', 'down', 'left', 'right', 'A', 'bell', 'bombs', 'feather'].forEach(k => T.press(k, false, 'bot'));
+    const tap = k => { if (k === 'B') k = B.cur || 'bell'; T.press(k, true, 'bot'); tick(2); T.press(k, false, 'bot'); tick(1); };
     const where = () => `${T.G.map}:${T.G.rx},${T.G.ry} @${(pl.x / 16).toFixed(1)},${(pl.y / 16).toFixed(1)} tide${T.G.tide}`;
     const loc = (x, y) => T.at(T.G.rx * 10 + x, T.G.ry * 8 + y);
     B.settle = () => { let n = 0; while (T.busy) { if (T.dlg) tap('A'); else tick(); if (++n > 3000) throw Error('stuck busy ' + where()); } };
@@ -41,7 +41,7 @@ const out = process.argv[2];
     B.push = (dx, dy, n) => { rel(); T.press(keys[dx + ',' + dy], true, 'bot'); tick(n); rel(); };
     B.leave = (x, y, dx, dy) => { B.go(x, y); const r = T.G.map + T.G.rx + T.G.ry; for (let i = 0; i < 120; i++) { T.press(keys[dx + ',' + dy], true, 'bot'); tick(); if (T.busy || T.G.map + T.G.rx + T.G.ry !== r) { rel(); B.settle(); if (T.G.map + T.G.rx + T.G.ry !== r) return where(); } } throw Error('could not leave ' + where()); };
     B.act = (x, y, dx, dy) => { B.go(x, y); B.face(dx, dy); tick(2); tap('A'); if (!T.busy) throw Error('nothing happened at ' + where()); B.settle(); };
-    B.item = id => { let n = 0; while (T.G.items[T.G.sel] !== id) { tap('swap'); if (n++ > 5) throw Error('no item ' + id); } };
+    B.item = id => { if (!T.G.items.includes(id)) throw Error('no item ' + id); B.cur = id; };
     B.tide = v => { if (T.G.tide !== v) { B.item('bell'); tick(30); tap('B'); B.settle(); if (T.G.tide !== v) throw Error('tide refused ' + where()); } };
     B.jump = (dx, dy, n = 29) => { B.item('feather'); tick(2); T.press(keys[dx + ',' + dy], true, 'bot'); tick(1); tap('B'); tick(n - 3); rel(); tick(4); if (pl.fall) throw Error('fell at ' + where()); };
     B.fight = (lim = 14000) => { let n = 0; while (T.ents.some(e => e.foe)) { if (T.busy) B.settle(); const e = T.ents.filter(e => e.foe).sort((a, b) => Math.hypot(a.x - pl.x, a.y - pl.y) - Math.hypot(b.x - pl.x, b.y - pl.y))[0]; if (e.t === 'boss' && e.st !== 'stun' && e.st !== 'die' && n % 90 === 0) { B.item('bell'); tap('B'); B.settle(); }

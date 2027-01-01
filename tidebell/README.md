@@ -11,7 +11,8 @@ A top-down action adventure for phones, inspired by classic handheld adventures.
 - `test/playthrough.js`: a bot that finishes the whole quest with button presses (run `npm test` in the repository root)
 - `test/edges.js`: crosses every screen edge both ways, at both tides, and after a reload
 - `test/keys.js`: no order of opening doors may leave a dungeon door locked for good
-- `test/lang.js`: every text is translated, drawable and fits; settings menu; the swap button's entrance
+- `test/lang.js`: every text is translated, drawable and fits; settings menu
+- `test/buttons.js`: every item's button appears on the display, moves into the housing and works; the puffer dial
 - `test/files.js`: save files and housing colours
 - `fonts/`: Pixelify Sans, under the SIL Open Font License (`fonts/OFL.txt`)
 

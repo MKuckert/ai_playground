@@ -105,11 +105,11 @@ const SIGNS = {
   '36,29': 'Murrow Light. Visitors welcome. Wipe your boots.'
 };
 const LOOT = {
-  sword: ['sword', "You got your mother's sea sword! Press A to swing it. Hold A, then let go, to spin."],
+  sword: ['sword', "You got your mother's sea sword!", 'The hand can swing it now. Hold the button, then let go, to spin.'],
   sword2: ['sword2', 'You got the Coral Edge! It cuts twice as deep.'],
-  bell: ['bell', 'You got the TIDEBELL! Press B to ring it. The sea will fall, or rise again. Try it now!'],
-  bombs: ['bomb', 'You got a bag of puffers! Press B to set one down, then step well back. They open cracked walls.'],
-  feather: ['feather', 'You got the Gull Feather! Press B to hop over pits and low trouble.'],
+  bell: ['bell', 'You got the TIDEBELL!', 'This button rings it. The sea will fall, or rise again. Try it now!'],
+  bombs: ['bomb', 'You got a bag of puffers!', 'This button sets one down. Then step well back! They open cracked walls.'],
+  feather: ['feather', 'You got the Gull Feather!', 'This button makes you hop over pits and low trouble.'],
   key: ['key', 'You got a small key. It opens one locked door here.'],
   bosskey: ['bosskey', 'You got the Belfry key! It opens the great red door.'],
   vessel: ['vessel', 'You got a heart vessel! Your life grows by one heart.'],

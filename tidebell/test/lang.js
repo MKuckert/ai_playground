@@ -1,4 +1,4 @@
-// Languages, the settings menu, and the swap button that only appears once it is useful.
+// Languages and the settings menu.
 // Run: node tidebell/test/lang.js [folder for screenshots]
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const out = process.argv[2], js = f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
@@ -50,24 +50,6 @@ const said = [...lits].filter(s => /[a-z] [A-Za-z]/.test(s) && /[.!?"]$/.test(s)
   await key('KeyX'); await p.waitForTimeout(700); await key('Escape'); await key('KeyX'); await key('Escape');
   check(await p.evaluate(() => tidebell.dlg.p[0].join(' ').startsWith('Murrow Isle. Morning')), 'open dialogue not translated'); await p.evaluate(() => tidebell.setPref('lang', 'de'));
 
-  // the swap button: never with sword and bell, introduced with the second item, then usable
-  const teach = async (p, n) => {
-    const vis = () => p.evaluate(() => !document.querySelector('[data-b=swap]').hidden), swap = p.locator('[data-b=swap]'), wait = ms => p.waitForTimeout(ms);
-    await p.evaluate(() => { const s = tidebell.fresh(); s.sword = 1; tidebell.resume(s); }); await wait(100); check(!await vis(), n + ': swap shown with sword only');
-    const talk = async done => { for (let i = 0; i < 12 && !await p.evaluate(done); i++) { await p.evaluate(() => tidebell.press('A', true, 't')); await wait(50); await p.evaluate(() => tidebell.press('A', false, 't')); await wait(50); } };
-    await p.evaluate(() => tidebell.give('bell')); await talk(() => !tidebell.dlg); check(!await vis() && !await p.evaluate(() => tidebell.dlg), n + ': swap shown with the bell only');
-    await p.evaluate(() => tidebell.give('bombs')); await wait(100); check(!await vis(), n + ': swap shown before it is explained');
-    await talk(() => tidebell.dlg && tidebell.dlg.show);
-    await wait(1900); await shot(p, n + '-1-display');
-    const c = await p.locator('#screen').boundingBox(), d = await swap.boundingBox(); check(d.x >= c.x && d.x + d.width <= c.x + c.width && d.y >= c.y && d.y + d.height <= c.y + c.height * .5, n + ': button not on the display ' + JSON.stringify([c, d]));
-    await swap.tap(); await wait(420); await shot(p, n + '-2-flying'); await wait(900); await shot(p, n + '-3-home');
-    const h = await p.evaluate(() => [...document.querySelectorAll('.bar button')].map(b => b.getBoundingClientRect().toJSON())), v = p.viewportSize();
-    check(h.every(r => r.left >= 0 && r.right <= v.width && r.bottom <= v.height), n + ': bar runs off the page'); check(h.every((a, i) => h.every((b, j) => j <= i || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)), n + ': buttons overlap');
-    check(h[0].top > c.y + c.height || h[0].right < c.x, n + ': button still on the display'); check(!await p.evaluate(() => tidebell.dlg), n + ': dialogue still open');
-    const sel = await p.evaluate(() => tidebell.G.sel); await swap.tap(); await wait(80); check(await p.evaluate(() => tidebell.G.sel) !== sel, n + ': swap does nothing');
-  };
-  const pages = await Promise.all([open('de-DE', 320, 568), open('en-US', 844, 390), open('en-US', 1280, 720)]);
-  await Promise.all([teach(p, 'de'), teach(pages[0], 'small'), teach(pages[1], 'landscape'), teach(pages[2], 'desktop')]);
   await p.evaluate(() => { tidebell.G.time = 3600 * 83 + 50; }); check(await p.evaluate(() => tidebell.played()) === '1:23', 'play time is off'); await key('Enter'); await shot(p, 'map-de');
   await b.close(); console.log(bad ? 'FAILED' : `ALL PASSED (${said.length} sentences)`); process.exit(bad ? 1 : 0);
 })();

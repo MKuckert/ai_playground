@@ -3,17 +3,17 @@
 const LANGS = { en: 'English', de: 'Deutsch' };
 const TEXT = { en: {}, de: {
   // buttons and settings
-  'Swap item': 'Wechseln', 'Map': 'Karte', 'Settings': 'Optionen',
+  'Map': 'Karte', 'Settings': 'Optionen',
   'Language': 'Sprache', 'Sound': 'Ton', 'Fullscreen': 'Vollbild', 'Case': 'Gehäuse',
   'Yellow': 'Gelb', 'Berry': 'Beere', 'Teal': 'Petrol', 'Grape': 'Traube', 'Kiwi': 'Kiwi', 'Clear': 'Klar',
   'Save files': 'Spielstände', 'Play': 'Spielen', 'Copy': 'Kopieren', 'Copy (no free file)': 'Kopieren (alles voll)', 'Delete': 'Löschen', 'Delete file {n}?': 'Spielstand {n} löschen?', 'No, keep it': 'Nein, behalten', 'Yes, delete it': 'Ja, löschen', 'On': 'An', 'Off': 'Aus', 'Back': 'Zurück',
-  'Arrows or WASD to move. X is A, Z is B. Enter opens the map, Esc the settings.': 'Pfeile oder WASD zum Laufen. X ist A, Z ist B. Enter öffnet die Karte, Esc die Optionen.',
-  'C swaps the item.': 'C wechselt den Gegenstand.',
-  'Direction pad': 'Steuerkreuz', 'A, talk or swing sword': 'A, reden oder Schwert schwingen', 'B, use item': 'B, Gegenstand benutzen', 'Tidebell game screen': 'Tidebell-Spielbild',
+  'Arrows or WASD to move. X is the hand and sword, Z the bell, C the puffers, V the feather. Enter opens the map, Esc the settings.': 'Pfeile oder WASD zum Laufen. X ist Hand und Schwert, Z die Glocke, C die Knallfische, V die Feder. Enter öffnet die Karte, Esc die Optionen.',
+  
+  'Direction pad': 'Steuerkreuz', 'Talk, open or swing sword': 'Reden, öffnen oder Schwert schwingen', 'Ring the bell': 'Glocke läuten', 'Set down a puffer, {n} left': 'Knallfisch absetzen, noch {n}', 'Hop': 'Hüpfen', 'Tidebell game screen': 'Tidebell-Spielbild',
   // screens
   'Continue': 'Weiterspielen', 'New game': 'Neues Spiel', 'Yes': 'Ja', 'No': 'Nein',
   'Tidebell': 'Glocke', 'Puffers': 'Fische', 'Feather': 'Feder',
-  'Washed out': 'Fortgespült', 'Press A to try again': 'Drück A zum Weiterspielen', 'Press A': 'Drück A', 'The End': 'Ende',
+  'Washed out': 'Fortgespült', 'Press a button to try again': 'Drück einen Knopf', 'Press a button': 'Drück einen Knopf', 'The End': 'Ende',
   'And the sea breathed out.': 'Und das Meer atmete aus.', 'Low water. High water. Low.': 'Ebbe. Flut. Und wieder Ebbe.', '{m} min, {h} hearts, {d} falls': '{m} Min, {h} Herzen, {d} Stürze',
   // places
   'Murrow Isle': 'Insel Murrow', 'Home': 'Zuhause', 'Elder Odd': 'Ältester Odd', 'Shop': 'Laden', 'Lighthouse': 'Leuchtturm', 'Ebb Grotto': 'Ebbgrotte', 'Gull Roost': 'Möwenhorst', 'Mossy Hollow': 'Moosgrund', 'Drowned Belfry': 'Glockenturm',
@@ -29,19 +29,19 @@ const TEXT = { en: {}, de: {
   'Murrow Light. Visitors welcome. Wipe your boots.': 'Leuchtturm Murrow. Besuch willkommen. Stiefel abputzen.',
   'The paint has washed off.': 'Die Farbe ist abgewaschen.',
   // finds
-  "You got your mother's sea sword! Press A to swing it. Hold A, then let go, to spin.": 'Du hast Mutters Seeschwert! Drück A zum Schwingen. Halte A und lass los für einen Wirbel.',
+  "You got your mother's sea sword!": 'Du hast Mutters Seeschwert!', 'The hand can swing it now. Hold the button, then let go, to spin.': 'Die Hand schwingt es. Halten und loslassen: Wirbel!',
   'You got the Coral Edge! It cuts twice as deep.': 'Du hast die Korallenklinge! Sie schneidet doppelt so tief.',
-  'You got the TIDEBELL! Press B to ring it. The sea will fall, or rise again. Try it now!': 'Du hast die GEZEITENGLOCKE! Drück B, um sie zu läuten. Das Meer sinkt oder steigt wieder. Probier es gleich aus!',
-  'You got a bag of puffers! Press B to set one down, then step well back. They open cracked walls.': 'Du hast einen Beutel Knallfische! Drück B, um einen abzusetzen, und geh weit zurück. Sie sprengen rissige Wände.',
-  'You got the Gull Feather! Press B to hop over pits and low trouble.': 'Du hast die Möwenfeder! Drück B, um über Gruben und niedrigen Ärger zu hüpfen.',
+  'You got the TIDEBELL!': 'Du hast die GEZEITENGLOCKE!', 'This button rings it. The sea will fall, or rise again. Try it now!': 'Dieser Knopf läutet sie. Das Meer sinkt oder steigt. Probier es aus!',
+  'You got a bag of puffers!': 'Du hast einen Beutel Knallfische!', 'This button sets one down. Then step well back! They open cracked walls.': 'Setzt einen ab. Dann weit weg! Sie sprengen rissige Wände.',
+  'You got the Gull Feather!': 'Du hast die Möwenfeder!', 'This button makes you hop over pits and low trouble.': 'Dieser Knopf lässt dich über Gruben und niedrigen Ärger hüpfen.',
   'You got a small key. It opens one locked door here.': 'Du hast einen kleinen Schlüssel. Er öffnet hier eine verschlossene Tür.',
   'You got the Belfry key! It opens the great red door.': 'Du hast den Turmschlüssel! Er öffnet die große rote Tür.',
   'You got a heart vessel! Your life grows by one heart.': 'Du hast ein Herzgefäß! Dein Leben wächst um ein Herz.',
   'You found 20 shells!': 'Du hast 20 Muscheln gefunden!', 'You found 30 shells!': 'Du hast 30 Muscheln gefunden!', 'You found 50 shells!': 'Du hast 50 Muscheln gefunden!',
-  'Two things to use, but only one B! This button swaps what B holds.': 'Zwei Dinge, aber nur ein B! Dieser Knopf wechselt, was B benutzt.',
+  
   // people
   'Murrow Isle. Morning. Ninth day of high water.': 'Insel Murrow. Morgen. Der neunte Tag mit Hochwasser.',
-  'Move with the pad. A talks and swings. B uses the item you hold.': 'Lauf mit dem Steuerkreuz. A redet und schlägt. B benutzt, was du in der Hand hast.',
+  'Move with the pad. The hand talks, opens things and turns the page.': 'Lauf mit dem Steuerkreuz. Die Hand redet, öffnet Dinge und blättert um.',
   'A note from Mother: "Wren, dear. Gone to help at the sea wall. The water still will not go down."': 'Ein Zettel von Mutter: "Wren, Schatz. Bin am Deich und helfe. Das Wasser will einfach nicht sinken."',
   '"Elder Odd wants you. Red roof, north-west. Wear your raincoat. Love, Ma."': '"Der Älteste Odd sucht dich. Rotes Dach, im Nordwesten. Zieh die Regenjacke an. Kuss, Ma."',
   'I heard it! BONG! All the way from the hill!': 'Ich hab sie gehört! BONG! Bis vom Hügel runter!',
@@ -61,7 +61,7 @@ const TEXT = { en: {}, de: {
   'It was wearing the great bell. As a HAT. A bell can be hurt by a bell, I should think.': 'Sie trug die große Glocke. Als HUT. Gegen eine Glocke hilft wohl am besten eine Glocke.',
   'I keep a heart vessel on the table, if you have shells to spare.': 'Auf dem Tisch steht ein Herzgefäß, falls du Muscheln übrig hast.',
   'Heroes pay full price. Sorry! Policy.': 'Auch Helden zahlen voll. Tut mir leid! Hausregel.',
-  'Welcome! Step up to the counter and press A by the thing you want.': 'Willkommen! Tritt an die Theke und drück A vor dem, was du haben möchtest.',
+  'Welcome! Step up to the counter and use the hand on the thing you want.': 'Willkommen! Tritt an die Theke und benutz die Hand bei dem, was du haben möchtest.',
   'Oh! Hands that carry a puffer AND knock politely. How rare.': 'Oh! Hände, die einen Knallfisch tragen UND höflich anklopfen. Wie selten.',
   'I am the moth of this spring. Take this. It beats quite loudly at night.': 'Ich bin die Motte dieser Quelle. Nimm das hier. Nachts schlägt es ziemlich laut.',
   'Drink, and be mended. The spring has no bottom, and neither do I.': 'Trink und werde heil. Die Quelle hat keinen Grund, und ich brauche auch keinen.',

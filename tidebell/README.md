@@ -16,7 +16,7 @@ A top-down action adventure for phones, inspired by classic handheld adventures.
 | Tiles           | `paint-tiles`, `island-tiles`, `indoor-tiles`, `tile-kit`                                                                                                                |
 | The handheld    | `input`, `buttons`, `case` (housing colours), `board` (the insides of the clear case), `fullscreen`                                                                      |
 | Sound           | `audio` plays, `songs` holds the tunes                                                                                                                                   |
-| Saving          | `save` (save files and settings in the browser)                                                                                                                          |
+| Saving          | `quest` (what a save file holds, and how old ones are upgraded), `save` (save files and settings in the browser)                                                         |
 | Languages       | `lang`: the English text in the code is the key, every other language is one dictionary. To add one, put its name in `LANGS` and its dictionary in `TEXT`                |
 
 `test-handle` is what the tests use to look into the game.
@@ -35,6 +35,7 @@ Run `npm test` in the repository root. To look at what a test saw, run it alone 
 - `test/site.js`: the built site, with its versioned file names, starts
 - `test/boss.js`: the last boss announces its shots, and the bell rests after a stun
 - `test/files.js`: save files and housing colours
+- `test/saves.js`: saves of earlier versions load with their progress, and saves of newer ones are backed up
 
 `fonts/` holds Pixelify Sans, under the SIL Open Font License (`fonts/OFL.txt`).
 

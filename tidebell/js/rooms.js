@@ -3,7 +3,7 @@ import { landButton } from './buttons.js';
 import { newCreature } from './creatures.js';
 import { startFade } from './fade.js';
 import { TILE } from './grid.js';
-import { migrateOldSave, saveQuest } from './save.js';
+import { saveQuest } from './save.js';
 import { calmPlayer, game, placePlayer, player } from './state.js';
 import {
   anyTile,
@@ -126,7 +126,6 @@ export function checkpoint() {
 
 export function resume(quest) {
   game.quest = quest;
-  migrateOldSave(quest);
   const { map, rx, ry, x, y, tide } = quest.cp || { map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1 };
   Object.assign(quest, { map, tide });
   placePlayer(x, y, 'D');

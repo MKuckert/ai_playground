@@ -16,7 +16,7 @@
       "name": "Tidebell save files",
       "check": "Saves from earlier versions still load",
       "level": "high",
-      "code": ["tidebell/js/save.js"]
+      "code": ["tidebell/js/quest.js", "tidebell/js/save.js"]
     }
   ]
 }

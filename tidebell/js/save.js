@@ -1,39 +1,12 @@
 import { CASES } from './case.js';
 import { LANGS } from './lang.js';
+import { upgradeSave } from './quest.js';
 import { game } from './state.js';
 
 const SAVE_KEY = 'tidebell-save-';
 const PREFS_KEY = 'tidebell-settings';
-const SAVE_VERSION = 1;
+const BACKUP_KEY = 'tidebell-backup-';
 const FILE_COUNT = 6;
-
-const DOORS_BEHIND_OLD_BELFRY_LOCK = ['belfry:14,16', 'belfry:10,19', 'belfry:10,20'];
-const MOVED_BELFRY_LOCK = ['belfry:14,24', 'belfry:15,24'];
-
-export const newQuest = () => ({
-  v: SAVE_VERSION,
-  map: 'home',
-  rx: 0,
-  ry: 0,
-  x: 72,
-  y: 64,
-  tide: 1,
-  hp: 6,
-  max: 6,
-  shells: 0,
-  bombs: 0,
-  sword: 0,
-  items: [],
-  keys: { hollow: 0, belfry: 0 },
-  boss: 0,
-  flags: {},
-  mod: {},
-  seen: {},
-  time: 0,
-  deaths: 0,
-  won: 0,
-  ret: null,
-});
 
 // Browsers may block storage, for example in private mode.
 function readStorage(key) {
@@ -51,17 +24,15 @@ function writeStorage(key, value) {
   } catch {}
 }
 
-export function migrateOldSave({ mod }) {
-  const passedOldLock = DOORS_BEHIND_OLD_BELFRY_LOCK.some(tile => mod[tile]);
-  if (passedOldLock) for (const tile of MOVED_BELFRY_LOCK) mod[tile] = '.';
+function readFile(slot) {
+  const stored = readStorage(SAVE_KEY + slot);
+  const quest = upgradeSave(stored);
+  // The slot will look empty and may be written over, for example when a newer game made this save.
+  if (stored && !quest) writeStorage(BACKUP_KEY + slot, stored);
+  return quest;
 }
 
-export const canLoad = quest => quest?.v === SAVE_VERSION;
-
-export const files = Array.from({ length: FILE_COUNT }, (_, i) => {
-  const quest = readStorage(SAVE_KEY + (i + 1));
-  return canLoad(quest) ? quest : null;
-});
+export const files = Array.from({ length: FILE_COUNT }, (_, i) => readFile(i + 1));
 
 export function writeFile(slot, quest) {
   files[slot - 1] = structuredClone(quest);

@@ -5,8 +5,9 @@ import { say, translateDialog } from './dialog.js';
 import { startFade } from './fade.js';
 import { canFullscreen, toggleFullscreen } from './fullscreen.js';
 import { LANGS, setLang, tr } from './lang.js';
+import { newQuest } from './quest.js';
 import { resume } from './rooms.js';
-import { anyFile, files, freeSlot, newQuest, prefs, savePref, saveQuest, writeFile } from './save.js';
+import { anyFile, files, freeSlot, prefs, savePref, saveQuest, writeFile } from './save.js';
 import { closeSettings, game, input } from './state.js';
 
 const ADJUSTABLE = ['Language', 'Sound', 'Fullscreen', 'Case'];

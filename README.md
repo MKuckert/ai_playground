@@ -6,6 +6,7 @@ Small games and experiments, built together with AI.
 
 | Project | |
 |---|---|
+| [Beltstead](beltstead/) | A blocky factory game for phones, with belts you draw by finger. [Play it](https://mkuckert.github.io/ai_playground/beltstead/) |
 | [Tidebell](tidebell/) | A pixel-art island adventure for phones. [Play it](https://mkuckert.github.io/ai_playground/tidebell/) |
 
 ## Add a project

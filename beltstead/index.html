@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#8fc3e8">
+<title>Beltstead</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#8fc3e8;
+ font:bold 13px/1.3 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;color:#f4f1e6;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+.slab{background:#343a45;border:3px solid #15181d;box-shadow:inset 3px 3px 0 #525b6a,inset -3px -3px 0 #23272f}
+button{font:inherit;color:inherit;margin:0;padding:0;cursor:pointer;touch-action:manipulation;border-radius:0}
+button:focus-visible{outline:3px solid #ffe27a;outline-offset:-6px}
+#top,#bot{position:fixed;left:50%;transform:translateX(-50%);width:min(100%,480px);pointer-events:none;padding:0 6px}
+#top{top:calc(6px + env(safe-area-inset-top))}
+#bot{bottom:calc(6px + env(safe-area-inset-bottom))}
+#goal{display:grid;grid-template-columns:1fr 50px;pointer-events:auto}
+#gmain{padding:8px 10px 7px;min-width:0}
+#gt{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+#gx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gn{color:#ffd95e;white-space:nowrap}
+#bar{height:8px;background:#15181d;margin:5px 0 6px}
+#fill{height:100%;width:0;background:#6fd04f;transition:width .25s}
+#rates{display:flex;justify-content:space-between;font-size:12px;color:#d5dae2}
+#rates span{display:flex;align-items:center;gap:3px;white-space:nowrap}
+#rates img{width:22px;height:20px}
+#reset{background:none;border:0;border-left:3px solid #15181d;font-size:12px}
+#hint{margin:5px auto 0;padding:5px 9px;background:#15181dd9;width:fit-content;max-width:100%;text-align:center;font-size:12.5px;transition:opacity .15s}
+#hint:empty{display:none}#hint.warn{color:#ffd95e}#hint.bad{background:#8f2820f2}#hint.info{color:#bfe9ff}
+body.draft #hint,body.draft #side,body.draft #coach{opacity:.12}
+#side{display:flex;gap:6px;margin-bottom:6px;transition:opacity .15s}
+#side button{pointer-events:auto;width:54px;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;gap:1px}
+#side svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:square}
+#side i{flex:1}
+body.draft #side button{pointer-events:none}
+#coach{margin:0 auto 6px;padding:6px 10px;background:#ffe27a;color:#15181d;border:3px solid #15181d;width:fit-content;text-align:center;font-size:12px;transition:opacity .15s}
+#tools{display:flex;gap:4px;pointer-events:auto}
+#tools button{flex:1 1 0;min-width:0;height:66px;padding:0 0 5px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:10px}
+#tools button[data-t=a]{flex-grow:1.12}
+#tools canvas{height:40px;width:49px;pointer-events:none}
+#tools button[aria-pressed=true]{background:#c98a1b;box-shadow:inset 3px 3px 0 #f0bd55,inset -3px -3px 0 #8c5c0a}
+#tools button[data-t=e][aria-pressed=true]{background:#b5382f;box-shadow:inset 3px 3px 0 #e46a5d,inset -3px -3px 0 #7c211b}
+#undo:disabled{color:#8b93a0}
+#banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-20px);opacity:0;transition:transform .25s,opacity .25s;background:#2f7a2a;border:3px solid #15181d;box-shadow:inset 3px 3px 0 #58ad4f,inset -3px -3px 0 #1f531b;padding:12px 18px;text-align:center;pointer-events:none;width:max-content;max-width:88%}
+#banner.on{transform:translate(-50%,0);opacity:1}#banner b{display:block;font-size:17px;color:#ffe27a}
+#modal{position:fixed;inset:0;background:#0f1216b0;display:none;align-items:center;justify-content:center;padding:20px}
+#modal.on{display:flex}#modal>div{padding:18px;max-width:320px;text-align:center}#modal p{margin:0 0 14px}
+#modal button{height:48px;padding:0 16px;margin:0 3px;background:#4a5261;border:3px solid #15181d}#modal #yes{background:#b5382f}
+@media (max-width:359px){#tools{gap:2px}#tools button{font-size:8.5px}#gt{font-size:12px}}
+@media (max-height:480px){#hint{font-size:11px}#tools button{height:52px}#tools canvas{height:30px;width:37px}}
+@media (prefers-reduced-motion:reduce){#banner,#fill{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top">
+ <div id="goal" class="slab"><div id="gmain"><div id="gt"><span id="gx"></span><span id="gn"></span></div><div id="bar"><div id="fill"></div></div><div id="rates"></div></div>
+ <button id="reset" aria-label="Reset factory">Reset</button></div>
+ <div id="hint" role="status"></div>
+</div>
+<div id="bot">
+ <div id="coach"></div>
+ <div id="side">
+  <button class="slab" id="turn" aria-label="Turn the view by 90 degrees"><svg viewBox="0 0 24 24"><path d="M19 13a7 6 0 1 1-3-6M16 2v5h-5"/></svg>Turn</button>
+  <button class="slab" id="map" aria-label="Toggle whole map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Map</button><i></i>
+  <button class="slab" id="undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M5 9h14v10H9"/></svg>Undo</button>
+ </div>
+ <div id="tools"></div>
+</div>
+<div id="banner"><b></b><span></span></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="slab"><p>Clear the whole factory and go back to goal 1? Undo can't bring it back.</p><button id="no">Keep it</button><button id="yes">Reset</button></div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+/* ───────── map. World cells never move; `rot` only changes how they are projected ───────── */
+const N=29,CUT=7,DX=[0,1,0,-1],DY=[-1,0,1,0],opp=d=>(d+2)%4;      // dirs: 0 -y, 1 +x, 2 +y, 3 -x
+const inMap=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&x+y>=CUT&&N-1-x+y>=CUT&&x+N-1-y>=CUT&&2*N-2-x-y>=CUT;
+const terr=new Array(N*N).fill('');                                // '', io, co, tree, rock, water
+const rows=(k,x,y,rs)=>rs.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='#')terr[(y+j)*N+x+i]=k}));
+rows('io',5,10,['.####','#####','#####','#####','####.']);rows('co',10,5,['.####','#####','#####','#####','####.']);
+rows('io',19,14,['####.','#####','#####','#####','.####']);rows('co',14,19,['####.','#####','#####','#####','.####']);
+rows('io',5,20,['.###.','#####','#####','#####']);rows('co',20,5,['####.','#####','#####','.###.']);
+for(const[x,y]of[[4,5],[7,2],[1,12],[2,17],[12,1],[17,2],[25,4],[4,24],[11,26],[17,27],[24,24],[27,17],[26,11],[21,26]])terr[y*N+x]='tree';
+for(const[x,y]of[[3,8],[8,3],[25,21],[20,24],[1,14],[27,14]])terr[y*N+x]='rock';
+for(const[x,y]of[[24,9+3],[25,12],[25,13],[24,13],[3,18],[2,18+1],[3,19]])terr[y*N+x]='water';
+const ORE=k=>k==='io'||k==='co',solid=(x,y)=>!inMap(x,y)||!!terr[y*N+x]&&!ORE(terr[y*N+x]);
+/* ───────── content ───────── */
+const GAP=.5,SPEED=2.5,WIN=30,KEY='beltstead.v1';
+const ITEM={io:'iron ore',co:'copper ore',ip:'iron plate',cp:'copper plate',ci:'circuit'},pl=k=>ORE(k)?ITEM[k]:ITEM[k]+'s';
+const KIND={m:{n:'Miner',w:2,h:.7,time:3},s:{n:'Smelter',w:2,h:.55,time:1.5},a:{n:'Assembler',w:2,h:.42,time:2.5},h:{n:'Hub',w:3,h:.32}};
+const SMELT={io:'ip',co:'cp'};
+// rates: miner 20/min on 4 ore tiles, smelter 40/min, assembler 24/min → goal 3 needs 2 assemblers, goal 4 needs 3 (2 top out at 48)
+const GOALS=[{t:'Deliver iron plates',k:'ip',n:10},{t:'Deliver circuits',k:'ci',n:8},{t:'Circuits per min',k:'ci',rate:30},{t:'Circuits per min',k:'ci',rate:60}];
+/* ───────── state ───────── */
+let ents,grid,made,sent,goal,gt,count,undoStack,panned=false,ver=0,tick=0,rot=0;
+const at=(x,y)=>x>=0&&y>=0&&x<N&&y<N?grid[y*N+x]:null,isB=e=>!!e&&e.t==='b',isM=e=>!!e&&e.t!=='b';
+const mkLane=(o,f)=>({o:[...o],f,it:[],last:-1,rr:0,wait:[-9,-9,-9,-9]}); // o: output dirs. More than one makes the tile a splitter
+function mk(t,x,y,a){
+ if(t==='b')return{t,x,y,w:1,lanes:a.map(l=>mkLane(l[0],l[1]))};          // two lanes = bridge: [y-axis lane, x-axis lane (raised)]
+ const e={t,x,y,w:KIND[t].w,lock:a??-1,in:{},out:{},rec:null,prog:0,busy:0,starve:0,block:0,rr:0,spin:0,fa:1};
+ if(t==='m'){const o=oreAt(x,y);e.ore=o.k;e.n=o.n}return e}
+function oreAt(x,y){const c={io:0,co:0};for(let j=0;j<2;j++)for(let i=0;i<2;i++){const o=inMap(x+i,y+j)&&terr[(y+j)*N+x+i];if(ORE(o))c[o]++}
+ const k=c.io>=c.co?'io':'co';return{k:c[k]?k:null,n:c[k]}}
+function put(e){ents.push(e);for(let j=0;j<e.w;j++)for(let i=0;i<e.w;i++)grid[(e.y+j)*N+e.x+i]=e;ver++}
+function rm(e){ents.splice(ents.indexOf(e),1);for(let j=0;j<e.w;j++)for(let i=0;i<e.w;i++)grid[(e.y+j)*N+e.x+i]=null;ver++}
+function fresh(){ents=[];grid=new Array(N*N).fill(null);made={ip:[],cp:[],ci:[]};sent={ip:[],cp:[],ci:[]};goal=0;gt=0;count=0;undoStack=[];
+ put(mk('h',13,13));put(mk('m',7,12));put(mk('s',11,16))}
+const layout=()=>ents.filter(e=>e.t!=='h').map(e=>e.t==='b'?['b',e.x,e.y,e.lanes.map(l=>[l.o,l.f])]:[e.t,e.x,e.y,e.lock]);
+function carry(from,to){to.rr=from.rr;to.it=from.it.map(i=>{const o=i.o??(i.p>.5?from.o[0]:undefined),keep=o===undefined||to.o.includes(o);
+ return{k:i.k,p:keep?i.p:Math.min(i.p,.5),f:to.o.includes(opp(i.f))?to.f:i.f,o:keep?o:undefined}})}
+function applyLayout(L){                                                   // keeps cargo of everything that did not change
+ const old=grid.slice(),hub=ents.find(e=>e.t==='h');ents=[];grid=new Array(N*N).fill(null);put(hub);
+ for(const[t,x,y,a]of L){const o=old[y*N+x];let e;
+  if(o&&o.t===t&&o.x===x&&o.y===y){e=o;if(t!=='b')e.lock=a;else{const p=o.lanes;e.lanes=a.map(([d,f],i)=>{const l=mkLane(d,f);if(p.length===a.length)carry(p[i],l);return l})}}
+  else e=mk(t,x,y,a);put(e)}}
+let mark=null;const begin=()=>{mark=JSON.stringify(layout())};
+function commit(){ver++;if(mark!==JSON.stringify(layout())){undoStack.push(mark);if(undoStack.length>60)undoStack.shift();save();ui()}}
+function undo(){if(act||!undoStack.length)return;applyLayout(JSON.parse(undoStack.pop()));sel=note=null;buzz(10);save();ui()}
+/* ───────── persistence ───────── */
+let canSave=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,L:layout(),goal,count,panned,rot,
+ R:ents.filter(e=>e.t!=='h').map(e=>e.t==='b'?e.lanes.map(l=>l.it.map(i=>[i.k,+i.p.toFixed(2),i.f,i.o])):{i:e.in,o:e.out,r:e.rec,p:e.prog})}))}
+ catch(e){if(canSave){canSave=false;say("Autosave isn't available here. Progress lasts until you close the page.",'info')}}}
+function load(){fresh();try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||s.v!==1)return;
+ applyLayout(s.L);goal=Math.max(0,Math.min(4,s.goal|0));count=s.count|0;panned=!!s.panned;rot=(s.rot|0)&3;
+ ents.filter(e=>e.t!=='h').forEach((e,n)=>{const r=s.R[n];if(!r)return;if(e.t==='b')e.lanes.forEach((l,i)=>l.it=(r[i]||[]).map(([k,p,f,o])=>({k,p,f,o:o??undefined})));else{e.in=r.i;e.out=r.o;e.rec=r.r;e.prog=r.p}})
+ }catch(e){fresh()}}
+/* ───────── belt graph ───────── */
+const laneFor=(e,f)=>e.lanes.length===1?(e.lanes[0].o.includes(opp(f))?null:e.lanes[0]):e.lanes.find(l=>l.o[0]===f)||null; // lane that takes items moving in dir f
+const nxt=(e,d)=>at(e.x+DX[d],e.y+DY[d]),dirTo=(a,b)=>b[0]>a[0]?1:b[0]<a[0]?3:b[1]>a[1]?2:0;
+const feeds=(a,d)=>{if(!isB(a)||!a.lanes.some(l=>l.o.includes(d)))return false;const n=nxt(a,d);return isB(n)&&!!laneFor(n,d)}; // belt a hands over to the belt in dir d
+const flows=(p,q)=>feeds(at(...p),dirTo(p,q));
+const live=(e,l)=>l.o.some(d=>isM(nxt(e,d))||feeds(e,d));
+function flowIn(e){if(e.fv===ver)return e.fi;const l=e.lanes[0],side=[];                    // heading a single-lane tile is drawn with
+ for(let d=0;d<4;d++)if(!l.o.includes(opp(d))&&feeds(at(e.x-DX[d],e.y-DY[d]),d))side.push(d);
+ e.fv=ver;return e.fi=side.length?side.includes(l.o[0])?l.o[0]:side.includes(l.f)?l.f:side[0]:l.f==null||l.o.includes(opp(l.f))?[l.o[0],0,1,2,3].find(d=>!l.o.includes(opp(d))):l.f}
+function reach(e,l){                                                       // every machine a lane can end up at; open = some way just ends
+ if(l.rv===ver)return l.rc;const r={m:new Set(),open:false},seen=new Set();
+ (function go(e,l){if(seen.has(l))return;seen.add(l);for(const d of l.o){const n=nxt(e,d);if(isM(n)){r.m.add(n);continue}const q=isB(n)&&laneFor(n,d);if(q)go(n,q);else r.open=true}})(e,l);
+ l.rv=ver;return l.rc=r}
+const canUse=(e,k)=>e.t==='h'||(e.t==='s'&&k in SMELT)||(e.t==='a'&&(k==='ip'||k==='cp'));
+const useful=(r,k,self)=>r.open||!r.m.size||[...r.m].some(t=>t!==self&&canUse(t,k));
+const wayOK=(e,d,k)=>{const n=nxt(e,d);if(isM(n))return canUse(n,k);const l=isB(n)&&laneFor(n,d);return!!l&&useful(reach(n,l),k)};
+function*rim(e){for(let i=0;i<e.w;i++){yield[e.x+i,e.y-1,0];yield[e.x+e.w,e.y+i,1];yield[e.x+i,e.y+e.w,2];yield[e.x-1,e.y+i,3]}}
+const touches=(e,x,y)=>{for(const[i,j,d]of rim(e))if(i===x&&j===y)return d;return-1};
+function outs(e,k){                                                        // automatic outputs: any touching belt that leads somewhere useful
+ if(e.oc?.v!==ver)e.oc={v:ver};
+ return e.oc[k]??=[...rim(e)].filter(([,,d])=>e.lock<0||e.lock===d).map(([x,y,d])=>{const b=at(x,y),l=isB(b)&&laneFor(b,d);if(!l)return null;
+  const r=reach(b,l);return!r.open&&r.m.size&&!useful(r,k,e)?null:{l,d,b}}).filter(Boolean)}
+const sum=o=>{let n=0;for(const k in o)n+=o[k];return n};
+const makes=e=>e.t==='m'?[e.ore]:e.t==='a'?['ci']:e.t==='h'?[]:e.rec?[SMELT[e.rec]]:sum(e.out)?Object.keys(e.out).filter(k=>e.out[k]):['ip','cp'];
+/* ───────── simulation ───────── */
+function enter(l,k,f){const t=l.it[l.it.length-1];let ok=!t||t.p>=GAP;    // alternates fairly between sides that are waiting
+ if(ok&&l.last===f)for(let s=0;s<4;s++)if(s!==f&&tick-l.wait[s]<3){ok=false;break}
+ if(!ok){l.wait[f]=tick;return false}l.wait[f]=-9;l.last=f;l.it.push({k,p:0,f,o:undefined});return true}
+function offer(e,k){if(e.t==='h'){if(sent[k])sent[k].push(gt);const g=GOALS[goal];if(g&&g.n&&g.k===k)count++;e.spin=1;return true}
+ if(!canUse(e,k)||(e.in[k]||0)>=4)return false;e.in[k]=(e.in[k]||0)+1;return true}
+function pass(e,d,k){const n=nxt(e,d);if(isM(n))return offer(n,k);const l=isB(n)&&laneFor(n,d);return!!l&&enter(l,k,d)}
+function room(e,d,k){const n=nxt(e,d);if(isM(n))return n.t==='h'||canUse(n,k)&&(n.in[k]||0)<4;const l=isB(n)&&laneFor(n,d);if(!l)return false;const t=l.it[l.it.length-1];return!t||t.p>=GAP}
+function choose(e,l,k){for(let i=0;i<l.o.length;i++){const j=(l.rr+i)%l.o.length,d=l.o[j];if(wayOK(e,d,k)&&room(e,d,k)){l.rr=(j+1)%l.o.length;return d}}}
+function step(dt){
+ tick++;gt+=dt;
+ for(const e of ents){
+  if(e.t==='b'){for(const l of e.lanes){l.bad=null;if(!l.it.length){l.stuck=false;continue}
+    const split=l.o.length>1;let lim=1;
+    for(let i=0;i<l.it.length;i++){const it=l.it[i],was=it.p;let to=Math.min(lim,it.p+SPEED*dt);
+     if(split&&it.o===undefined&&to>=.5){it.o=choose(e,l,it.k);if(it.o===undefined){to=Math.min(to,.5);if(!l.o.some(d=>wayOK(e,d,it.k)))l.bad={k:it.k}}}
+     it.p=Math.max(it.p,to);
+     if(i===0){l.stuck=it.p-was<1e-6;
+      if(it.p>=1){const d=it.o??l.o[0];
+       if(pass(e,d,it.k)||split&&l.o.some(q=>q!==d&&wayOK(e,q,it.k)&&room(e,q,it.k)&&pass(e,q,it.k))){l.it.shift();i--;lim=1;continue}
+       const n=nxt(e,d);if(isM(n)&&!canUse(n,it.k))l.bad={k:it.k,e:n}}}
+     lim=it.p-GAP}}
+   continue}
+  if(e.t==='h'){e.spin=Math.max(0,e.spin-dt*4);continue}
+  const full=sum(e.out)>=3;let st='busy';
+  if(e.t==='m'){if(full)st='block';else{e.prog+=dt*(e.n/4)/KIND.m.time;if(e.prog>=1){e.prog-=1;e.out[e.ore]=(e.out[e.ore]||0)+1}}}
+  else{
+   if(!e.rec){if(full)st='block';
+    else if(e.t==='s'){const k=['io','co'].find(k=>e.in[k]>0);if(k){e.in[k]--;e.rec=k;e.prog=0}else st='starve'}
+    else if(e.in.ip>0&&e.in.cp>0){e.in.ip--;e.in.cp--;e.rec='ci';e.prog=0}else st='starve'}
+   if(e.rec){e.prog+=dt/KIND[e.t].time;if(e.prog>=1){const o=SMELT[e.rec]||'ci';e.out[o]=(e.out[o]||0)+1;made[o].push(gt);e.rec=null;e.prog=0}}}
+  if(st==='busy')e.spin+=dt;
+  if(st==='starve')e.need=e.t==='s'?[]:['ip','cp'].filter(k=>!(e.in[k]>0));
+  const a=dt/4;e.busy+=((st==='busy')-e.busy)*a;e.starve+=((st==='starve')-e.starve)*a;e.block+=((st==='block')-e.block)*a;
+  for(const k in e.out)if(e.out[k]>0){const o=outs(e,k);for(let i=0;i<o.length;i++){const q=o[(e.rr+i)%o.length];if(enter(q.l,k,q.d)){e.out[k]--;e.rr=(e.rr+i+1)%o.length;break}}}
+ }
+ for(const s of[made,sent])for(const k in s)while(s[k].length&&s[k][0]<gt-WIN)s[k].shift();
+ const g=GOALS[goal];if(g&&(g.rate?rate(g.k)>=g.rate:count>=g.n)){goal++;count=0;buzz([20,40,30]);
+  if(goal<4)banner(`Goal ${goal} complete!`,`Next: ${gtext(GOALS[goal])}`,3200);else banner('All four goals done!','Your factory keeps running. Keep building if you like.',4500);
+  save();ui()}
+}
+const gtext=g=>g.rate?`reach ${g.rate} circuits/min`:`deliver ${g.n} ${pl(g.k)}`;
+// delivered AND freshly made in the last 30 s, so emptying a stockpiled belt can't fake a rate
+const rate=k=>Math.round(Math.min(made[k].length,sent[k].length)*60/WIN),makeRate=k=>Math.round(made[k].length*60/WIN);
+const status=e=>e.t==='h'||e.t==='b'?null:e.block>.35?'block':e.starve>.35?'starve':null;
+/* ───────── projection: 48° camera (4:3 diamonds instead of 2:1) ───────── */
+const HW=32,HH=24,ZH=30,iso=(a,b,z=0)=>[(a-b)*HW,(a+b)*HH-z*ZH];          // a,b = view-space grid coords
+const VX=(x,y,w=0)=>rot===0?x:rot===1?N-y-w:rot===2?N-x-w:y,VY=(x,y,w=0)=>rot===0?y:rot===1?x:rot===2?N-y-w:N-x-w;
+const unV=(a,b)=>rot===0?[a,b]:rot===1?[b,N-a]:rot===2?[N-a,N-b]:[N-b,a];
+const vd=d=>(d+rot)%4,isoW=(x,y,z=0)=>iso(VX(x,y),VY(x,y),z);
+const cv=$('c'),cx=cv.getContext('2d',{alpha:false});let W=0,H=0,DPR=1,T0=0,B0=0;            // T0..B0: map area between the panels
+const cam={x:0,y:0,z:1};let fitZ=.3,over=null;                             // over: camera to return to from the whole-map view
+const midY=()=>(T0+B0)/2;
+const toS=p=>[(p[0]-cam.x)*cam.z+W/2,(p[1]-cam.y)*cam.z+midY()];
+const toG=(sx,sy)=>{const a=((sx-W/2)/cam.z+cam.x)/HW,b=((sy-midY())/cam.z+cam.y)/HH;return unV((a+b)/2,(b-a)/2)}; // screen → world ground point
+function clampCam(){cam.z=Math.max(fitZ*.95,Math.min(2,cam.z));const px=Math.max(0,(N-CUT)*HW+50-W/2/cam.z),py=Math.max(0,(N-CUT)*HH+60-(B0-T0)/2/cam.z);
+ cam.x=Math.max(-px,Math.min(px,cam.x));cam.y=Math.max(N*HH-py,Math.min(N*HH+py,cam.y))}
+function look(x,y,z){cam.z=z;[cam.x,cam.y]=isoW(x,y);clampCam()}
+const homeZ=()=>Math.max(.72,Math.min(1.15,W/15.4/HW));
+function resize(first){W=innerWidth;H=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+ T0=$('goal').getBoundingClientRect().bottom+4;B0=$('tools').getBoundingClientRect().top-4;
+ fitZ=Math.min(W/((N-CUT)*2*HW+30),(B0-T0-70)/((N-CUT)*2*HH+50));if(first===true)look(12.4,13.4,homeZ());else clampCam()}
+/* turning: the world spins under the camera for a moment so you can follow what went where */
+let spin=null;const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function swap(){const c=unV((cam.x/HW+cam.y/HH)/2,(cam.y/HH-cam.x/HW)/2);let o;if(over)o=unV((over.x/HW+over.y/HH)/2,(over.y/HH-over.x/HW)/2);
+ rot=(rot+1)%4;[cam.x,cam.y]=isoW(...c);if(o)[over.x,over.y]=isoW(...o);clampCam()}
+function endSpin(){if(spin){if(!spin.done)swap();spin=null}}
+function turn(){endSpin();if(calm.matches)swap();else spin={t:0,done:false};save()}
+/* ───────── belt drawing: finger → cells ───────── */
+function route(starts,isGoal,blocked){                                     // Dijkstra over (cell, heading): few turns, bridges over belts rather than into them
+ const best=new Float32Array(N*N*4).fill(1e9),h=[];
+ const cost=(x,y,i,o)=>{const e=at(x,y);if(!e)return 0;if(e.lanes.length===2)return i===o&&e.lanes.some(l=>l.o[0]===i)?1.5:30;
+  const l=e.lanes[0];if(i===o&&l.o.length===1&&(l.o[0]+i)%2&&flowIn(e)===l.o[0])return.6;return!laneFor(e,i)?30:l.o.includes(o)?2.5:9};
+ const push=(x,y,d,c,prev)=>{if(solid(x,y)||isM(at(x,y))||blocked(x,y))return;const k=(y*N+x)*4+d;if(best[k]<=c)return;best[k]=c;
+  let i=h.length;h.push({x,y,d,c,prev});while(i){const p=(i-1)>>1;if(h[p].c<=h[i].c)break;[h[p],h[i]]=[h[i],h[p]];i=p}};
+ for(const s of starts)push(s[0],s[1],s[2],s[3],null);
+ while(h.length){const n=h[0],e=h.pop();if(h.length){h[0]=e;let i=0;for(;;){let m=i;for(const c of[2*i+1,2*i+2])if(c<h.length&&h[c].c<h[m].c)m=c;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}
+  if(best[(n.y*N+n.x)*4+n.d]<n.c)continue;
+  if(isGoal(n.x,n.y)){const p=[];for(let o=n;o;o=o.prev)p.unshift([o.x,o.y]);return p}
+  for(let d=0;d<4;d++)if(d!==opp(n.d))push(n.x+DX[d],n.y+DY[d],d,n.c+1+(d===n.d?0:.7)+(n.prev?cost(n.x,n.y,n.d,d):0),n)}
+ return null}
+const rimStarts=m=>[...rim(m)].map(([x,y,d])=>[x,y,d,at(x,y)?3:0]);
+function startBelt(x,y,re){const e=at(x,y);return{re,src:isM(e)?e:null,path:isM(e)||solid(x,y)?[]:[[x,y]],end:null,tip:[x,y],moved:false,tr:[],s:0,el:-1}}
+function lastDir(D,n=D.path.length){const p=D.path;return n>1?dirTo(p[n-2],p[n-1]):n&&D.src?touches(D.src,...p[0]):-1}
+function runLen(P){let n=P.length,r=0;if(n<2)return 0;const d=dirTo(P[n-2],P[n-1]);while(n>1&&dirTo(P[n-2],P[n-1])===d){r++;n--}return r}
+function ell(D,i,to){                                                      // one-corner path from P[i] to `to`, keeping the heading it had there
+ const P=D.path,[x,y]=P[i],dx=to[0]-x,dy=to[1]-y,hx=dx>0?1:3,hy=dy>0?2:0;let f=lastDir(D,i+1);
+ if(!(dx&&f===hx||dy&&f===hy)){f=P[i+1]?dirTo(P[i],P[i+1]):-1;if(!(dx&&f===hx||dy&&f===hy))f=Math.abs(dx)>=Math.abs(dy)?hx:hy}
+ const r=[],legs=f%2?[[hx,Math.abs(dx)],[hy,Math.abs(dy)]]:[[hy,Math.abs(dy)],[hx,Math.abs(dx)]];let c=[x,y],cross=0;
+ for(const[d,n]of legs)for(let k=0;k<n;k++){c=[c[0]+DX[d],c[1]+DY[d]];if(solid(...c)||isM(at(...c)))return null;if(at(...c))cross++;for(let q=0;q<i;q++)if(P[q][0]===c[0]&&P[q][1]===c[1])return null;r.push(c)}
+ return{r,cross}}
+function moveBelt(D,fx,fy){
+ fx=Math.max(0,Math.min(N-.01,fx));fy=Math.max(0,Math.min(N-.01,fy));
+ const lt=D.tr[D.tr.length-1];if(!lt||Math.hypot(fx-lt.x,fy-lt.y)>.2)D.tr.push({x:fx,y:fy,i:Math.max(0,D.path.length-1)});
+ // Which cell does the finger mean? Drifting sideways off a run is forgiven, and more so on long runs: strokes along
+ // an isometric axis are never quite parallel to it. A real turn (sideways motion in the last cell of travel) isn't slowed down.
+ const ld=lastDir(D),[tx,ty]=D.tip;let x=Math.floor(fx),y=Math.floor(fy);
+ if(!isM(at(x,y))){let side=.32;
+  if(ld>=0){let j=D.tr.length-1;while(j>0&&Math.hypot(fx-D.tr[j].x,fy-D.tr[j].y)<1)j--;const q=D.tr[j],al=(fx-q.x)*DX[ld]+(fy-q.y)*DY[ld],pe=Math.abs(ld%2?fy-q.y:fx-q.x);
+   if(al>.5&&pe<.3*al)side=Math.min(.78,.32+.06*runLen(D.path))}
+  const mx=ld<0?.12:ld%2?.06:side,my=ld<0?.12:ld%2?side:.06;
+  if(fx>tx-mx&&fx<tx+1+mx)x=tx;if(fy>ty-my&&fy<ty+1+my)y=ty}
+ if(x===tx&&y===ty)return false;
+ D.tip=[x,y];D.moved=true;const e=at(x,y),before=JSON.stringify([D.path,!!D.end]);
+ if(!isM(e)&&solid(x,y))return false;
+ const done=()=>JSON.stringify([D.path,!!D.end])!==before,restart=()=>{D.tr=[{x:fx,y:fy,i:Math.max(0,D.path.length-1)}];D.s=0};
+ if(isM(e)&&e===D.src){D.path=[];D.end=null;D.el=-1;restart();return done()}
+ const P=D.path,hit=P.findIndex(c=>c[0]===x&&c[1]===y);
+ if(hit>=0){P.length=hit+1;D.end=null;if(hit<=D.el)D.el=-1;restart();return done()}      // back over the belt: shorten
+ if(!isM(e)&&D.el>=0&&P.length>D.el+1){                                    // back inside the box of the last corner: shrink that corner like a rubber band
+  const a=P[D.el],b=P[P.length-1],inb=(v,p,q)=>v>=Math.min(p,q)&&v<=Math.max(p,q);
+  if(inb(x,a[0],b[0])&&inb(y,a[1],b[1])){const L=ell(D,D.el,[x,y]);if(L){P.length=D.el+1;P.push(...L.r);D.end=null;restart();return done()}}}
+ D.el=-1;                                                                  // only a flick or a slanted stroke (below) leaves an elastic corner
+ const goalFn=isM(e)?(a,b)=>touches(e,a,b)>=0:(a,b)=>a===x&&b===y;
+ if(P.length){const l=P[P.length-1];
+  if(isM(e)&&touches(e,...l)>=0)D.end=e;
+  else{const adj=!isM(e)&&Math.abs(l[0]-x)+Math.abs(l[1]-y)===1,r=adj?[l,[x,y]]:route(ld<0?[0,1,2,3].map(d=>[...l,d,0]):[[...l,ld,0]],goalFn,(a,b)=>P.some((c,i)=>i<P.length-1&&c[0]===a&&c[1]===b));
+   if(r){if(!adj)D.el=P.length-1;P.push(...r.slice(1));D.end=isM(e)?e:null}}}
+ else if(D.src){const r=route(rimStarts(D.src),goalFn,()=>false);if(r){D.path=r;D.end=isM(e)?e:null;if(r.length>1)D.el=0}}
+ tidy(D);
+ return done()}
+function tidy(D){                                                          // a straight slanted stroke (e.g. straight down the screen) becomes one corner, not a staircase
+ const P=D.path,T=D.tr,b=T[T.length-1];if(P.length<4)return;
+ for(;D.s<T.length-1;D.s++){const a=T[D.s],dx=b.x-a.x,dy=b.y-a.y,q=dx*dx+dy*dy||1;let ok=true;
+  for(let i=D.s+1;i<T.length;i++){const p=T[i],t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/q));if(Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)>.32){ok=false;break}}
+  if(ok)break}
+ const a=T[D.s],dx=Math.abs(b.x-a.x),dy=Math.abs(b.y-a.y);if(Math.hypot(dx,dy)<2.8||Math.min(dx,dy)<.28*Math.max(dx,dy))return;
+ const i=Math.min(a.i,P.length-1),to=P[P.length-1],L=ell(D,i,to);if(!L||L.r.length>P.length-1-i||D.end&&touches(D.end,...to)<0)return;
+ let c=0;for(let j=i+1;j<P.length;j++)if(at(...P[j]))c++;if(L.cross>c)return;
+ P.length=i+1;P.push(...L.r);D.el=i}
+/* ───────── cells → edits. Existing belts are never overwritten: straight across = bridge, otherwise join, pull out = splitter ───────── */
+const turnIn=(e,o)=>{const c=flowIn(e);return o.includes(opp(c))?[0,1,2,3].find(d=>!o.includes(opp(d))):c};
+function tail(e,l,P){                                                      // downstream belt (up to the next splitter or merge) that nothing else feeds: goes away when its source is redirected
+ const K=[];const fedBy=new Set();for(const m of ents)if(isM(m)&&m.t!=='h')for(const k of makes(m))for(const o of outs(m,k))fedBy.add(o.l);
+ const walk=(c,d)=>{const n=nxt(c,d),m=isB(n)&&laneFor(n,d);if(!m||m.o.length>1||n===e||K.some(q=>q.l===m)||P.some(p=>p[0]===n.x&&p[1]===n.y)||fedBy.has(m))return;
+  let f=0;for(let q=0;q<4;q++)if(laneFor(n,q)===m&&feeds(at(n.x-DX[q],n.y-DY[q]),q))f++;if(f>1)return;
+  K.push({e:n,l:m});m.o.forEach(q=>walk(n,q))};
+ l.o.forEach(d=>walk(e,d));return K}
+function compile(D){
+ let P=D.path,s=0,msg='Open end',ok=false,kill=[];const out=[];
+ if(!D.src)while(s<P.length-1&&(flows(P[s],P[s+1])||flows(P[s+1],P[s])))s++;             // sliding along the belt you started on: pick the branch point
+ const slid=P.slice(0,s);P=P.slice(s);const n=P.length,res=()=>({out,msg,ok,kill,slid});
+ if(!n||!D.src&&n<2&&!D.end){msg=n&&isB(at(...P[0]))?D.re?'Pull off to redirect':'Pull off to branch':'';if(n)slid.push(P[0]);return res()}
+ const stop=(x,y,m)=>{out.push({x,y,k:'bad'});msg=m;ok=false;return res()};
+ for(let i=0;i<n;i++){
+  const[x,y]=P[i],e=at(x,y),a=i?dirTo(P[i-1],P[i]):D.src?touches(D.src,x,y):-1,last=i===n-1;let b=last?-1:dirTo(P[i],P[i+1]);
+  if(last){
+   if(D.end){b=opp(touches(D.end,x,y));ok=D.end.t!=='m';msg=ok?'Into '+KIND[D.end.t].n.toLowerCase():'Miners take no input'}
+   else if(e){if(!laneFor(e,a))return stop(x,y,'Head-on with a belt');out.push({x,y,k:'join'});msg='Joins belt';ok=true;break}
+   else{b=a;const q=at(x+DX[a],y+DY[a]);
+    if(isM(q)&&q!==D.src&&q.t!=='m'){msg='Into '+KIND[q.t].n.toLowerCase();ok=true}
+    else if(isB(q)&&laneFor(q,a)){msg='Joins belt';ok=true}
+    else for(const d of[(a+1)%4,(a+3)%4]){const m=at(x+DX[d],y+DY[d]);if(isM(m)&&m!==D.src&&m.t!=='m'){b=d;msg='Into '+KIND[m.t].n.toLowerCase();ok=true;break}}}}
+  if(!e){out.push({x,y,k:'new',lanes:[[[b],a<0?b:a]]});continue}
+  const l=e.lanes[0],two=e.lanes.length>1;
+  if(a<0){                                                                 // stroke starts on this belt
+   if(two)return stop(x,y,"Can't branch a bridge");
+   if(l.o.includes(b)){out.push({x,y,k:'join'});continue}
+   const on=live(e,l),o=on&&!D.re?[...l.o,b]:[b];if(on&&D.re)kill=tail(e,l,P);
+   out.push({x,y,k:!on?'new':D.re?'over':'split',lanes:[[o,turnIn(e,o)]]});continue}
+  const q=nxt(e,b);if(isB(q)&&feeds(q,opp(b))){if(!laneFor(e,a))return stop(x,y,'Head-on with a belt');out.push({x,y,k:'join'});msg='Joins belt';ok=true;break}
+  if(two){if(a===b&&e.lanes.some(l=>l.o[0]===a)){out.push({x,y,k:'join'});continue}return stop(x,y,'Blocked by a bridge')}
+  if(a===b&&l.o.length===1&&(l.o[0]+a)%2&&flowIn(e)===l.o[0]){const L=[[[a],a],[l.o,l.o[0]]];if(a%2)L.reverse();out.push({x,y,k:'cross',lanes:L});continue}
+  if(!laneFor(e,a))return stop(x,y,'Head-on with a belt');
+  if(l.o.includes(b)){out.push({x,y,k:'join'});continue}
+  const o=live(e,l)?[...l.o,b]:[b];out.push({x,y,k:o.length>1?'split':'new',lanes:[[o,turnIn(e,o)]]});
+ }
+ if(ok&&D.src&&D.src.t!=='h'){const z=out[n-1]||out[out.length-1],e=at(z.x,z.y),b=z.lanes&&z.lanes[0][0].at(-1);let r;
+  if(z.k==='join'){const d=dirTo(P[Math.max(0,out.length-2)],[z.x,z.y]),l=laneFor(e,out.length>1?d:touches(D.src,z.x,z.y));if(l)r=reach(e,l)}else{const t=at(z.x+DX[b],z.y+DY[b]);if(isM(t))r={m:new Set([t])};else if(isB(t)&&laneFor(t,b))r=reach(t,laneFor(t,b))}
+  if(r&&r.m.size&&!r.open&&!makes(D.src).some(k=>useful(r,k,D.src))){msg=`${KIND[[...r.m][0].t].n} can't use ${D.src.t==='m'?ITEM[D.src.ore]:D.src.t==='s'?'plates':'circuits'}`;ok=false}}
+ return res()}
+function commitBelt(D){const c=compile(D);if(!c.out.some(o=>o.lanes)){if(c.out.some(o=>o.k==='bad'))say(c.msg+'.');return c}begin();
+ for(const o of c.out){if(!o.lanes)continue;const e=at(o.x,o.y),nb=mk('b',o.x,o.y,o.lanes);
+  if(e){if(e.lanes.length===nb.lanes.length)e.lanes.forEach((l,i)=>carry(l,nb.lanes[i]));else for(const l of e.lanes){const t=nb.lanes.find(m=>m.o[0]===l.o[0]);if(t)carry(l,t)}rm(e)}
+  put(nb)}
+ for(const{e,l}of c.kill)if(ents.includes(e)){if(e.lanes.length===1)rm(e);else e.lanes=e.lanes.filter(q=>q!==l)}
+ commit();buzz(c.ok?18:8);return c}
+function eraseAll(list){begin();for(const e of list){if(!ents.includes(e)||e.t==='h')continue;const R=[...rim(e)];rm(e);
+  for(const[x,y,d]of R){const b=at(x,y);if(isB(b)&&b.lanes.length===1&&b.lanes[0].o.length>1){const l=b.lanes[0];if(l.o.includes(opp(d))){const m=mkLane(l.o.filter(q=>q!==opp(d)),l.f);carry(l,m);b.lanes=[m]}}}} // cutting a branch un-splits the belt
+ commit();buzz(12)}
+/* ───────── machine placement ───────── */
+function canPlace(t,x,y){for(let j=0;j<2;j++)for(let i=0;i<2;i++)if(solid(x+i,y+j)||at(x+i,y+j))return false;return t!=='m'||oreAt(x,y).n>0}
+function snapPlace(t,fx,fy){const px=fx-1,py=fy-1,bx=Math.round(px),by=Math.round(py);let best=null,bs=-1e9;
+ for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=bx+i,y=by+j,d=Math.hypot(x-px,y-py);if(d>1.3||!canPlace(t,x,y))continue;const s=(t==='m'?oreAt(x,y).n*.35:0)-d;if(s>bs){bs=s;best={x,y,ok:true}}}
+ return best||{x:bx,y:by,ok:false}}
+/* ───────── picking ───────── */
+const hull=(e,k=1)=>{const a=VX(e.x,e.y,e.w),b=VY(e.x,e.y,e.w),n=e.w,h=KIND[e.t].h*k;return[iso(a,b,h),iso(a+n,b,h),iso(a+n,b),iso(a+n,b+n),iso(a,b+n),iso(a,b+n,h)]};
+function inside(P,p){let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r}
+function pick(sx,sy){                                                      // what is under a fresh touch: ground cell first, then the upper part of a machine standing in front of it
+ const[fx,fy]=toG(sx,sy),x=Math.floor(fx),y=Math.floor(fy),e=at(x,y);if(isM(e))return{x,y,e};
+ const p=isoW(fx,fy);for(const m of ents)if(isM(m)&&inside(hull(m,isB(e)?.5:.85),p))return{x:m.x,y:m.y,e:m};return{x,y,e}}
+/* ───────── input ───────── */
+let tool='b',act=null,sel=null,selT=0,note=null;const ptr=new Map();
+const buzz=p=>{try{navigator.vibrate&&navigator.userActivation?.hasBeenActive!==false&&navigator.vibrate(p)}catch(e){}};
+const say=(m,c='bad',ms=2800)=>{note={m,c,t:performance.now()+ms};ui()};
+function gest(){const[a,b]=[...ptr.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))}}
+function zoomAt(x,y,f){cam.x+=(x-W/2)/cam.z;cam.y+=(y-midY())/cam.z;cam.z=Math.max(fitZ*.95,Math.min(2,cam.z*f));cam.x-=(x-W/2)/cam.z;cam.y-=(y-midY())/cam.z;clampCam();if(f!==1)over=null}
+function setPanned(){if(!panned){panned=true;save();ui()}}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(ptr.size>=2)return;endSpin();const x=e.clientX,y=e.clientY;
+ try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ ptr.set(e.pointerId,{x,y});
+ if(ptr.size===2){act={m:'pan2',g:gest(),far:0};draftUI();return}          // a second finger always cancels the draft
+ if(e.pointerType==='mouse'&&e.button!==0){act={m:'pan1',x,y,far:0};return}
+ const h=pick(x,y),f=toG(x,y);act={id:e.pointerId,touch:e.pointerType!=='mouse',sx:x,sy:y,x,y,h:h.e,t:performance.now()};
+ if(over&&tool!=='b'&&!h.e){act.m='peek'}
+ else if(tool==='e'){act.m='erase';act.set=new Set();act.big=isM(h.e)&&h.e.t!=='h'?h.e:null;act.first=h.e;if(!isM(h.e))eraseTo(...f)}
+ else if(tool==='b'||tool==='r'||h.e){if(!inMap(h.x,h.y)){act.m='peek';return}act.m='belt';act.D=startBelt(h.x,h.y,tool==='r')}
+ else{act.m='place';act.g=snapPlace(tool,...f)}
+ draftUI()});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
+ const evs=e.getCoalescedEvents?.()||[];for(const c of evs.length?evs:[e]){p.x=c.clientX;p.y=c.clientY;if(act&&act.id===e.pointerId){act.x=p.x;act.y=p.y;drag()}}
+ if(!act)return;
+ if(act.m==='pan2'&&ptr.size===2){const g=gest(),o=act.g;cam.x-=(g.x-o.x)/cam.z;cam.y-=(g.y-o.y)/cam.z;zoomAt(g.x,g.y,Math.abs(g.d-o.d)<.5?1:g.d/o.d);act.far+=Math.hypot(g.x-o.x,g.y-o.y)+Math.abs(g.d-o.d);act.g=g;if(act.far>40)setPanned()}
+ else if(act.m==='pan1'){act.far+=Math.hypot(p.x-act.x,p.y-act.y);cam.x-=(p.x-act.x)/cam.z;cam.y-=(p.y-act.y)/cam.z;act.x=p.x;act.y=p.y;clampCam();if(act.far>40)setPanned()}});
+function drag(){const f=toG(act.x,act.y);
+ if(act.m==='belt'){if(!act.on&&Math.hypot(act.x-act.sx,act.y-act.sy)<7)return;if(!act.on){act.on=true;draftUI()}if(moveBelt(act.D,...f)){act.k=null;buzz(act.D.end?14:4)}}
+ else if(act.m==='place'){const g=snapPlace(tool,...f);if(g.x!==act.g.x||g.y!==act.g.y)buzz(4);act.g=g}
+ else if(act.m==='erase')eraseTo(...f)}
+function eraseTo(fx,fy){const l=act.lp||[fx,fy],n=Math.ceil(Math.hypot(fx-l[0],fy-l[1])/.3)||1;
+ for(let i=0;i<=n;i++){const e=at(Math.floor(l[0]+(fx-l[0])*i/n),Math.floor(l[1]+(fy-l[1])*i/n));if(act.big&&e!==act.big&&Math.hypot(act.x-act.sx,act.y-act.sy)>14)act.big=null;if(!act.big&&isB(e)&&!act.set.has(e)){act.set.add(e);buzz(4)}}
+ act.lp=[fx,fy]}
+function release(e,cancel){if(!ptr.delete(e.pointerId))return;
+ if(act&&act.id===e.pointerId){const a=act;act=null;if(!cancel)finish(a)}if(!ptr.size)act=null;draftUI()}
+function finish(a){
+ const still=Math.hypot(a.x-a.sx,a.y-a.sy)<9;
+ if(over&&still&&!isM(a.h)&&a.m!=='erase'){const[x,y]=toG(a.x,a.y);look(x,y,homeZ());over=null;return}
+ if(a.m==='belt'){
+  if(a.D.moved&&a.on){const c=commitBelt(a.D);
+   if(c.out.some(o=>o.k==='split')&&!finish.taught){finish.taught=true;say('Splitter: items are shared between the branches.','info')}
+   else if(!panned&&!c.ok&&!a.D.src&&c.out.length&&c.out[0].k==='new'&&!a.h)say('That drew a loose belt. Two fingers move the map.','info',4000);return}
+  if(isM(a.h)){if(tool==='r'&&a.h.t!=='h'){begin();a.h.lock=a.h.lock===3?-1:a.h.lock+1;commit();say(a.h.lock<0?`${KIND[a.h.t].n}: output on any side`:`${KIND[a.h.t].n}: output only where the arrow points`,'info');buzz(10);return}
+   sel=a.h;note=null;selT=performance.now()+6000;buzz(6);ui()}
+  else if(isB(a.h))say(tool==='r'?'Drag off this belt to send it another way.':a.h.lanes.length>1?'Bridge: two belts pass without mixing.':'Drag off this belt to branch it. Use Redirect to move it.','info');
+  else say(tool==='r'?'Drag off a belt to send it another way.':'Drag to draw a belt.','info')}
+ else if(a.m==='place'){if(!a.g.ok){say(tool==='m'?'Miners must sit on ore.':'No room there.');return}begin();put(mk(tool,a.g.x,a.g.y,-1));commit();buzz(15)}
+ else if(a.m==='erase'){if(a.first&&a.first.t==='h'&&!a.set.size){say('The hub stays put.');return}const L=a.big?[a.big]:[...a.set];if(L.length)eraseAll(L);else say('Swipe over belts, or tap a machine, to erase.','info')}}
+cv.addEventListener('pointerup',e=>release(e));cv.addEventListener('pointercancel',e=>release(e,true));
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();endSpin();zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)))},{passive:false});
+for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+const draftUI=()=>document.body.classList.toggle('draft',!!act&&(act.m==='place'||act.m==='erase'||!!act.on));
+function autopan(dt){if(!act||!(act.on||act.m==='place'))return;const m=28,v=330*dt/cam.z,k=(p,a,b)=>p<a+m?-Math.min(1,(a+m-p)/m):p>b-m?Math.min(1,(p-b+m)/m):0;
+ const dx=k(act.x,0,W),dy=k(act.y,T0,B0);if(!dx&&!dy||Math.hypot(act.x-act.sx,act.y-act.sy)<24)return;const ox=cam.x,oy=cam.y;cam.x+=dx*v;cam.y+=dy*v;clampCam();if(cam.x!==ox||cam.y!==oy)drag()}
+/* ───────── procedural voxel art ───────── */
+const hash=(a,b,c=0)=>{let h=(a*374761393+b*668265263+c*1442695041)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const speck=(cols,seed)=>{const c=cols.map(hex);return(u,v)=>c[(hash(u,v,seed)*c.length)|0]};
+function bake(fn,w,h,face,shade=1){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);
+ for(let v=0;v<h;v++)for(let u=0;u<w;u++){const p=fn(u,v,w,h,face);if(!p)continue;const i=(v*w+u)*4;d.data[i]=p[0]*shade;d.data[i+1]=p[1]*shade;d.data[i+2]=p[2]*shade;d.data[i+3]=255}
+ g.putImageData(d,0,0);return c}
+function quad(g,img,o,ux,uy,vx,vy){const w=img.width,h=img.height;g.save();g.transform(ux/w,uy/w,vx/h,vy/h,o[0],o[1]);g.drawImage(img,0,0);g.restore()}
+const topFace=(g,img,a,b,z,dx=1,dy=1)=>quad(g,img,iso(a,b,z),HW*dx,HH*dx,-HW*dy,HH*dy);
+function box(g,x0,y0,z0,x1,y1,z1,fn,R=8){const w=Math.max(1,Math.round((x1-x0)*R)),d=Math.max(1,Math.round((y1-y0)*R)),h=Math.max(1,Math.round((z1-z0)*R)),e=.012;
+ quad(g,bake(fn,w,h,'l',.8),iso(x0,y1,z1),HW*(x1-x0+e),HH*(x1-x0+e),0,ZH*(z1-z0));
+ quad(g,bake(fn,d,h,'r',.6),iso(x1,y1,z1),HW*(y1-y0),-HH*(y1-y0),0,ZH*(z1-z0));
+ topFace(g,bake(fn,w,d,'t'),x0,y0,z1,x1-x0+e,y1-y0+e)}
+const Q=2;                                                                 // sprites are baked at 2x
+function sprite(n,h,draw){const c=document.createElement('canvas'),p=3;c.width=(n*2*HW+p*2)*Q;c.height=(n*2*HH+h*ZH+p*2)*Q;const g=c.getContext('2d');g.imageSmoothingEnabled=false;c.ax=n*HW+p;c.ay=h*ZH+p;c.w=c.width/Q;c.h=c.height/Q;g.scale(Q,Q);g.translate(c.ax,c.ay);draw(g);return c}
+const four=(n,h,draw)=>[0,1,2,3].map(r=>sprite(n,h,g=>draw((x0,y0,z0,x1,y1,z1,f,R)=>{ // same model seen from each of the four views
+ const q=r===0?[x0,y0,x1,y1]:r===1?[n-y1,x0,n-y0,x1]:r===2?[n-x1,n-y1,n-x0,n-y0]:[y0,n-x1,y1,n-x0];box(g,q[0],q[1],z0,q[2],q[3],z1,f,R)})));
+const T={grass:speck(['#79b84a','#74b246','#80bf50','#6daa41','#7ab94b'],1),dirt:speck(['#8a6038','#7d5631','#956a40','#744e2c'],2),stone:speck(['#8f939b','#878b93','#989ca4','#7f838b'],3),
+ dark:speck(['#3d434f','#424956','#383e49'],4),steel:speck(['#a9b0bb','#b4bbc6','#9fa6b1'],5),yellow:speck(['#e5ad2c','#dca324','#edb93c'],6),leaf:speck(['#3e8238','#478e3f','#357331','#2f682c'],7),
+ bark:speck(['#6b4a2b','#5d4024','#775433'],8),water:speck(['#3f86d1','#3f86d1','#4a92dc','#397cc4'],9),teal:speck(['#2f8f93','#2a8589','#36999d'],10),
+ plank:(u,v)=>v%4===3?hex('#6e4b2c'):hex(['#b98a55','#b28350','#c1925c'][(hash(u>>1,v,11)*3)|0]),
+ brick:(u,v)=>{const r=v>>2,m=v%4===3||(u+(r%2)*3)%6===5;return m?hex('#cdb9a4'):hex(['#a5503c','#994735','#b05a45'][(hash(((u+(r%2)*3)/6)|0,r,12)*3)|0])}};
+const COL={io:['#a9c3dd','#d9e7f4','#7d9ab8'],co:['#e88843','#f6ab6c','#c0662a'],ip:['#cfdcea','#eef5fb','#a7b9cd'],cp:['#ee9450','#fbb981','#cd7436'],ci:['#2fa04c','#2fa04c','#268741']};
+const SPR={};
+for(const k in ITEM)SPR[k]=sprite(1,.5,g=>{const f=speck(COL[k],30);
+ if(ORE(k)){box(g,.28,.28,0,.72,.72,.32,f,8);box(g,.41,.41,.32,.63,.63,.45,f,8)}
+ else if(k==='ci')box(g,.23,.23,0,.77,.77,.13,(u,v,w,h,F)=>F==='t'&&u>2&&u<6&&v>2&&v<6?hex('#1c2126'):F==='t'&&(u+v)%3===0&&(u===1||v===1||u===w-2||v===h-2)?hex('#ffd84d'):f(u,v),16);
+ else box(g,.23,.27,0,.77,.73,.17,(u,v,w,h,F)=>F==='t'&&(v===0||u===0)?hex(COL[k][1]):f(u,v),10)});
+SPR.tree=sprite(1,1.3,g=>{box(g,.38,.38,0,.62,.62,.45,T.bark);box(g,.12,.12,.35,.88,.88,.85,T.leaf);box(g,.28,.28,.85,.72,.72,1.1,T.leaf)});
+SPR.rock=sprite(1,.8,g=>{box(g,.08,.1,0,.92,.9,.35,T.stone);box(g,.2,.15,.35,.65,.6,.55,T.stone)});
+const haz=(u,v,w,h,f)=>f!=='t'&&((u+v)>>1)%3===0?hex('#2b2f37'):T.yellow(u,v);
+SPR.minerA=sprite(2,1,g=>{box(g,.08,.08,0,1.92,1.92,.2,(u,v,w,h,f)=>f==='t'&&u>1&&v>1&&u<w-2&&v<h-2?T.dark(u,v):haz(u,v,w,h,f));box(g,.14,.14,.2,.36,.36,.58,T.yellow)});
+SPR.drill=sprite(2,1,g=>{box(g,.78,.78,.14,1.22,1.22,.5,(u,v,w,h,f)=>f!=='t'&&(u+v)%3===0?hex('#6d7480'):T.steel(u,v));box(g,.66,.66,.46,1.34,1.34,.6,T.stone)});
+SPR.minerB=sprite(2,1,g=>{box(g,1.64,.14,.2,1.86,.36,.58,T.yellow);box(g,.14,1.64,.2,.36,1.86,.58,T.yellow);box(g,1.64,1.64,.2,1.86,1.86,.5,T.yellow);box(g,.1,.1,.56,1.9,.38,.72,haz);box(g,.1,.38,.56,.38,1.9,.72,haz)});
+const smel=on=>four(2,1.1,b=>{b(.08,.08,0,1.92,1.92,.5,(u,v,w,h,f)=>{if(f==='t')return u<1||v<1||u>w-2||v>h-2?T.stone(u,v):T.dark(u,v);if(v<1)return T.stone(u,v);
+  if(v>1&&u>4&&u<w-5)return on?hex(['#ffd34d','#ff9a2b','#ff7a1f'][Math.min(2,(hash(u,v,5)*3)|0)]):hex('#25211f');return T.brick(u,v)},10);
+ b(.2,.2,.5,.74,.74,.86,(u,v,w,h,f)=>f==='t'&&u>0&&v>0&&u<w-1&&v<h-1?hex(on?'#ff9a2b':'#1c1a1a'):T.brick(u,v),10)});
+SPR.smel0=smel(0);SPR.smel1=smel(1);
+SPR.assm=four(2,.8,b=>{b(.08,.08,0,1.92,1.92,.4,(u,v,w,h,f)=>{if(f==='t')return u<1||v<1||u>w-2||v>h-2?T.steel(u,v):(u+v)%2?hex('#2b3039'):hex('#323844');
+  if(v<1||v>h-2)return T.steel(u,v);if(u>2&&u<w-3)return hash(u,v,44)<.45?hex('#7dff9a'):hex('#173a2a');return T.teal(u,v)},10);b(.16,.16,.4,.42,1.84,.56,T.teal)});
+SPR.arm=four(2,.8,b=>{b(.3,.86,.56,1.3,1.1,.66,T.steel);b(1.05,.8,.46,1.3,1.16,.66,T.yellow)});
+SPR.hub=sprite(3,.8,g=>{box(g,.06,.06,0,2.94,2.94,.3,(u,v,w,h,f)=>{if(f!=='t')return u<2||u>w-3?T.dark(u,v):T.plank(u,v);if(u<2||v<2||u>w-3||v>h-3)return T.dark(u,v);
+  const a=Math.abs(u-w/2+.5),b=Math.abs(v-h/2+.5),m=Math.max(a,b);return m>6&&m<8?hex('#ffd95e'):m<6?a+b<4?hex('#ffd95e'):hex('#22262e'):T.plank(u,v)});
+ for(const[x,y]of[[.03,.03],[2.57,.03],[.03,2.57],[2.57,2.57]])box(g,x,y,.25,x+.4,y+.4,.46,T.steel)});
+const DECK=.36;
+SPR.br=[1,0].map(ax=>sprite(1,.6,g=>{const p=ax?[[.04,0],[.82,0],[.04,.86],[.82,.86]]:[[0,.04],[0,.82],[.86,.04],[.86,.82]];for(const[x,y]of p)box(g,x,y,0,x+.14,y+.14,DECK-.1,T.bark);
+ ax?box(g,.04,0,DECK-.1,.96,1,DECK,T.plank):box(g,0,.04,DECK-.1,1,.96,DECK,T.plank)}));                       // [along x, along y]
+SPR.split=[...Array(16)].map((_,m)=>sprite(1,.5,g=>{box(g,.14,.14,0,.86,.86,.22,(u,v,w,h,f)=>f==='t'&&u>0&&v>0&&u<w-1&&v<h-1?T.dark(u,v):T.yellow(u,v),16); // junction box, arrows show the outputs
+ for(let d=0;d<4;d++)if(m>>d&1){const P=[[.33,0],[.13,.15],[.13,-.15]].map(([l,s])=>iso(.5+DX[d]*l-DY[d]*s,.5+DY[d]*l+DX[d]*s,.23));poly(g,P);g.fillStyle='#ffe27a';g.fill()}}));
+const BELT=[];                                                             // 16x16 texels per in/out heading, 8 scroll frames
+for(let i=0;i<4;i++)for(let o=0;o<4;o++){if(o===opp(i))continue;const fr=[];
+ for(let f=0;f<8;f++)fr.push(bake((u,v)=>{const px=(u+.5)/16-.5,py=(v+.5)/16-.5,a=px*DX[i]+py*DY[i],l=Math.abs(px*DY[i]-py*DX[i]),a2=px*DX[o]+py*DY[o],l2=Math.abs(px*DY[o]-py*DX[o]),A=w=>l<=w&&a<=w,Z=w=>l2<=w&&a2>=-w;
+  if(!A(.44)&&!Z(.44))return null;if(!A(.32)&&!Z(.32))return hex(hash(u,v,50)<.5?'#262b34':'#2e343f');
+  const s=i===o||a2>-a?a2+l2:a+l;let q=(s*2-f/8)%1;if(q<0)q++;return q<.34?hex('#f0c94f'):hex(hash(u,v,51)<.5?'#667083':'#5f697b')},16,16,'t'));
+ BELT[i*4+o]=fr}
+/* ground: one texel map per view, drawn with a single transform */
+const oreCol={};for(const k of['io','co'])oreCol[k]=COL[k].map(hex);
+const GROUND=[];
+function ground(){if(GROUND[rot])return GROUND[rot];const n=N*8;
+ const top=bake((u,v)=>{const w=unV((u+.5)/8,(v+.5)/8),X=Math.floor(w[0]*8),Y=Math.floor(w[1]*8),x=X>>3,y=Y>>3;if(!inMap(x,y))return null;const t=terr[y*N+x];let c;
+  if(t==='water')return T.water(X,Y);
+  if(ORE(t))c=hash((X+1)>>1,(Y+1)>>1,t==='io'?21:22)<.46?oreCol[t][(hash(X,Y,23)*3)|0]:T.stone(X,Y);else c=T.grass(X,Y);
+  const s=(x+y)%2?1:.93;return[c[0]*s,c[1]*s,c[2]*s]},n,n,'t');
+ const side=[];for(let a=0;a<N;a++)for(let b=0;b<N;b++){const c=unV(a+.5,b+.5),q=(i,j)=>{const w=unV(a+i+.5,b+j+.5);return inMap(Math.floor(w[0]),Math.floor(w[1]))};if(!inMap(Math.floor(c[0]),Math.floor(c[1])))continue;
+  const f=(u,v)=>v<2+(hash(u,a+b*40,60)<.5?1:0)?T.grass(u,v):v>8+hash(u,a,61)*2?T.stone(u,v):T.dirt(u+a*8,v);
+  if(!q(0,1))side.push([bake(f,8,14,'l',.8),iso(a,b+1),HW+.6,HH]);if(!q(1,0))side.push([bake(f,8,14,'r',.62),iso(a+1,b+1),HW,-HH])}
+ return GROUND[rot]={top,side}}
+/* ───────── rendering ───────── */
+function poly(g,P){g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()}
+const tile=(x,y,z=0,w=1,m=0)=>{const a=VX(x,y,w),b=VY(x,y,w);return[iso(a+m,b+m,z),iso(a+w-m,b+m,z),iso(a+w-m,b+w-m,z),iso(a+m,b+w-m,z)]};
+const spr=(g,s,a,b,z=0)=>{g.drawImage(s,(a-b)*HW-s.ax,(a+b)*HH-z*ZH-s.ay,s.w,s.h)};
+const beltTile=(g,a,b,i,o,ph,z=.05)=>topFace(g,BELT[vd(i)*4+vd(o)][Math.floor((((ph*2)%1)+1)%1*8)%8],a,b,z);
+function drawBody(g,e,al=1){const a=VX(e.x,e.y,e.w),b=VY(e.x,e.y,e.w),c=e.w/2-.5;g.globalAlpha=al;
+ if(e.t==='m'){spr(g,SPR.minerA,a,b);spr(g,SPR.drill,a,b,e.spin?Math.round((.5+.5*Math.sin(e.spin*8))*5)/36:.06);spr(g,SPR.minerB,a,b);if(e.ore)spr(g,SPR[e.ore],a+1.02,b+1.02,.2)}
+ else if(e.t==='s'){const on=!!e.rec;spr(g,(on?SPR.smel1:SPR.smel0)[rot],a,b);
+  if(on){const h=isoW(e.x+.47,e.y+.47,.9);for(let i=0;i<3;i++){const t=(e.spin*.7+i/3)%1,q=5+Math.round(t*5);g.globalAlpha=al*.55*(1-t);g.fillStyle='#e8e4dc';g.fillRect(Math.round(h[0]-q/2+t*7),Math.round(h[1]-t*22-q),q,q)}g.globalAlpha=al}
+  const k=e.rec?SMELT[e.rec]:e.lastK;if(k){e.lastK=k;spr(g,SPR[k],a+c+(rot===0||rot===3?.38:-.38),b+c+(rot<2?.38:-.38),.5)}}
+ else if(e.t==='a'){spr(g,SPR.assm[rot],a,b);spr(g,SPR.ci,a+c,b+c,.41);const o=e.rec?Math.round(Math.sin(e.spin*4)*4)/9:0;spr(g,SPR.arm[rot],a+o*(rot===1?-1:rot===3?1:0),b+o*(rot===0?1:rot===2?-1:0))}
+ else spr(g,SPR.hub,a,b);
+ if(e.lock>=0){const m=isoW(e.x+1+DX[e.lock]*1.02,e.y+1+DY[e.lock]*1.02,.2),t=isoW(e.x+1+DX[e.lock]*1.45,e.y+1+DY[e.lock]*1.45,.2),s=DY[e.lock],r=DX[e.lock],p=isoW(e.x+1+r*1.02+s*.32,e.y+1+s*1.02+r*.32,.2),q=isoW(e.x+1+r*1.02-s*.32,e.y+1+s*1.02-r*.32,.2);poly(g,[p,t,q]);g.lineWidth=4;g.strokeStyle='#15181d';g.stroke();g.fillStyle='#ffe27a';g.fill()}
+ g.globalAlpha=1}
+function outline(g,e,col,w=4){poly(g,hull(e));g.lineJoin='miter';g.strokeStyle='#15181d';g.lineWidth=w+4;g.stroke();g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+const TINT={new:'#39b8ff66',split:'#6fff4f80',over:'#ff9a1f80',cross:'#ffffff66',join:'#39b8ff40',bad:'#ff2f1fb0'};
+const PH=()=>performance.now()/1000*SPEED%1;
+function scene(g,c,vw,vh,my,M){                                            // c: camera, vw×vh: css px viewport, my: css y of the camera centre, M: extra matrix while turning
+ const z=c.z*DPR,L=c.x-vw/2/c.z,R=c.x+vw/2/c.z,U=c.y-my/c.z,B=c.y+(vh-my)/c.z,pad=M?600:70,see=(p,k=pad)=>p[0]>L-k&&p[0]<R+k&&p[1]>U-k&&p[1]<B+k;
+ g.fillStyle='#8fc3e8';g.fillRect(0,0,vw,vh);g.save();if(M){g.translate(vw/2,my);g.transform(...M);g.translate(-vw/2,-my)}
+ g.translate(vw/2,my);g.scale(c.z,c.z);g.translate(-c.x,-c.y);g.imageSmoothingEnabled=false;
+ const G=ground(),drop=act&&act.m==='erase'?act:null;
+ for(const[im,o,ux,uy]of G.side)if(see(o))quad(g,im,o,ux,uy,0,46);
+ quad(g,G.top,iso(0,0),HW*N,HH*N,-HW*N,HH*N);
+ g.imageSmoothingEnabled=z<1;
+ const t=performance.now(),pulse=.5+.5*Math.sin(t*.006),ph=PH();
+ if(tool==='m'){g.fillStyle=`rgba(255,240,140,${.12+.2*pulse})`;for(let k=0;k<N*N;k++)if(ORE(terr[k])&&!grid[k]){const P=tile(k%N,k/N|0);if(see(P[0])){poly(g,P);g.fill()}}}
+ const D=act&&act.m==='belt'&&act.on?act:null,list=[];
+ if(D){const[fx,fy]=toG(act.x,act.y),x0=Math.floor(fx),y0=Math.floor(fy);g.lineWidth=1.2;                    // grid lines around the finger show the two drawing directions
+  for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(inMap(x0+i,y0+j)){g.strokeStyle=`rgba(20,30,20,${.42-Math.max(Math.abs(i),Math.abs(j))*.09})`;poly(g,tile(x0+i,y0+j));g.stroke()}}
+ for(const e of ents)if(e.t==='b'){const a=VX(e.x,e.y,1),b=VY(e.x,e.y,1);if(!see(iso(a+.5,b+.5)))continue;const two=e.lanes.length>1;
+   // in a bridge the raised lane is the world x-axis one, whatever the view
+   e.lanes.forEach((l,n)=>{const p=l.stuck?0:ph,i=two?l.o[0]:flowIn(e);
+    if(two&&n){const ax=vd(l.o[0])%2?0:1;list.push([a+b+1.55,()=>{spr(g,SPR.br[ax?0:1],a,b);beltTile(g,a,b,i,l.o[0],p,DECK+.02)}])}
+    else{for(const o of l.o)beltTile(g,a,b,i,o,p);if(l.o.length>1){let m=0;for(const o of l.o)m|=1<<vd(o);list.push([a+b+1,()=>spr(g,SPR.split[m],a,b)])}}
+    for(const m of l.it){const d=m.p<.5?m.f:m.o??l.o[0],s=m.p-.5;if(l.o.length>1&&Math.abs(s)<.26)continue;
+     const wx=e.x+.5+DX[d]*s,wy=e.y+.5+DY[d]*s,q=VX(wx,wy),r=VY(wx,wy);let h=.06,k=q+r;
+     if(two&&n){h=DECK+.03;k=a+b+1.6}else if(!two){const v=nxt(e,s<0?opp(d):d);                                   // step up to a bridge deck
+      if(isB(v)&&v.lanes.length>1&&d%2&&Math.abs(s)>.3){h+=DECK*(Math.abs(s)-.3)/.2;k+=.1}}
+     list.push([k,()=>spr(g,SPR[m.k],q-.5,r-.5,h)])}
+    if(l.bad)list.push([a+b+1.7,()=>{const[P,q,r,s]=tile(e.x,e.y,.4,1,.15);g.lineWidth=9;g.strokeStyle='#15181d';for(let i=0;i<2;i++){g.beginPath();g.moveTo(...P);g.lineTo(...r);g.moveTo(...q);g.lineTo(...s);g.stroke();g.lineWidth=5;g.strokeStyle='#ff4b3e'}}])})}
+ for(const e of ents)if(e.t!=='b'){const a=VX(e.x,e.y,e.w),b=VY(e.x,e.y,e.w);if(see(iso(a+e.w/2,b+e.w/2),pad+60))list.push([a+b+e.w,()=>drawBody(g,e,e.fa)])}
+ for(const o of DECO){const a=VX(o.x,o.y,1),b=VY(o.x,o.y,1);if(see(iso(a,b)))list.push([a+b+1,()=>{g.globalAlpha=o.fa;spr(g,SPR[o.t],a,b);g.globalAlpha=1}])}
+ if(act&&act.m==='place'){const s=act.g;g.fillStyle=s.ok?'#6fe04fcc':'#d8342acc';poly(g,tile(s.x,s.y,0,2));g.fill();
+  list.push([VX(s.x,s.y,2)+VY(s.x,s.y,2)+2.01,()=>drawBody(g,{t:tool,x:s.x,y:s.y,w:2,lock:-1,spin:0,ore:tool==='m'&&s.ok?oreAt(s.x,s.y).k:null},s.ok?.85:.45)])}
+ list.sort((a,b)=>a[0]-b[0]);for(const q of list)q[1]();
+ /* overlays */
+ if(sel)outline(g,sel,'#ffe27a');
+ if(D){const k=act.k??=compile(act.D);g.imageSmoothingEnabled=false;
+  if(act.D.src)outline(g,act.D.src,'#fff',2.5);
+  for(const[x,y]of k.slid){poly(g,tile(x,y,.05,1,.06));g.lineWidth=3;g.strokeStyle='#ffffffb0';g.stroke()}
+  for(const{e}of k.kill){poly(g,tile(e.x,e.y,.05));g.fillStyle='#ff2f1f99';g.fill()}
+  for(const o of k.out){const a=VX(o.x,o.y,1),b=VY(o.x,o.y,1);let z=.05;
+   if(o.k==='cross'){const e=at(o.x,o.y),n=o.lanes.findIndex(l=>l[0][0]!==e.lanes[0].o[0]),l=o.lanes[Math.max(0,n)];if(n===1){z=DECK+.02;spr(g,SPR.br[vd(l[0][0])%2?1:0],a,b)}beltTile(g,a,b,l[0][0],l[0][0],ph,z);if(n===0){const m=o.lanes[1][0][0];spr(g,SPR.br[vd(m)%2?1:0],a,b);beltTile(g,a,b,m,m,ph,DECK+.02)}}
+   else if(o.lanes){for(const d of o.lanes[0][0])beltTile(g,a,b,o.lanes[0][1],d,ph)}
+   poly(g,tile(o.x,o.y,z));g.fillStyle=TINT[o.k];g.fill();g.lineWidth=1.5;g.strokeStyle=o.k==='bad'?'#fff':'#ffffff70';g.stroke();
+   if(o.k==='split'){let m=0;for(const d of o.lanes[0][0])m|=1<<vd(d);spr(g,SPR.split[m],a,b,.05)}}
+  const l=act.D.path.at(-1);if(l){if(k.ok&&act.D.end)outline(g,act.D.end,'#8dff6a',5);else{const z=k.out.at(-1),b=z&&z.lanes&&z.lanes[0][0].at(-1),m=b!=null&&at(z.x+DX[b],z.y+DY[b]);if(k.ok&&isM(m))outline(g,m,'#8dff6a',5)}
+   if(!k.ok&&act.D.end)outline(g,act.D.end,'#ff4b3e',5);
+   poly(g,tile(...l,.05,1,-.12));g.lineWidth=7;g.strokeStyle='#15181d';g.stroke();g.lineWidth=3.5;g.strokeStyle=k.ok?'#8dff6a':k.out.some(o=>o.k==='bad')?'#ff4b3e':'#fff';g.stroke()}}
+ if(drop){g.fillStyle='#ff2f1faa';for(const e of drop.set){poly(g,tile(e.x,e.y,.06));g.fill()}if(drop.big){poly(g,hull(drop.big));g.fill()}}
+ if(demo&&!act&&!spin&&!over){const P=demo.map(c=>isoW(c[0],c[1],.1)),q=(t%2600)/2000,n=(P.length-1)*Math.min(1,q*1.1),i=Math.min(P.length-2,Math.floor(n)),f=n-i,x=P[i][0]+(P[i+1][0]-P[i][0])*f,y=P[i][1]+(P[i+1][1]-P[i][1])*f; // finger demo for the first two belts
+  g.globalAlpha=q>1.1?Math.max(0,1-(q-1.1)*6):1;for(const[c,w]of[['#15181d',10],['#fff',5]]){g.beginPath();g.moveTo(...P[0]);for(let j=1;j<=i;j++)g.lineTo(...P[j]);g.lineTo(x,y);g.lineWidth=w;g.strokeStyle=c;g.lineJoin='miter';g.stroke()}
+  g.fillStyle='#15181d';g.fillRect(x-14,y-14,28,28);g.fillStyle='#fff';g.fillRect(x-10,y-10,20,20);g.globalAlpha=1}
+ g.restore()}
+const DECO=[];terr.forEach((t,k)=>{if((t==='tree'||t==='rock')&&inMap(k%N,k/N|0))DECO.push({t,x:k%N,y:k/N|0,w:1,fa:1})});
+function fades(dt){                                                        // machines next to the draft or the finger go see-through
+ const on=act&&act.m==='belt'&&act.on,P=on?act.D.path:[],f=act&&on?toG(act.x,act.y):null;
+ for(const e of[...ents,...DECO])if(e.t!=='b'){let to=1;if(on){const n=(x,y,r)=>x>=e.x-r&&x<e.x+e.w+r&&y>=e.y-r&&y<e.y+e.w+r;if(n(f[0],f[1],1.3)||P.some(c=>n(c[0],c[1],1)))to=.4}e.fa+=(to-e.fa)*Math.min(1,dt*14);if(e.fa>.99)e.fa=1}}
+function tag(e){const s=status(e);if(!s||s==='starve'&&e.starve<.6)return;   // half-idle is only mentioned in the hint line
+ const p=toS(isoW(e.x+1,e.y+1,KIND[e.t].h+.25)),bad=s==='block',ks=bad||e.t==='s'?[]:e.need||[],txt=bad?makes(e).some(k=>outs(e,k).length)?'full':misfit(e)?'blocked':'no belt':e.t==='s'?'no ore':'no';
+ if(p[0]<-60||p[0]>W+60||p[1]<0||p[1]>H)return;const g=cx;
+ if(cam.z<.5){g.fillStyle='#15181d';g.fillRect(p[0]-6,p[1]-8,12,12);g.fillStyle=bad?'#e0463a':'#f3c43a';g.fillRect(p[0]-4,p[1]-6,8,8);return}
+ const tw=g.measureText(txt).width,w=tw+ks.length*20+10,x=Math.round(p[0]-w/2),y=Math.round(p[1]-20);
+ g.fillStyle='#15181d';g.fillRect(x-2,y-2,w+4,22);g.fillRect(x+w/2-3,y+20,6,4);g.fillStyle=bad?'#c23a2f':'#f3c43a';g.fillRect(x,y,w,18);g.fillStyle=bad?'#fff':'#15181d';g.fillText(txt,x+5,y+10);
+ ks.forEach((k,i)=>icon(g,k,x+6+tw+i*20,y-1,20))}
+const icon=(g,k,x,y,s)=>{const q=SPR[k];g.drawImage(q,(q.ax-22)*Q,(q.ay+HH-29)*Q,44*Q,44*Q,x,y,s,s)};
+function render(){
+ cx.setTransform(DPR,0,0,DPR,0,0);let M=null;
+ if(spin){const p=spin.t/.26,a=(spin.done?p-1:p)*Math.PI/2,k=HH/HW;M=[Math.cos(a),Math.sin(a)*k,-Math.sin(a)/k,Math.cos(a),0,0]}
+ scene(cx,cam,W,H,midY(),M);cx.setTransform(DPR,0,0,DPR,0,0);cx.font='bold 11px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace';cx.textBaseline='middle';cx.textAlign='left';
+ if(!spin&&!(act&&(act.on||act.m==='place')))for(const e of ents)if(e.t!=='b')tag(e);
+ if(!act||!(act.on||act.m==='place'))return;
+ /* loupe: what the fingertip is covering */
+ const R=60,left=!(act.x<W*.5&&act.y<T0+(B0-T0)*.45),lx=left?R+8:W-R-8,ly=T0+R+6;let msg,good;
+ if(act.m==='belt'){msg=act.k?.msg;good=act.k?.ok}else{good=act.g.ok;const o=tool==='m'&&oreAt(act.g.x,act.g.y);msg=!good?tool==='m'?'Needs ore':'No room':o?`${ITEM[o.k]} ${o.n*5}/min`:'Release to place'}
+ if(act.touch){const[fx,fy]=toG(act.x,act.y),p=isoW(fx,fy),z=Math.max(cam.z*1.3,1);cx.save();cx.beginPath();cx.rect(lx-R,ly-R,2*R,2*R);cx.clip();cx.translate(lx-R,ly-R);scene(cx,{x:p[0],y:p[1],z},2*R,2*R,R);cx.restore();
+  cx.lineWidth=3;cx.strokeStyle='#15181d';cx.strokeRect(lx-R,ly-R,2*R,2*R);cx.strokeStyle='#f4f1e6';cx.strokeRect(lx-R+3,ly-R+3,2*R-6,2*R-6);cx.fillStyle='#15181d';cx.fillRect(lx-4,ly-4,8,8);cx.fillStyle='#fff';cx.fillRect(lx-2,ly-2,4,4)}
+ if(msg){cx.font=cx.font.replace('11px','13px');cx.textAlign='center';const w=cx.measureText(msg).width+18,px=act.touch?Math.max(w/2+6,Math.min(W-w/2-6,lx)):W/2,py=act.touch?ly+R+16:T0+18;
+  cx.fillStyle='#15181d';cx.fillRect(px-w/2-2,py-14,w+4,28);cx.fillStyle=good?'#2f7a2a':act.k?.out.some(o=>o.k==='bad')||act.D?.end?'#a12c24':'#343a45';cx.fillRect(px-w/2,py-12,w,24);cx.fillStyle='#fff';cx.fillText(msg,px,py+1)}}
+/* ───────── panels ───────── */
+let demo=null,demoV=-1;
+const linked=(a,t)=>makes(a).some(k=>outs(a,k).some(o=>[...reach(o.b,o.l).m].some(m=>m.t===t)));
+const misfit=e=>{if(makes(e).some(k=>outs(e,k).length))return null;             // a touching belt that only leads to machines with no use for this output
+ for(const[x,y,d]of rim(e)){const b=at(x,y),l=isB(b)&&laneFor(b,d);if(l&&(e.lock<0||e.lock===d)){const t=[...reach(b,l).m].find(t=>t!==e);if(t)return`${KIND[t.t].n} can't use ${ITEM[makes(e)[0]]}.${e.t==='m'?' Smelt it first.':''}`}}return null};
+function why(e){if(status(e)==='block')return makes(e).some(k=>outs(e,k).length)?'Its belt is backed up.':misfit(e)||'Drag a belt out of it.';
+ return e.t==='s'?'Short of ore.':`Short of ${(e.need||[]).map(pl).join(' and ')}.`}
+function hint(){const now=performance.now();demo=null;
+ if(note&&now<note.t)return[note.m,note.c];note=null;if(sel&&(now>selT||!ents.includes(sel)))sel=null;
+ if(sel){const s=status(sel);if(sel.t==='h')return['Hub: deliver plates and circuits here.','info'];return[`${KIND[sel.t].n}${sel.t==='m'?` (${ITEM[sel.ore]}, ${sel.n*5}/min)`:''}: working ${Math.round(sel.busy*100)}% of the time. ${s?why(sel):''}`,s==='block'?'bad':s?'warn':'info']}
+ const F=t=>ents.filter(e=>e.t===t),ms=F('m'),ss=F('s'),as=F('a'),hub=F('h')[0];
+ for(const e of ents)if(isB(e))for(const l of e.lanes)if(l.bad)return[`${l.bad.e?KIND[l.bad.e.t].n+" can't use":'Nothing on this line can use'} ${ITEM[l.bad.k]}. Erase that belt to clear it.`,'bad'];
+ for(const e of ms.concat(ss,as)){const m=status(e)==='block'&&misfit(e);if(m)return[`${KIND[e.t].n} is blocked. ${m}`,'bad']}
+ const show=(a,b)=>{const r=route(rimStarts(a),(x,y)=>touches(b,x,y)>=0,()=>false);if(r){const c=r[0],d=touches(a,...c),z=r.at(-1),q=opp(touches(b,...z));demo=[[c[0]+.5-DX[d]*1.2,c[1]+.5-DY[d]*1.2],...r.map(c=>[c[0]+.5,c[1]+.5]),[z[0]+.5+DX[q]*1.2,z[1]+.5+DY[q]*1.2]]}};
+ if(tool==='e')return['Erase: swipe over belts, or tap a machine.','info'];
+ if(tool==='r')return['Redirect: drag off a belt and its flow moves to the new line. Tap a machine to fix its output side.','info'];
+ if(goal===0){if(!ms.some(m=>m.ore==='io'))return['Pick Miner and tap iron ore (the pale blue patch).',''];if(!ss.length)return['Pick Smelter and tap open grass.',''];
+  const m=ms.find(m=>m.ore==='io'&&linked(m,'s'));if(!m){show(ms.find(m=>m.ore==='io'),ss[0]);return['Drag from the miner to the smelter. Belts follow the grid lines.','']}
+  if(!ss.some(s=>linked(s,'h'))){show(ss[0],hub);return['Now drag from the smelter to the hub.','']}return['Plates are on their way.','']}
+ if(goal===1){if(!ms.some(m=>m.ore==='co'))return['Circuits need copper too. Put a miner on orange ore.',''];if(ss.length<2)return['Smelt the copper as well: add a second Smelter.',''];
+  if(!as.length)return['Add an Assembler. Bring it iron plates and copper plates.',''];
+  if(!as.some(a=>linked(a,'h')))return["Feed it both plates, then belt its circuits to the hub. To split a belt, drag out of its middle.",'']}
+ if(goal===2&&as.length<2)return['One assembler tops out at 24/min. Add a second and branch the plate belts to it.',''];
+ if(goal===3&&as.length<3)return['Two assemblers top out at 48/min. You need at least three.',''];
+ if(goal>1&&goal<4){const need=goal===2?2:3;for(const[o,n]of[['io','iron'],['co','copper']])if(ms.filter(m=>m.ore===o).reduce((s,m)=>s+m.n*5,0)<GOALS[goal].rate)return[`${GOALS[goal].rate}/min takes at least ${need} full ${n} miners. Add another.`,''];
+  const p=ss.length*20;if(p<GOALS[goal].rate)return['Smelters handle 40 ore per min each. Add another.','']}
+ for(const L of[as,ss])for(const e of L)if(status(e)==='starve')return[`${KIND[e.t].n} is starved ${Math.round(e.starve*100)}% of the time. ${why(e)}`,'warn'];
+ for(const L of[as,ss,ms])for(const e of L)if(status(e)==='block')return[`${KIND[e.t].n} is blocked. ${why(e)}`,'bad'];
+ return[goal>3?'':goal>1?'All machines busy. Watch the rate climb.':'Flowing. Circuits are on their way.','']}
+const URLS={};for(const k in ITEM){const c=document.createElement('canvas');c.width=c.height=44;icon(c.getContext('2d'),k,0,0,44);URLS[k]=c.toDataURL()}
+$('rates').innerHTML=['ip','cp','ci'].map(k=>`<span><img alt="${ITEM[k]}" src="${URLS[k]}"><b id="r_${k}"></b></span>`).join('')+'<span>made/min</span>';
+const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+function ui(){const g=GOALS[goal];set($('gx'),g?`${goal+1}/4 ${g.t}`:'All goals complete');const v=g?g.rate?rate(g.k):count:1;set($('gn'),g?`${v}/${g.rate||g.n}`:rate('ci')+'/min');
+ $('fill').style.width=(g?Math.min(1,v/(g.rate||g.n))*100:100)+'%';for(const k of['ip','cp','ci'])set($('r_'+k),''+makeRate(k));
+ const[m,c]=hint();set($('hint'),m);$('hint').className=c;$('undo').disabled=!undoStack.length;
+ set($('coach'),over?'Tap a spot to zoom in there':matchMedia('(pointer:fine)').matches?'Drag draws. Right-drag moves the map, wheel zooms.':'1 finger draws. 2 fingers move and zoom the map.');$('coach').style.display=panned&&!over?'none':''}
+let bt;function banner(a,b,ms){$('banner').firstChild.textContent=a;$('banner').lastChild.textContent=b;$('banner').className='on';clearTimeout(bt);bt=setTimeout(()=>$('banner').className='',ms)}
+const TOOLS=[['b','Belt'],['m','Miner'],['s','Smelter'],['a','Assembler'],['r','Redirect'],['e','Erase']];
+for(const[t,n]of TOOLS){const b=document.createElement('button'),c=document.createElement('canvas'),g=c.getContext('2d');b.className='slab';b.dataset.t=t;c.width=147;c.height=120;g.imageSmoothingEnabled=false;
+ if('msa'.includes(t)){const r=rot;rot=0;g.translate(73,20);g.scale(.98,.98);const q=N;drawBody(g,{t,x:0,y:0,w:2,lock:-1,spin:0,rec:null});rot=r}
+ else if(t==='b'){g.translate(73,14);g.scale(1.1,1.1);for(let i=0;i<2;i++)topFace(g,BELT[1*4+1][0],i,.5,0)}
+ else{g.fillStyle='#f4f1e6';const px=t==='e'?['x....x','xx..xx','.xxxx.','..xx..','.xxxx.','xx..xx','x....x']:['....x.','....xx','xxxxxx','x...xx','x...x.','x.....','x.....'];px.forEach((r,j)=>[...r].forEach((q,i)=>q==='x'&&g.fillRect(31+i*14,10+j*14,14,14)))}
+ b.append(c,n);b.onclick=()=>setTool(t);$('tools').append(b)}
+function setTool(t){tool=t;sel=note=null;document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));ui()}
+$('undo').onclick=undo;$('turn').onclick=turn;
+$('map').onclick=()=>{endSpin();if(over){Object.assign(cam,over);over=null;clampCam()}else{over={...cam};cam.z=fitZ;cam.x=0;cam.y=N*HH+12/fitZ;clampCam()}ui()};
+$('reset').onclick=()=>$('modal').classList.add('on');$('no').onclick=()=>$('modal').classList.remove('on');
+$('yes').onclick=()=>{$('modal').classList.remove('on');endSpin();fresh();rot=0;sel=act=over=null;setTool('b');look(12.4,13.4,homeZ());save();ui()};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();undo()}else if(e.ctrlKey||e.metaKey)return;else if(k==='escape'){act=null;draftUI()}else if(k==='q'||k==='t'){if(!act)turn()}else if('123456'.includes(k))setTool(TOOLS[k-1][0])});
+addEventListener('resize',()=>resize());addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+/* ───────── loop ───────── */
+load();setTool('b');resize(true);
+let prev=performance.now(),acc=0,uiT=0,saveT=0;
+function frame(now){const dt=Math.max(0,Math.min(.25,(now-prev)/1000));prev=now;acc+=dt;while(acc>=1/60){step(1/60);acc-=1/60}
+ if(spin){spin.t+=dt;if(!spin.done&&spin.t>.13){swap();spin.done=true}if(spin.t>=.26)spin=null}
+ autopan(dt);fades(dt);uiT+=dt;saveT+=dt;if(uiT>.2){uiT=0;ui()}if(saveT>5){saveT=0;save()}render();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.__bb={get s(){return{ents,goal,count,act,cam,rot,over,spin,panned,undo:undoStack.length,hint:$('hint').textContent}},rate,makeRate,status,step,render,screen:(x,y,z=0)=>toS(isoW(x,y,z)),toG,look,layout,solid,terr,N}; // hook for tests
+})();
+</script>
+</body>
+</html>

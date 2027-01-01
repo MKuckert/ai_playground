@@ -20,3 +20,7 @@ Each entry starts with the project it belongs to.
 - Tidebell 0.6: three hearts to find instead of five, six in total. Two chests hold shells instead. Hearts already found stay.
 - Tidebell 0.7: the source is split into TypeScript modules, so it needs a build and a web server (`npm start`) instead of opening `index.html` directly.
 - Tidebell 0.7: save files are upgraded step by step between versions. A save the game cannot read, such as one from a newer version, is backed up in the browser before its slot can be written over. Without room for the backup, the slot stays locked.
+
+### Fixed
+
+- Tidebell 0.8.1: in portrait the corners of the game screen no longer stick out over the rounded corners of the handheld's glass.

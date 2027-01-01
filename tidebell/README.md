@@ -7,6 +7,7 @@ A top-down action adventure for phones, inspired by classic handheld adventures.
 - `js/audio.js`: tunes and sound effects
 - `js/game.js`: engine, rules, dialogue, drawing, input
 - `test/playthrough.js`: a bot that finishes the whole quest with button presses (run `npm test` in the repository root)
+- `test/edges.js`: crosses every screen edge both ways, at both tides, and after a reload
 - `fonts/`: Pixelify Sans, under the SIL Open Font License (`fonts/OFL.txt`)
 
 ## Tiles

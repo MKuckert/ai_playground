@@ -20,8 +20,8 @@ const rkey = () => `${G.map}:${G.rx},${G.ry}`;
 // ---- tiles ----
 function base(map, x, y) { const r = MAPS[map].rooms[`${Math.floor(x / 10)},${Math.floor(y / 8)}`]; return r ? r[((y % 8) + 8) % 8][((x % 10) + 10) % 10] : undefined; }
 function at(x, y) { const k = `${G.map}:${x},${y}`; return tmp[k] || G.mod[k] || base(G.map, x, y); }
-// Shutters belong to the room they stand in, so one in the next room never blocks the way back.
-const local = (tx, ty) => { const c = at(G.rx * 10 + tx, G.ry * 8 + ty); return c === 'C' && (tx < 0 || ty < 0 || tx > 9 || ty > 7) ? '.' : c; };
+// Shutters and bushes only count in the room they stand in: one in the next room never blocks the way there.
+const local = (tx, ty) => { const c = at(G.rx * 10 + tx, G.ry * 8 + ty); return (c === 'C' || c === 'b') && (tx < 0 || ty < 0 || tx > 9 || ty > 7) ? '.' : c; };
 function cOpen() { if (M().rooms[`${G.rx},${G.ry}`].some(r => r.includes('_'))) return !!G.flags['plate:' + rkey()]; return !!G.flags['clr:' + rkey()] || !latch; }
 function solid(c, who) {
   if (c === undefined) return true;
@@ -53,6 +53,15 @@ function enterRoom(rx, ry) {
   Sound.play(music);
   G.time |= 0;
 }
+// Bushes grow back when a room is left. Clears the clump the player arrives in, so nobody gets stuck.
+function clearArrival(x, y) {
+  const clear = (tx, ty) => {
+    if (tx < 0 || ty < 0 || tx > 9 || ty > 7 || local(tx, ty) !== 'b') return;
+    tmp[`${G.map}:${G.rx * 10 + tx},${G.ry * 8 + ty}`] = '.';
+    clear(tx + 1, ty); clear(tx - 1, ty); clear(tx, ty + 1); clear(tx, ty - 1);
+  };
+  tilesHit(x, y + 5, 16, 11, (c, tx, ty) => { clear(tx, ty); });
+}
 function spawn() {
   const k = rkey(), done = G.flags['clr:' + k];
   for (const s of SPAWN[k] || []) {
@@ -75,7 +84,7 @@ function warp(map, rx, ry, x, y, dir, snd = 'door') {
   if (fade) return; if (snd) Sound.fx(snd);
   fade = { t: 0, mid() {
     G.map = map; pl.x = x; pl.y = y; pl.dir = dir; pl.atk = pl.spin = pl.charge = pl.z = pl.kx = pl.ky = 0; pl.entry = [x, y];
-    enterRoom(rx, ry);
+    enterRoom(rx, ry); clearArrival(x, y);
     if (tilesHit(x + 4, y + 8, 8, 7, c => c === '~' || c === '=') && plBlocked(x, y)) G.tide = 1 - G.tide;
     if (plBlocked(x, y)) console.warn('blocked arrival', map, rx, ry);
     roomName = M().name; nameT = 110; checkpoint();
@@ -87,7 +96,7 @@ function resume(s) {
   G.map = c.map; G.tide = c.tide; pl.x = c.x; pl.y = c.y; pl.entry = [c.x, c.y]; pl.dir = 'D';
   Object.assign(pl, { atk: 0, inv: 0, kx: 0, ky: 0, z: 0, vz: 0, spin: 0, charge: 0, fall: 0 }); dlg = getting = wave = trans = null; parts = [];
   if (G.hp <= 0) G.hp = Math.max(6, G.max >> 1 << 0); if (G.hp > G.max) G.hp = G.max;
-  enterRoom(c.rx, c.ry); state = 'play'; roomName = M().name; nameT = 110;
+  enterRoom(c.rx, c.ry); clearArrival(c.x, c.y); state = 'play'; roomName = M().name; nameT = 110;
 }
 
 // ---- dialogue ----
@@ -288,7 +297,7 @@ function updatePlayer() {
     const old = { rx: G.rx, ry: G.ry, tmp: tmp, lat: latch };
     const to = [nx > 0 ? 1 : nx < 0 ? 143 : pl.x, ny > 0 ? -5 : ny < 0 ? 112 : pl.y];
     const from = [pl.x - nx * VW, pl.y - ny * PH];
-    enterRoom(G.rx + nx, G.ry + ny); parts = [];
+    enterRoom(G.rx + nx, G.ry + ny); clearArrival(...to); parts = [];
     pl.charge = 0; trans = { nx, ny, t: 0, len: nx ? 34 : 28, old, from, to }; pl.entry = to;
   }
 }

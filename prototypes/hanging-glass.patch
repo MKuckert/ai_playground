@@ -1,0 +1,798 @@
+PROTOTYPE, throwaway: one playable Tidebell room seen through hanging glass.
+
+Question: is fighting across hanging glass fun or frustrating, and are 12 x 10 rooms
+readable on a phone? Part of the ideas in issue #8. Never merge this into Tidebell.
+
+Run it from the repository root, on the commit that adds this file:
+
+  git apply prototypes/hanging-glass.patch
+  npm start            # then open http://localhost:8080/tidebell/
+
+Undo it with: git apply -R prototypes/hanging-glass.patch
+
+The idea itself is in tidebell/src/glass.ts, the waves of foes in tidebell/src/arena.ts.
+It replaces the normal game, saves nothing, and breaks Tidebell's own tests.
+
+diff --git a/tidebell/index.html b/tidebell/index.html
+index b6d6b45..3cb9265 100644
+--- a/tidebell/index.html
++++ b/tidebell/index.html
+@@ -2,13 +2,10 @@
+ <html lang="en">
+ <head>
+ <meta charset="utf-8">
+-<title>Tidebell</title>
+-<meta name="claude:search" content="Tidebell is a top-down action adventure game inspired by classic handheld adventures. The player walks an island screen by screen, fights with a sword, solves block and key puzzles in two dungeons, and rings a bell to raise or lower the tide. Pixel art in a yellow handheld with touch pad and one button per item; also plays with a keyboard.">
++<title>Hanging glass prototype</title>
++<meta name="claude:search" content="A throwaway game prototype: one playable room of a pixel-art action adventure seen through broken glass. Pieces of the screen hang tilted, a few are missing. The player fights waves of crabs, bats and guards with sword and pufferfish, changes how broken the glass is, and compares hits taken. Shown in a yellow handheld with touch pad; also plays with a keyboard.">
+ <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+ <meta name="description" content="A small pixel-art island adventure. Ring the bell, move the sea. Plays on phones and keyboards.">
+-<link rel="icon" href="icon.png">
+-<link rel="apple-touch-icon" href="icon.png">
+-<link rel="manifest" href="manifest.webmanifest">
+ <meta name="theme-color" content="#1b1233">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="mobile-web-app-capable" content="yes">
+@@ -17,11 +14,11 @@
+ <body>
+ <canvas id="guts" aria-hidden="true" hidden></canvas>
+ <main>
+-  <div class="glass"><div id="bay"><canvas id="screen" width="160" height="144" role="img" data-l="Tidebell game screen" aria-label="Tidebell game screen"></canvas></div></div>
++  <div class="glass"><div id="bay"><canvas id="screen" width="192" height="176" role="img" data-l="Tidebell game screen" aria-label="Tidebell game screen"></canvas><canvas id="cracks" aria-hidden="true"></canvas></div></div>
+   <div id="pad" role="group" data-l="Direction pad" aria-label="Direction pad"><i class="h"></i><i class="v"></i><i class="c"></i><b data-b="up"></b><b data-b="down"></b><b data-b="left"></b><b data-b="right"></b></div>
+   <div class="ab"><button type="button" data-b="bombs" hidden><svg viewBox="-66 -66 132 132" aria-hidden="true"><circle r="66"/></svg><canvas width="16" height="16"></canvas></button><button type="button" data-b="A" data-l="Talk, open or swing sword" aria-label="Talk, open or swing sword"><canvas width="16" height="16"></canvas></button><button type="button" data-b="bell" data-l="Ring the bell" aria-label="Ring the bell" hidden><canvas width="16" height="16"></canvas></button><button type="button" data-b="feather" data-l="Hop" aria-label="Hop" hidden><canvas width="16" height="16"></canvas></button></div>
+-  <div class="bar"><button type="button" data-b="start" data-t="Map">Map</button><button type="button" data-b="settings" id="settings" data-t="Settings">Settings</button></div>
+-  <div class="keys"><span data-t="Arrows or WASD to move. X is the hand and sword, Z the bell, C the puffers, V the feather. Enter opens the map, Esc the settings."></span></div>
++  <div class="bar"><button type="button" id="glassLevel">Glass: Hanging</button><button type="button" id="foes">Crabs</button><button type="button" id="crack">New cracks</button></div>
++  <div class="keys"><span>Arrows or WASD to move, X for the sword (hold it to spin), C for a puffer.</span></div>
+ </main>
+ <script type="module" src="js/main.js"></script>
+ </body>
+diff --git a/tidebell/src/arena.ts b/tidebell/src/arena.ts
+new file mode 100644
+index 0000000..de2fd01
+--- /dev/null
++++ b/tidebell/src/arena.ts
+@@ -0,0 +1,92 @@
++// PROTOTYPE, throwaway: waves of foes in one room, and the three buttons below the handheld.
++import { Sound } from './audio.ts';
++import { newCreature } from './creatures.ts';
++import { say } from './dialog.ts';
++import { burst } from './effects.ts';
++import { crackGlass, GLASS, proto } from './glass.ts';
++import { TILE } from './grid.ts';
++import { MAX_PUFFERS } from './items.ts';
++import { newQuest } from './quest.ts';
++import { resume } from './rooms.ts';
++import { game, player } from './state.ts';
++import type { Foe, Point } from './types.ts';
++
++const WAVES: { name: string; foes: Foe['type'][] }[] = [
++  { name: 'Crabs', foes: ['crab', 'crab', 'crab'] },
++  { name: 'Bats', foes: ['bat', 'bat', 'bat'] },
++  { name: 'Guards', foes: ['guard', 'guard'] },
++  { name: 'Mixed', foes: ['guard', 'crab', 'bat', 'slime'] },
++];
++const CORNERS: Point[] = [
++  [1, 1],
++  [10, 1],
++  [1, 8],
++  [10, 8],
++  [5, 1],
++  [6, 8],
++];
++const PAUSE = 70;
++
++let wave = 0;
++let pause = PAUSE;
++
++const tallies = GLASS.map(() => ({ beaten: 0, hits: 0 }));
++export const tally = () => tallies[proto.level];
++
++const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
++
++function showLabels() {
++  button('glassLevel').textContent = `Glass: ${GLASS[proto.level].name}`;
++  button('foes').textContent = WAVES[wave].name;
++}
++
++const clearRoom = () => {
++  game.entities = game.entities.filter(e => !e.foe);
++  game.shots = [];
++  pause = PAUSE;
++};
++
++export function updateArena() {
++  if (game.entities.some(e => e.foe)) return;
++  if (--pause > 0) return;
++  pause = PAUSE;
++  game.quest.bombs = MAX_PUFFERS;
++  const distance = ([tx, ty]: Point) => Math.hypot(tx * TILE - player.x, ty * TILE - player.y);
++  const spots = [...CORNERS].sort((a, b) => distance(b) - distance(a));
++  WAVES[wave].foes.forEach((type, i) => {
++    const [tx, ty] = spots[i];
++    game.entities.push(newCreature(type, { x: tx * TILE, y: ty * TILE, timer: 40 + i * 15 }));
++    burst(tx * TILE + 8, ty * TILE + 8, '#fff', 8);
++  });
++}
++
++export function startArena() {
++  const quest = { ...newQuest(), sword: 1, items: ['bombs' as const], bombs: MAX_PUFFERS, tide: 0 };
++  resume({ ...quest, cp: { map: 'wreck', rx: 0, ry: 0, x: 88, y: 76, tide: 0 } });
++  crackGlass();
++  showLabels();
++  const onTap = (id: string, act: () => void) =>
++    button(id).addEventListener('click', () => {
++      Sound.unlock();
++      Sound.fx('push');
++      act();
++      showLabels();
++      button(id).blur();
++    });
++  onTap('glassLevel', () => {
++    proto.level = (proto.level + 1) % GLASS.length;
++    crackGlass();
++  });
++  onTap('foes', () => {
++    wave = (wave + 1) % WAVES.length;
++    clearRoom();
++  });
++  onTap('crack', () => {
++    crackGlass();
++    game.shake = 12;
++  });
++  say([
++    'A test room. The glass is broken, but only the PICTURE has slipped. The room has not.',
++    'Fight a while, then change the glass below. Is it fun, or just annoying?',
++  ]);
++}
+diff --git a/tidebell/src/canvas.ts b/tidebell/src/canvas.ts
+index d523b79..724c66d 100644
+--- a/tidebell/src/canvas.ts
++++ b/tidebell/src/canvas.ts
+@@ -2,10 +2,10 @@ import { paintText, textWidth } from './font.ts';
+ import { context2d, INK, SPRITES, type SpriteName } from './sprites.ts';
+ import type { Rect } from './types.ts';
+ 
+-export const SCREEN_W = 160;
+-export const SCREEN_H = 144;
+-export const ROOM_H = 128;
+-export const TEXT_WIDTH = 140;
++export const SCREEN_W = 192;
++export const SCREEN_H = 176;
++export const ROOM_H = 160;
++export const TEXT_WIDTH = 172;
+ export const GOLD = '#ffd02e';
+ 
+ const OUTLINE = [
+diff --git a/tidebell/src/combat.ts b/tidebell/src/combat.ts
+index 21d1315..8c3a52d 100644
+--- a/tidebell/src/combat.ts
++++ b/tidebell/src/combat.ts
+@@ -1,3 +1,4 @@
++import { tally } from './arena.ts';
+ import { Sound } from './audio.ts';
+ import { newCreature } from './creatures.ts';
+ import { burst, vibrate } from './effects.ts';
+@@ -27,6 +28,7 @@ export function hurtPlayer(damage: number, fromX: number, fromY: number) {
+   if (player.safe > 0 || game.dialog || game.fade || game.slide || player.fall) return;
+   const { quest } = game;
+   quest.hp = Math.max(0, quest.hp - damage);
++  tally().hits++;
+   Object.assign(player, { safe: 70, charge: 0, swing: 0 });
+   Sound.fx('hurt');
+   game.shake = 6;
+@@ -83,6 +85,7 @@ export function kill(e: Foe) {
+     return;
+   }
+   e.dead = true;
++  tally().beaten++;
+   const [x, y] = center(e);
+   Sound.fx('die');
+   burst(x, y, DEATH_COLORS[e.type] ?? '#fff', 12);
+diff --git a/tidebell/src/dialog.ts b/tidebell/src/dialog.ts
+index cc6061b..2a42601 100644
+--- a/tidebell/src/dialog.ts
++++ b/tidebell/src/dialog.ts
+@@ -1,5 +1,5 @@
+ import { Sound } from './audio.ts';
+-import { drawBox, drawText, fillRect, GOLD, TEXT_WIDTH } from './canvas.ts';
++import { drawBox, drawText, fillRect, GOLD, ROOM_H, SCREEN_W, TEXT_WIDTH } from './canvas.ts';
+ import { wrapText } from './font.ts';
+ import { tr } from './lang.ts';
+ import { game, ignoreHeldButton, input, player } from './state.ts';
+@@ -32,7 +32,7 @@ function openDialog({ text, vars, onClose, onYes }: Pick<Dialog, 'text' | 'vars'
+     onClose,
+     onYes,
+     yes: true,
+-    atTop: player.y > 66 && game.mode === 'play',
++    atTop: player.y > 80 && game.mode === 'play',
+     showsButton: false,
+   };
+   player.charge = 0;
+@@ -78,8 +78,8 @@ export function updateDialog(d: Dialog) {
+ }
+ 
+ export function drawDialog(d: Dialog) {
+-  const y = d.atTop ? 4 : 84;
+-  drawBox(4, y, 152, 40);
++  const y = d.atTop ? 4 : ROOM_H - 44;
++  drawBox(4, y, SCREEN_W - 8, 40);
+   let left = Math.floor(d.letters);
+   d.pages[d.page].forEach((line, i) => {
+     drawText(line.slice(0, Math.max(0, left)), 10, y + 6 + i * 10);
+@@ -88,9 +88,9 @@ export function drawDialog(d: Dialog) {
+   if (!isComplete(d)) return;
+   if (asksNow(d)) drawAnswers(d, y + (d.atTop ? 38 : -18));
+   else if (game.tick % 40 < 26) {
+-    fillRect(146, y + 33, 5, 1, '#fff');
+-    fillRect(147, y + 34, 3, 1, '#fff');
+-    fillRect(148, y + 35, 1, 1, '#fff');
++    fillRect(SCREEN_W - 14, y + 33, 5, 1, '#fff');
++    fillRect(SCREEN_W - 13, y + 34, 3, 1, '#fff');
++    fillRect(SCREEN_W - 12, y + 35, 1, 1, '#fff');
+   }
+ }
+ 
+diff --git a/tidebell/src/draw-world.ts b/tidebell/src/draw-world.ts
+index 5ec8ea6..9048aaf 100644
+--- a/tidebell/src/draw-world.ts
++++ b/tidebell/src/draw-world.ts
+@@ -2,6 +2,7 @@ import { ctx, drawBox, drawSprite, drawText, fillRect, GOLD, ROOM_H, SCREEN_W }
+ import { drawEntity } from './draw-entity.ts';
+ import { drawPlayer } from './draw-player.ts';
+ import { textWidth } from './font.ts';
++import { keepBodies } from './glass.ts';
+ import { ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
+ import { tr } from './lang.ts';
+ import { drawLighthouse, drawTile } from './paint-tiles.ts';
+@@ -13,6 +14,10 @@ import type { Entity, Particle, Room, Slide, Wave } from './types.ts';
+ const BAT_LIFT = 40;
+ 
+ export function drawWorld() {
++  ctx.clearRect(0, 0, SCREEN_W, ROOM_H);
++  drawBodies();
++  for (const s of game.shots) drawSprite('bubble', s.x - 4, s.y - 4);
++  keepBodies();
+   ctx.save();
+   ctx.beginPath();
+   ctx.rect(0, 0, SCREEN_W, ROOM_H);
+diff --git a/tidebell/src/draw.ts b/tidebell/src/draw.ts
+index eb42c1f..85c3af4 100644
+--- a/tidebell/src/draw.ts
++++ b/tidebell/src/draw.ts
+@@ -6,6 +6,7 @@ import { drawWorld } from './draw-world.ts';
+ import { drawEnding } from './ending.ts';
+ import { drawFade } from './fade.ts';
+ import { drawGameOver } from './game-over.ts';
++import { drawGlass } from './glass.ts';
+ import { drawButtonPlate, drawHud } from './hud.ts';
+ import { drawMenu } from './menu.ts';
+ import { game } from './state.ts';
+@@ -18,6 +19,7 @@ export function draw() {
+   else drawQuest();
+   if (game.fade) drawFade(game.fade);
+   if (game.settings) drawSettings(game.settings);
++  drawGlass();
+   syncButtons();
+ }
+ 
+diff --git a/tidebell/src/foe-moves.ts b/tidebell/src/foe-moves.ts
+index 3d58bf6..47ac859 100644
+--- a/tidebell/src/foe-moves.ts
++++ b/tidebell/src/foe-moves.ts
+@@ -1,11 +1,12 @@
+ import { Sound } from './audio.ts';
++import { ROOM_H, SCREEN_W } from './canvas.ts';
+ import { overlap } from './grid.ts';
+ import { game } from './state.ts';
+ import { anyTile, isSolid } from './tiles.ts';
+ import type { Foe } from './types.ts';
+ 
+ function foeFits(e: Foe, x: number, y: number) {
+-  if (x < 8 || y < 8 || x + e.w > 152 || y + e.h > 122) return false;
++  if (x < 8 || y < 8 || x + e.w > SCREEN_W - 8 || y + e.h > ROOM_H - 6) return false;
+   if (e.type === 'bat') return true;
+   const inset = e.w > 16 ? 4 : 2;
+   return (
+diff --git a/tidebell/src/glass.ts b/tidebell/src/glass.ts
+new file mode 100644
+index 0000000..b1cc57f
+--- /dev/null
++++ b/tidebell/src/glass.ts
+@@ -0,0 +1,195 @@
++// PROTOTYPE, throwaway. Question: is fighting across hanging glass fun or frustrating?
++// Only the picture shifts. The room, the collisions and the rules know nothing of the glass.
++import { canvas, ROOM_H, SCREEN_H, SCREEN_W } from './canvas.ts';
++import { TILE } from './grid.ts';
++import { context2d } from './sprites.ts';
++import { game } from './state.ts';
++import { roomTile } from './tiles.ts';
++import type { Point } from './types.ts';
++
++// turn in degrees, drop in game pixels
++export const GLASS = [
++  { name: 'Whole', hanging: 0, gaps: 0, turn: 0, drop: 0 },
++  { name: 'Light', hanging: 3, gaps: 1, turn: 2.5, drop: 3 },
++  { name: 'Hanging', hanging: 6, gaps: 2, turn: 4, drop: 5 },
++  { name: 'Wrecked', hanging: 10, gaps: 3, turn: 7, drop: 8 },
++];
++
++interface Shard {
++  points: Point[];
++  hinge: Point;
++  turn: number;
++  drop: number;
++  gap: boolean;
++}
++
++const WEDGES = 9;
++const BEYOND_SCREEN = 400;
++const LARGEST_GAP = 0.09;
++const SHIMMER = 0.55;
++// Not black: pits are black.
++const INSIDE = '#0f3a30';
++
++const overlay = document.getElementById('cracks') as HTMLCanvasElement;
++const glass = context2d(overlay);
++const bodies = document.createElement('canvas');
++bodies.width = SCREEN_W;
++bodies.height = ROOM_H;
++const bodiesCtx = context2d(bodies);
++const calm = matchMedia('(prefers-reduced-motion: reduce)');
++
++export const proto = { level: 2 };
++let shards: Shard[] = [];
++
++const random = (min: number, max: number) => min + Math.random() * (max - min);
++
++function isInside([x, y]: Point, points: Point[]) {
++  let inside = false;
++  points.forEach(([ax, ay], i) => {
++    const [bx, by] = points.at(i - 1) as Point;
++    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
++  });
++  return inside;
++}
++
++// Share of the room behind the shard, and whether a pit is there.
++function behind(points: Point[]) {
++  let [hits, all, pit] = [0, 0, false];
++  for (let y = 2; y < ROOM_H; y += 4)
++    for (let x = 2; x < SCREEN_W; x += 4) {
++      all++;
++      if (!isInside([x, y], points)) continue;
++      hits++;
++      pit ||= roomTile(Math.floor(x / TILE), Math.floor(y / TILE)) === 'O';
++    }
++  return { share: hits / all, pit };
++}
++
++export function crackGlass() {
++  const { hanging, gaps, turn, drop } = GLASS[proto.level];
++  const hit: Point = [random(70, 122), random(60, 100)];
++  const at = (angle: number, distance: number): Point => [
++    hit[0] + Math.cos(angle) * distance,
++    hit[1] + Math.sin(angle) * distance,
++  ];
++  const angles = Array.from({ length: WEDGES }, (_, i) => ((i + random(0.1, 0.75)) / WEDGES) * Math.PI * 2);
++  const ring = angles.map(a => at(a, random(28, 50)));
++  const far = angles.map(a => at(a + random(-0.06, 0.06), BEYOND_SCREEN));
++  const next = (i: number) => (i + 1) % WEDGES;
++  const outlines: Point[][] = [
++    ...angles.map((_, i): Point[] => [hit, ring[i], ring[next(i)]]),
++    ...angles.map((_, i): Point[] => [ring[i], far[i], far[next(i)], ring[next(i)]]),
++  ];
++  const mixed = outlines.map(points => ({ points, ...behind(points) })).sort(() => Math.random() - 0.5);
++  let gapsLeft = gaps;
++  let hangingLeft = hanging;
++  shards = mixed.map(({ points, share, pit }) => {
++    const onScreen = points.map(
++      ([x, y]): Point => [Math.max(0, Math.min(SCREEN_W, x)), Math.max(0, Math.min(ROOM_H, y))],
++    );
++    const shard = {
++      points,
++      hinge: onScreen.reduce((a, b) => (b[1] < a[1] ? b : a)),
++      turn: 0,
++      drop: 0,
++      gap: false,
++    };
++    if (gapsLeft && share > 0.01 && share < LARGEST_GAP && !pit) {
++      gapsLeft--;
++      shard.gap = true;
++    } else if (hangingLeft && share > 0.01) {
++      hangingLeft--;
++      shard.turn = random(0.5, 1) * turn * (Math.random() < 0.5 ? -1 : 1) * (share > 0.12 ? 0.6 : 1);
++      shard.drop = random(0.6, 1) * drop;
++    }
++    return shard;
++  });
++}
++
++export const isWhole = () => !GLASS[proto.level].hanging;
++
++// Keeps a picture of everyone in the room without the room, for the gaps.
++export const keepBodies = () => {
++  bodiesCtx.clearRect(0, 0, SCREEN_W, ROOM_H);
++  bodiesCtx.drawImage(canvas, 0, 0);
++};
++
++function trace(points: Point[]) {
++  glass.beginPath();
++  for (const [x, y] of points) glass.lineTo(x, y);
++  glass.closePath();
++}
++
++function strokeEdge(points: Point[], color: string, width: number) {
++  trace(points);
++  glass.strokeStyle = color;
++  glass.lineWidth = width;
++  glass.stroke();
++}
++
++function drawHanging({ points, hinge, turn, drop }: Shard) {
++  const wobble = calm.matches ? 0 : Math.sin(game.tick * 0.9 + hinge[0]) * game.shake * 0.25;
++  glass.save();
++  glass.translate(hinge[0], hinge[1] + drop);
++  glass.rotate(((turn + wobble) * Math.PI) / 180);
++  glass.translate(-hinge[0], -hinge[1]);
++  glass.save();
++  glass.translate(1, 2);
++  trace(points);
++  glass.fillStyle = 'rgba(11,7,22,.5)';
++  glass.fill();
++  glass.restore();
++  glass.save();
++  trace(points);
++  glass.clip();
++  glass.fillStyle = INSIDE;
++  glass.fillRect(-BEYOND_SCREEN, -BEYOND_SCREEN, BEYOND_SCREEN * 3, BEYOND_SCREEN * 3);
++  glass.drawImage(canvas, 0, 0, SCREEN_W, ROOM_H, 0, 0, SCREEN_W, ROOM_H);
++  glass.fillStyle = 'rgba(255,255,255,.07)';
++  glass.fillRect(0, 0, SCREEN_W, ROOM_H);
++  glass.restore();
++  strokeEdge(points, '#1b1233', 1.8);
++  strokeEdge(points, '#f2f7ff', 0.9);
++  glass.restore();
++}
++
++export function drawGlass() {
++  glass.setTransform(1, 0, 0, 1, 0, 0);
++  glass.clearRect(0, 0, overlay.width, overlay.height);
++  if (isWhole() || game.mode !== 'play' || game.dialog || game.fade) return;
++  glass.scale(overlay.width / SCREEN_W, overlay.height / ROOM_H);
++  glass.imageSmoothingEnabled = false;
++  glass.lineJoin = 'round';
++  for (const { points } of shards) {
++    strokeEdge(points, '#1b1233', 1.1);
++    strokeEdge(points, 'rgba(255,255,255,.75)', 0.45);
++  }
++  const moved = shards.filter(s => s.gap || s.drop);
++  for (const { points } of moved) {
++    trace(points);
++    glass.fillStyle = INSIDE;
++    glass.fill();
++  }
++  for (const { points } of moved) {
++    glass.save();
++    trace(points);
++    glass.clip();
++    glass.globalAlpha = SHIMMER;
++    glass.drawImage(bodies, 0, 0);
++    glass.restore();
++  }
++  for (const s of moved) if (s.gap) strokeEdge(s.points, '#dfe9ff', 0.9);
++  for (const s of moved) if (!s.gap) drawHanging(s);
++}
++
++export function fitGlass(width: number) {
++  const height = (width * ROOM_H) / SCREEN_W;
++  const hudHeight = (width * (SCREEN_H - ROOM_H)) / SCREEN_W;
++  Object.assign(overlay.style, {
++    width: `${width}px`,
++    height: `${height}px`,
++    marginBottom: `${hudHeight}px`,
++  });
++  overlay.width = Math.round(width * devicePixelRatio);
++  overlay.height = Math.round(height * devicePixelRatio);
++}
+diff --git a/tidebell/src/grid.ts b/tidebell/src/grid.ts
+index d715551..2abb193 100644
+--- a/tidebell/src/grid.ts
++++ b/tidebell/src/grid.ts
+@@ -2,8 +2,8 @@ import type { Direction, Direction8, Point } from './types.ts';
+ 
+ export const TILE = 16;
+ 
+-export const ROOM_COLS = 10;
+-export const ROOM_ROWS = 8;
++export const ROOM_COLS = 12;
++export const ROOM_ROWS = 10;
+ 
+ export const DIR: Record<Direction, Point> = { D: [0, 1], U: [0, -1], L: [-1, 0], R: [1, 0] };
+ 
+diff --git a/tidebell/src/hud.ts b/tidebell/src/hud.ts
+index 554c8a4..6fad928 100644
+--- a/tidebell/src/hud.ts
++++ b/tidebell/src/hud.ts
+@@ -1,10 +1,10 @@
+-import { dimScreen, drawIcon, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
++import { tally } from './arena.ts';
++import { dimScreen, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
+ import { CASES } from './case.ts';
+ import { prefs } from './save.ts';
+ import { INK } from './sprites.ts';
+ import { game } from './state.ts';
+ import type { Rect } from './types.ts';
+-import { isDungeon } from './world.ts';
+ 
+ const HEARTS_PER_ROW = 7;
+ const RED = '#ef3b4a';
+@@ -42,19 +42,16 @@ export function drawButtonPlate() {
+ }
+ 
+ export function drawHud() {
+-  const { shells, keys, map, max } = game.quest;
++  const { max } = game.quest;
+   fillRect(0, ROOM_H, SCREEN_W, 16, GOLD);
+   fillRect(0, ROOM_H, SCREEN_W, 1, INK);
+-  drawIcon('shell', 4, ROOM_H + 3, [3, 4, 10, 11]);
+-  drawText(String(shells), 16, ROOM_H + 5, INK);
+-  if (isDungeon(map)) {
+-    drawIcon('key', 42, ROOM_H + 1, [4, 1, 8, 14]);
+-    drawText(String(keys[map]), 51, ROOM_H + 5, INK);
+-  }
++  const { beaten, hits } = tally();
++  drawText(`Beaten ${beaten}`, 4, ROOM_H + 5, INK);
++  drawText(`Hits ${hits}`, 66, ROOM_H + 5, INK);
+   const top = ROOM_H + (max > HEARTS_PER_ROW * 2 ? 1 : 4);
+   for (let i = 0; i < max / 2; i++)
+     drawHeart(
+-      103 + (i % HEARTS_PER_ROW) * 8,
++      SCREEN_W - 57 + (i % HEARTS_PER_ROW) * 8,
+       top + Math.floor(i / HEARTS_PER_ROW) * 8,
+       game.quest.hp - i * 2,
+     );
+diff --git a/tidebell/src/main.ts b/tidebell/src/main.ts
+index 1ca9632..b45728b 100644
+--- a/tidebell/src/main.ts
++++ b/tidebell/src/main.ts
+@@ -1,8 +1,9 @@
+-import { Sound } from './audio.ts';
++import { startArena } from './arena.ts';
+ import { placeShownButton } from './buttons.ts';
+ import { canvas, SCREEN_H, SCREEN_W } from './canvas.ts';
+ import { CASES, paintCase } from './case.ts';
+ import { draw } from './draw.ts';
++import { fitGlass } from './glass.ts';
+ import { listen } from './input.ts';
+ import { prefs } from './save.ts';
+ import { applyPrefs } from './settings.ts';
+@@ -27,6 +28,7 @@ function fitScreen() {
+   const scale = sharpUnlessWasteful(largest) / devicePixelRatio;
+   canvas.style.width = `${SCREEN_W * scale}px`;
+   canvas.style.height = `${SCREEN_H * scale}px`;
++  fitGlass(SCREEN_W * scale);
+   placeShownButton();
+   if (CASES[prefs.case].clear) paintCase(prefs.case);
+ }
+@@ -53,5 +55,5 @@ applyPrefs();
+ listen();
+ new ResizeObserver(fitScreen).observe(bay);
+ fitScreen();
+-Sound.play('title');
++startArena();
+ requestAnimationFrame(runFrame);
+diff --git a/tidebell/src/player.ts b/tidebell/src/player.ts
+index 4aa625a..5ed939f 100644
+--- a/tidebell/src/player.ts
++++ b/tidebell/src/player.ts
+@@ -102,8 +102,8 @@ function move() {
+ function bePushed() {
+   const { pushX, pushY } = player;
+   if (Math.abs(pushX) + Math.abs(pushY) <= 0.3) return false;
+-  if (player.x + pushX > -3 && player.x + pushX < 147) step(pushX, 0);
+-  if (player.y + pushY > -6 && player.y + pushY < 115) step(0, pushY);
++  if (player.x + pushX > -3 && player.x + pushX < SCREEN_W - 13) step(pushX, 0);
++  if (player.y + pushY > -6 && player.y + pushY < ROOM_H - 13) step(0, pushY);
+   player.pushX *= 0.8;
+   player.pushY *= 0.8;
+   return player.safe > 56;
+@@ -193,18 +193,21 @@ function closeShuttersBehindPlayer() {
+ }
+ 
+ function leaveRoom() {
+-  const nx = player.x < -4 ? -1 : player.x > 148 ? 1 : 0;
+-  const ny = player.y < -7 ? -1 : player.y > 116 ? 1 : 0;
++  const nx = player.x < -4 ? -1 : player.x > SCREEN_W - 12 ? 1 : 0;
++  const ny = player.y < -7 ? -1 : player.y > ROOM_H - 12 ? 1 : 0;
+   if (!nx && !ny) return;
+   const { rx, ry } = game.quest;
+   if (!roomRows(rx + nx, ry + ny)) {
+-    player.x = clamp(player.x, -3, 147);
+-    player.y = clamp(player.y, -6, 115);
++    player.x = clamp(player.x, -3, SCREEN_W - 13);
++    player.y = clamp(player.y, -6, ROOM_H - 13);
+     return;
+   }
+   const oldRoom = currentRoom();
+   const from: Point = [player.x - nx * SCREEN_W, player.y - ny * ROOM_H];
+-  const to: Point = [nx ? (nx > 0 ? 1 : 143) : player.x, ny ? (ny > 0 ? -5 : 112) : player.y];
++  const to: Point = [
++    nx ? (nx > 0 ? 1 : SCREEN_W - 17) : player.x,
++    ny ? (ny > 0 ? -5 : ROOM_H - 16) : player.y,
++  ];
+   enterRoom(rx + nx, ry + ny);
+   clearBushesAt(...to);
+   game.particles = [];
+diff --git a/tidebell/src/save.ts b/tidebell/src/save.ts
+index cc1a4da..c199c7d 100644
+--- a/tidebell/src/save.ts
++++ b/tidebell/src/save.ts
+@@ -8,29 +8,10 @@ const PREFS_KEY = 'tidebell-settings';
+ const BACKUP_KEY = 'tidebell-backup-';
+ const FILE_COUNT = 6;
+ 
+-// Browsers may block storage, for example in private mode.
+-function readText(key: string) {
+-  try {
+-    return localStorage.getItem(key);
+-  } catch {
+-    return null;
+-  }
+-}
+-
+-function writeText(key: string, text: string) {
+-  try {
+-    localStorage.setItem(key, text);
+-    return true;
+-  } catch {
+-    return false;
+-  }
+-}
+-
+-function removeText(key: string) {
+-  try {
+-    localStorage.removeItem(key);
+-  } catch {}
+-}
++// PROTOTYPE: nothing is stored.
++const readText = (_key: string): string | null => null;
++const writeText = (_key: string, _text: string) => true;
++const removeText = (_key: string) => {};
+ 
+ function parseOr<T>(fallback: T, parse: () => T) {
+   try {
+diff --git a/tidebell/src/update.ts b/tidebell/src/update.ts
+index aa37a5b..3043315 100644
+--- a/tidebell/src/update.ts
++++ b/tidebell/src/update.ts
+@@ -1,4 +1,4 @@
+-import { Sound } from './audio.ts';
++import { updateArena } from './arena.ts';
+ import { updateDialog } from './dialog.ts';
+ import { updateParticles } from './effects.ts';
+ import { updateEnding } from './ending.ts';
+@@ -6,11 +6,11 @@ import { updateEntities } from './entities.ts';
+ import { updateFade } from './fade.ts';
+ import { updateGameOver } from './game-over.ts';
+ import { updateWave } from './items.ts';
+-import { openMenu, updateMenu } from './menu.ts';
++import { updateMenu } from './menu.ts';
+ import { updatePlayer } from './player.ts';
+ import { updateSlide } from './rooms.ts';
+-import { openSettings, updateSettings } from './settings.ts';
+-import { closeSettings, game, input } from './state.ts';
++import { updateSettings } from './settings.ts';
++import { game } from './state.ts';
+ import { updateTitle } from './title.ts';
+ 
+ const MODES = {
+@@ -22,12 +22,6 @@ const MODES = {
+ };
+ 
+ export function update() {
+-  if (input.hit.settings && !game.fade) {
+-    if (game.settings) closeSettings();
+-    else openSettings('main');
+-    Sound.fx('ok');
+-    return;
+-  }
+   if (game.settings) return updateSettings(game.settings);
+   game.tick++;
+   if (game.shake > 0) game.shake--;
+@@ -42,12 +36,13 @@ function updatePlay() {
+   if (game.dialog) return updateDialog(game.dialog);
+   if (game.wave) return updateWave(game.wave);
+   if (game.slide) return updateSlide(game.slide);
+-  if (input.hit.start) return openMenu();
+   if (game.hitStop > 0) {
+     game.hitStop--;
+     return;
+   }
+   updatePlayer();
+   const interrupted = game.dialog || game.wave || game.slide || game.fade || game.mode !== 'play';
+-  if (!interrupted) updateEntities();
++  if (interrupted) return;
++  updateEntities();
++  updateArena();
+ }
+diff --git a/tidebell/src/world.ts b/tidebell/src/world.ts
+index 8615d34..b20e1de 100644
+--- a/tidebell/src/world.ts
++++ b/tidebell/src/world.ts
+@@ -20,6 +20,18 @@ type Loot = [sprite: SpriteName, message: string, howToUse?: string];
+ const room = (s: string) => s.trim().split(/\s+/);
+ 
+ const ALL_MAPS = {
++  wreck: {
++    theme: 'belfry',
++    song: 'dungeon',
++    name: 'The Wreck',
++    w: 1,
++    h: 1,
++    rooms: {
++      '0,0': room(
++        `############ #..........# #.n......n.# #...OO.....# #..........# #..........# #.....OO...# #.n......n.# #..........# ############`,
++      ),
++    },
++  },
+   over: {
+     theme: 'over',
+     song: 'over',
+diff --git a/tidebell/style.css b/tidebell/style.css
+index 942cfa6..fb3c9a1 100644
+--- a/tidebell/style.css
++++ b/tidebell/style.css
+@@ -70,7 +70,7 @@ body {
+ main {
+   height: 100%;
+   display: grid;
+-  grid-template: minmax(0, calc((100vw - 16px) * 0.9 + 22px)) minmax(190px, 1fr) auto / 1fr 1fr;
++  grid-template: minmax(0, calc((100vw - 16px) * 0.9167 + 22px)) minmax(190px, 1fr) auto / 1fr 1fr;
+   grid-template-areas: "bay bay" "pad ab" "bar bar";
+ }
+ .glass {
+@@ -179,7 +179,7 @@ canvas {
+   position: relative;
+   --w: min(44vw, 200px, 32vh);
+   --level-with-pad: calc(0.62 * var(--w));
+-  --space-left: calc(100vh - 90vw - 98px - 1.36 * var(--w));
++  --space-left: calc(100vh - 91.7vw - 98px - 1.36 * var(--w));
+   width: var(--w);
+   aspect-ratio: 0.735;
+   margin: clamp(8px, var(--space-left), var(--level-with-pad)) 0 8px;
+@@ -339,7 +339,7 @@ button:focus-visible {
+ }
+ @media (orientation: landscape) {
+   main {
+-    grid-template: minmax(0, 1fr) auto / minmax(140px, 1fr) minmax(0, calc((100vh - 24px) * 1.16)) minmax(
++    grid-template: minmax(0, 1fr) auto / minmax(140px, 1fr) minmax(0, calc((100vh - 24px) * 1.14)) minmax(
+         140px,
+         1fr
+       );
+@@ -410,3 +410,24 @@ button:focus-visible {
+     line-height: 1.5;
+   }
+ }
++
++#screen,
++#cracks {
++  grid-area: 1 / 1;
++}
++#cracks {
++  image-rendering: auto;
++  pointer-events: none;
++}
++.bar button {
++  padding: 0 12px;
++}
++@media (max-width: 379px) {
++  .bar {
++    gap: 6px;
++  }
++  .bar button {
++    padding: 0 9px;
++    font-size: 14px;
++  }
++}

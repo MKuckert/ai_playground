@@ -4,8 +4,8 @@ const VW = 160, VH = 144, PH = 128, T = 16;
 const cvs = document.getElementById('screen'), g = cvs.getContext('2d');
 g.imageSmoothingEnabled = false;
 const DIR = { D: [0, 1], U: [0, -1], L: [-1, 0], R: [1, 0] };
-const VERSION = '0.3'; // shown in the settings. The script links in index.html carry it too, so browsers load them afresh
-const SAVE = 'tidebell-save-1', PREFS = 'tidebell-settings';
+const VERSION = '0.4'; // shown in the settings. The script links in index.html carry it too, so browsers load them afresh
+const SAVE = 'tidebell-save-', FILES = 6, PREFS = 'tidebell-settings';
 const HP_PER = 2;
 const inp = { x: 0, y: 0, held: {}, hit: {} };
 let G = null, state = 'title', tick = 0, titleSel = 0, trans = null, fade = null, dlg = null, wave = null, getting = null, menuT = 0, overT = 0, endT = 0, hitStop = 0, shake = 0;
@@ -13,13 +13,15 @@ let ents = [], shots = [], parts = [], tmp = {}, latch = false, roomName = '', n
 const pl = { x: 72, y: 80, dir: 'D', walk: 0, atk: 0, inv: 0, kx: 0, ky: 0, z: 0, vz: 0, charge: 0, spin: 0, fall: 0, push: 0, entry: [72, 80] };
 
 const fresh = () => ({ v: 1, map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1, hp: 6, max: 6, shells: 0, bombs: 0, sword: 0, items: [], sel: 0, keys: { hollow: 0, belfry: 0 }, boss: 0, flags: {}, mod: {}, seen: {}, time: 0, deaths: 0, won: 0, ret: null });
-const load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 1 ? s : null; } catch (e) { return null; } };
-const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) { /* private mode: play on without saving */ } };
+const files = Array.from({ length: FILES }, (_, i) => { try { const s = JSON.parse(localStorage.getItem(SAVE + (i + 1))); return s && s.v === 1 ? s : null; } catch (e) { return null; } });
+function putFile(n, s) { const t = s && JSON.stringify(s); files[n - 1] = s && JSON.parse(t); try { if (s) localStorage.setItem(SAVE + n, t); else localStorage.removeItem(SAVE + n); } catch (e) { /* private mode: play on without saving */ } }
+const save = () => putFile(prefs.slot, G);
+const lastFile = () => (files[prefs.slot - 1] ? prefs.slot : files.findIndex(Boolean) + 1); // 0: there is none
 const M = () => MAPS[G.map];
-const prefs = { lang: (navigator.languages || []).map(l => l.slice(0, 2)).find(l => LANGS[l]) || 'en', sound: true };
+const prefs = { lang: (navigator.languages || []).map(l => l.slice(0, 2)).find(l => LANGS[l]) || 'en', sound: true, case: 'yellow', slot: 1 };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS))); } catch (e) { /* first visit, or private mode */ }
-if (!LANGS[prefs.lang]) prefs.lang = 'en';
-let cfg = null; // the open settings menu: { sel }
+if (!LANGS[prefs.lang]) prefs.lang = 'en'; if (!CASES[prefs.case]) prefs.case = 'yellow'; if (!(prefs.slot >= 1 && prefs.slot <= FILES)) prefs.slot = 1;
+let cfg = null; // the open settings menu
 let teach = false, shown = false; // swap button: about to be explained, lying on the display
 const rkey = () => `${G.map}:${G.rx},${G.ry}`;
 
@@ -377,15 +379,16 @@ function updateEnts() {
 }
 
 // ---- main update ----
+const titleRows = () => (used() ? ['Continue', 'New game', 'Save files'] : ['New game']);
 function update() {
-  if (inp.hit.settings && !fade) { cfg = cfg ? null : { sel: 0 }; Sound.fx('ok'); return; }
+  if (inp.hit.settings && !fade) { if (cfg) { cfg = null; pl.charge = -1; } else openCfg('main'); Sound.fx('ok'); return; }
   if (cfg) return updateSettings();
   tick++; if (shake > 0) shake--; if (nameT > 0) nameT--;
   for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += .06; p.t--; } parts = parts.filter(p => p.t > 0);
   if (fade) { fade.t += fade.slow ? .5 : 1; if (fade.t === 14) { fade.mid(); } if (fade.t >= 28) fade = null; return; }
   if (state === 'title') {
-    const s = load(); if (inp.hit.up || inp.hit.down) { if (s) { titleSel = 1 - titleSel; Sound.fx('ok'); } }
-    if (inp.hit.A || inp.hit.start) { Sound.fx('secret'); fade = { t: 0, mid() { if (s && titleSel === 0) resume(s); else { resume(fresh()); say(['Murrow Isle. Morning. Ninth day of high water.', 'Move with the pad. A talks and swings. B uses the item you hold.']); } } }; }
+    const n = lastFile(), o = titleRows(); if ((inp.hit.up || inp.hit.down) && o.length > 1) { titleSel = (titleSel + (inp.hit.up ? o.length - 1 : 1)) % o.length; Sound.fx('ok'); }
+    if (inp.hit.A || inp.hit.start) { const r = o[titleSel]; if (r === 'Continue') playFile(n); else if (r === 'New game' && freeFile()) playFile(freeFile()); else { openCfg('files', prefs.slot - 1); Sound.fx('ok'); } }
     return;
   }
   if (state === 'over') { overT++; if (overT > 80 && (inp.hit.A || inp.hit.start)) { fade = { t: 0, mid() { const s = G; s.hp = Math.max(6, Math.ceil(s.max / 4) * 2); resume(s); save(); } }; } return; }
@@ -415,7 +418,7 @@ function setPref(k, v) {
   applyPrefs();
 }
 function applyPrefs() {
-  lang = prefs.lang; Sound.set(prefs.sound); document.documentElement.lang = lang;
+  lang = prefs.lang; paintCase(prefs.case); Sound.set(prefs.sound); document.documentElement.lang = lang;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tr(e.dataset.t);
   for (const e of document.querySelectorAll('[data-l]')) e.setAttribute('aria-label', tr(e.dataset.l));
   if (dlg) { dlg.p = wrap(dlg.pages, dlg.vars); dlg.i = Math.min(dlg.i, dlg.p.length - 1); dlg.n = 999; }
@@ -426,31 +429,75 @@ function toggleFull() {
   const go = () => { const p = isFull() ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p) p.catch(() => Sound.fx('no')); };
   if (isFull() || !navigator.userActivation || navigator.userActivation.isActive) go(); else addEventListener('pointerup', go, { once: true, capture: true });
 }
-const ROWS = ['Language', 'Sound', ...(canFull ? ['Fullscreen'] : []), 'Back'];
+// cfg: { page, sel, f (save file number), top (page it was opened on) }
+const freeFile = () => files.findIndex(f => !f) + 1, used = () => files.some(Boolean);
+const PAGES = {
+  main: () => ['Language', 'Sound', ...(canFull ? ['Fullscreen'] : []), 'Case', 'Save files', 'Back'],
+  files: () => [...files.map((f, i) => i + 1), 'Back'],
+  file: () => ['Play', freeFile() ? 'Copy' : 'Copy (no free file)', ...(playing(cfg.f) ? [] : ['Delete']), 'Back'],
+  del: () => ['No, keep it', 'Yes, delete it']
+};
+const playing = n => state !== 'title' && prefs.slot === n;
+const openCfg = (page, sel = 0) => { cfg = { f: 0, top: page, ...cfg, page, sel }; };
+function goBack() {
+  const p = cfg.page; if (p === cfg.top) { cfg = null; pl.charge = -1; }
+  else if (p === 'files') openCfg('main', PAGES.main().indexOf('Save files')); else openCfg(p === 'del' ? 'file' : 'files', p === 'del' ? 0 : cfg.f - 1);
+}
+// Starts or continues a save file. The running game is saved first.
+function playFile(n) {
+  if (G && state !== 'title') save();
+  cfg = null; Sound.fx('secret');
+  fade = { t: 0, mid() {
+    setPref('slot', n); const s = files[n - 1]; if (s) return resume(JSON.parse(JSON.stringify(s)));
+    resume(fresh()); save(); say(['Murrow Isle. Morning. Ninth day of high water.', 'Move with the pad. A talks and swings. B uses the item you hold.']);
+  } };
+}
 function change(row, d) {
-  if (row === 'Language') { const l = Object.keys(LANGS); setPref('lang', l[(l.indexOf(prefs.lang) + d + l.length) % l.length]); }
+  const f = cfg.f;
+  if (row === 'Language') setPref('lang', next(LANGS, prefs.lang, d));
+  else if (row === 'Case') setPref('case', next(CASES, prefs.case, d));
   else if (row === 'Sound') setPref('sound', !prefs.sound);
   else if (row === 'Fullscreen') toggleFull();
-  else { cfg = null; pl.charge = -1; }
+  else if (row === 'Save files') openCfg('files', prefs.slot - 1);
+  else if (typeof row === 'number') { if (!files[row - 1]) return playFile(row); openCfg('file'); cfg.f = row; }
+  else if (row === 'Play') return playing(f) ? (cfg = null, pl.charge = -1, Sound.fx('ok')) : playFile(f);
+  else if (row === 'Copy') { if (playing(f)) save(); const n = freeFile(); putFile(n, files[f - 1]); openCfg('files', n - 1); return Sound.fx('secret'); }
+  else if (row === 'Delete') openCfg('del');
+  else if (row === 'Yes, delete it') { putFile(f, null); titleSel = 0; if (cfg.top === 'files' && !used()) cfg = null; else openCfg('files', f - 1); return Sound.fx('die'); }
+  else if (row === 'Copy (no free file)') return Sound.fx('no');
+  else goBack();
   Sound.fx('ok');
 }
+const next = (o, k, d) => { const l = Object.keys(o); return l[(l.indexOf(k) + d + l.length) % l.length]; };
+const DIAL = ['Language', 'Sound', 'Fullscreen', 'Case'];
 function updateSettings() {
-  const h = inp.hit, n = ROWS.length, row = ROWS[cfg.sel];
+  const h = inp.hit, r = PAGES[cfg.page](), n = r.length, row = r[cfg.sel];
   if (h.up || h.down) { cfg.sel = (cfg.sel + (h.up ? n - 1 : 1)) % n; Sound.fx('ok'); }
-  else if (h.B || h.start) change('Back');
+  else if (h.B) { goBack(); Sound.fx('ok'); }
+  else if (h.start) { cfg = null; pl.charge = -1; Sound.fx('ok'); }
   else if (h.A) change(row, 1);
-  else if ((h.left || h.right) && row !== 'Back') change(row, h.left ? -1 : 1);
+  else if ((h.left || h.right) && DIAL.includes(row)) change(row, h.left ? -1 : 1);
 }
-const RH = 17, BH = 38 + ROWS.length * RH, BY = (VH - BH) / 2 | 0, rowY = i => BY + 20 + i * RH; // row height, box height and top, top of a row
+const RH = 15; // row height
+const cfgBox = () => { const n = PAGES[cfg.page]().length, h = n * RH + (cfg.page === 'main' ? 38 : 24), y = (VH - h) / 2 | 0; return { y, h, row: i => y + 19 + i * RH }; };
 function drawSettings() {
   g.fillStyle = 'rgba(27,18,51,.6)'; g.fillRect(0, 0, VW, VH);
-  box(12, BY, 136, BH); text(g, tr('Settings'), (VW - textW(tr('Settings'))) / 2 | 0, BY + 7, '#ffd02e');
-  const val = { Language: LANGS[lang], Sound: tr(prefs.sound ? 'On' : 'Off'), 'Fullscreen': tr(isFull() ? 'On' : 'Off') };
-  ROWS.forEach((l, i) => {
-    const y = rowY(i), on = cfg.sel === i, c = on ? '#ffd02e' : '#fff', v = val[l]; if (on) rect(16, y, 128, 15, '#28509c');
+  const b = cfgBox(), main = cfg.page === 'main', s = files[cfg.f - 1], mid = (t, y, c) => text(g, t, (VW - textW(t)) / 2 | 0, y, c);
+  box(12, b.y, 136, b.h); mid(main ? tr('Settings') : cfg.page === 'files' ? tr('Save files') : cfg.page === 'del' ? tr('Delete file {n}?', { n: cfg.f }) : `${cfg.f}: ${place({ ...s, ...s.cp })}`, b.y + 7, '#ffd02e');
+  const val = { Language: LANGS[lang], Sound: tr(prefs.sound ? 'On' : 'Off'), Fullscreen: tr(isFull() ? 'On' : 'Off'), Case: tr(CASES[prefs.case].name) };
+  PAGES[cfg.page]().forEach((l, i) => {
+    const y = b.row(i), on = cfg.sel === i, c = on ? '#ffd02e' : '#fff', v = val[l]; if (on) rect(16, y, 128, 14, '#28509c');
+    if (typeof l === 'number') return drawFile(l, y, c);
     text(g, tr(l), 22, y + 4, c); if (v) { text(g, '<', 84, y + 4, c); text(g, '>', 136, y + 4, c); text(g, v, 112 - textW(v) / 2 | 0, y + 4, c); }
   });
-  const v = `Version ${VERSION}`; text(g, v, (VW - textW(v)) / 2 | 0, BY + BH - 14, '#8cc4ff');
+  if (main) mid(`Version ${VERSION}`, b.y + b.h - 14, '#8cc4ff');
+}
+function drawFile(n, y, c) { // number, hearts, things found, time played
+  const s = files[n - 1]; text(g, '' + n, 20, y + 4, c); if (playing(n)) rect(27, y + 6, 3, 3, '#ef3b4a');
+  if (!s) return text(g, tr('New game'), 34, y + 4, c === '#fff' ? '#8cc4ff' : c);
+  g.drawImage(SPR.heart[0], 3, 4, 10, 11, 32, y + 2, 10, 11); text(g, '' + s.max / 2, 43, y + 4, c);
+  [s.sword && (s.sword > 1 ? 'sword2' : 'sword'), ...['bell', 'bombs', 'feather'].map(i => s.items.includes(i) && ICON[i])].forEach((k, i) => { if (k) spr(k, 55 + i * 15, y - 1); });
+  const t = s.won ? '*' + played(s) : played(s); text(g, t, 142 - textW(t), y + 4, c);
 }
 
 // ---- the swap button: hidden until there is something to swap, then it moves from the display into the housing ----
@@ -478,7 +525,7 @@ function landSwap() {
 }
 function drawTeach() { // a piece of the yellow housing for the button to lie on
   g.fillStyle = 'rgba(27,18,51,.6)'; g.fillRect(0, 0, VW, PH);
-  rect(36, 23, 88, 42, INK); rect(37, 22, 86, 44, INK); rect(37, 23, 86, 42, '#ffd02e'); rect(37, 62, 86, 3, '#c98508'); rect(37, 23, 86, 1, '#fff0b0');
+  rect(36, 23, 88, 42, INK); rect(37, 22, 86, 44, INK); const c = CASES[prefs.case]; rect(37, 23, 86, 42, c.y); rect(37, 62, 86, 3, c.y3); rect(37, 23, 86, 1, '#ffffffa0');
 }
 
 // ---- drawing ----
@@ -552,11 +599,11 @@ function drawDlg() {
 }
 // Screen names as on a chessboard: column letter, row number, from the top left.
 const coord = (x, y) => 'ABCD'[x] + (y + 1);
-const outside = () => (G.map === 'over' ? [G.rx, G.ry] : (G.ret || [1, 2]));
+const outside = (s = G) => (s.map === 'over' ? [s.rx, s.ry] : (s.ret || [1, 2]));
 // "Murrow Isle B3", "Mossy Hollow B2" (its own rooms), "Shop B3" (one room: where it stands on the island)
-const place = () => `${tr(M().name)} ${M().w * M().h > 1 ? coord(G.rx, G.ry) : coord(...outside())}`;
+const place = (s = G) => { const m = MAPS[s.map]; return `${tr(m.name)} ${m.w * m.h > 1 ? coord(s.rx, s.ry) : coord(...outside(s))}`; };
 // Time played, as hours:minutes. Counts while playing and talking, not on the map or in the settings.
-const played = () => { const m = G.time / 3600 | 0; return `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`; };
+const played = (s = G) => { const m = s.time / 3600 | 0; return `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`; };
 function drawMenu() {
   rect(0, 0, VW, PH, '#17306a'); for (let y = 0; y < PH; y += 8) for (let x = (y / 8 % 2) * 8; x < VW; x += 16) rect(x, y, 6, 1, '#214290');
   rect(9, 4, 5, 7, '#ffd02e'); rect(8, 5, 7, 5, '#ffd02e'); rect(11, 5, 1, 3, INK); rect(11, 7, 2, 1, INK); text(g, played(), 18, 4, '#ffd02e'); text(g, place(), 152 - textW(place()), 4, '#ffd02e');
@@ -585,7 +632,7 @@ function drawTitle() {
   const w = textW('Tidebell') * 3 + 4; big('Tidebell', (VW - w) / 2 + 2 | 0, by | 0, 3, '#ffd02e', INK);
   for (let x = 0; x < VW; x++) { const h = 14 + Math.sin(x * .05) * 3; rect(x, 144 - h | 0, 1, h + 2, '#fbe6a8'); rect(x, 144 - h - 2 | 0, 1, 2, '#e2f8ff'); }
   g.drawImage(SPR.palm[0], 0, 0, 16, 16, 132, 104, 32, 32); shadow(80, 137, 12); g.drawImage(SPR.heroU[0], 72, 122); g.drawImage(SPR.bell[0], 88, 123);
-  const s = load(), o = (s ? ['Continue', 'New game'] : ['New game']).map(l => tr(l)), y0 = s ? 88 : 93; o.forEach((l, i) => { const sel = !s || i === titleSel, lw = textW(l); big(l, 80 - lw / 2 | 0, y0 + i * 12, 1, sel ? '#ffd02e' : '#fff', INK); if (sel && tick % 40 < 28) big('>', 80 - lw / 2 - 10 | 0, y0 + i * 12, 1, '#fff', INK); });
+  const o = titleRows().map(l => tr(l)), y0 = o.length > 1 ? 82 : 93; o.forEach((l, i) => { const sel = i === titleSel, lw = textW(l); big(l, 80 - lw / 2 | 0, y0 + i * 12, 1, sel ? '#ffd02e' : '#fff', INK); if (sel && tick % 40 < 28) big('>', 80 - lw / 2 - 10 | 0, y0 + i * 12, 1, '#fff', INK); });
 }
 function drawEnd() {
   const t = endT; seaScene(tick, 1); for (let x = 0; x < VW; x++) { const low = 26 + Math.sin(x * .05) * 4 + Math.sin(t * .008) * 7; rect(x, 144 - low | 0, 1, low + 2, '#dcb884'); rect(x, 144 - low - 2 | 0, 1, 2, '#e2f8ff'); rect(x, 128 + Math.sin(x * .04) * 2 | 0, 1, 18, '#fbe6a8'); }
@@ -645,8 +692,8 @@ for (const b of document.querySelectorAll('button[data-b]')) {
 }
 cvs.addEventListener('pointerdown', e => { // tapping the picture: choose on title and menu, advance text
   e.preventDefault(); Sound.unlock(); const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * VW, y = (e.clientY - r.top) / r.height * VH;
-  if (cfg) { const i = Math.floor((y - rowY(0)) / RH); if (x > 12 && x < 148 && i >= 0 && i < ROWS.length) { cfg.sel = i; change(ROWS[i], x > 79 && x < 95 ? -1 : 1); } else if (x < 12 || x > 148 || y < BY || y > BY + BH) change('Back'); return; }
-  if (state === 'title') { if (load()) titleSel = y > 98 ? 1 : 0; inp.hit.A = 1; } else if (state === 'menu') { const i = Math.floor((y - 17) / 21), id = ['bell', 'bombs', 'feather'][i]; if (x < 78 && G.items.includes(id)) { G.sel = G.items.indexOf(id); Sound.fx('ok'); } else inp.hit.start = 1; }
+  if (cfg) { const b = cfgBox(), r = PAGES[cfg.page](), i = Math.floor((y - b.row(0)) / RH); if (x > 12 && x < 148 && i >= 0 && i < r.length) { cfg.sel = i; change(r[i], x > 79 && x < 95 ? -1 : 1); } else if (x < 12 || x > 148 || y < b.y || y > b.y + b.h) { goBack(); Sound.fx('ok'); } return; }
+  if (state === 'title') { if (used()) titleSel = Math.max(0, Math.min(2, Math.floor((y - 80) / 12))); inp.hit.A = 1; } else if (state === 'menu') { const i = Math.floor((y - 17) / 21), id = ['bell', 'bombs', 'feather'][i]; if (x < 78 && G.items.includes(id)) { G.sel = G.items.indexOf(id); Sound.fx('ok'); } else inp.hit.start = 1; }
   else if (dlg) { if (dlg.choice && dlg.i === dlg.p.length - 1) { if (x > 90) dlg.sel = x > 121 ? 1 : 0; } inp.hit.A = 1; } else if (state === 'over' || state === 'end') inp.hit.A = 1; else if (y > PH && x < 30 && !swapB.hidden) inp.hit.swap = 1;
 });
 document.addEventListener('contextmenu', e => e.preventDefault());
@@ -656,7 +703,7 @@ document.addEventListener('dblclick', e => e.preventDefault());
 // ---- fit the picture to whole device pixels ----
 const bay = document.getElementById('bay');
 function fit() { const d = devicePixelRatio || 1, r = bay.getBoundingClientRect(), k = Math.min(r.width / VW, r.height / VH); let n = Math.floor(k * d); if (n < k * d * .94) n = k * d; // whole pixels unless that wastes much of the screen
-  cvs.style.width = VW * n / d + 'px'; cvs.style.height = VH * n / d + 'px'; if (shown) placeSwap(); }
+  cvs.style.width = VW * n / d + 'px'; cvs.style.height = VH * n / d + 'px'; if (shown) placeSwap(); if (CASES[prefs.case].clear) paintCase(prefs.case); }
 const ro = new ResizeObserver(fit); ro.observe(bay); fit();
 
 // ---- loop ----
@@ -667,5 +714,5 @@ window.claude?.hot?.snapshot(() => (state !== 'title' && G ? { save: G } : {}));
 const start = d => { if (d && d.save && d.save.v === 1) resume(d.save); requestAnimationFrame(frame); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 // handle for tests and tinkering in the console
-window.tidebell = { get G() { return G; }, get state() { return state; }, get dlg() { return dlg; }, get cfg() { return cfg; }, prefs, setPref, wrap, place, played, VERSION, rowAt: l => rowY(ROWS.indexOf(l)) + 8, get ents() { return ents; }, pl, warp, resume, fresh, update, draw, press, inp, at, solid, give, set latch(v) { latch = v; }, get busy() { return !!(dlg || fade || trans || wave); } };
+window.tidebell = { get G() { return G; }, get state() { return state; }, get dlg() { return dlg; }, get cfg() { return cfg; }, prefs, setPref, wrap, place, played, VERSION, files, putFile, rowAt: l => cfgBox().row(PAGES[cfg.page]().indexOf(l)) + 7, get rows() { return cfg && PAGES[cfg.page](); }, get ents() { return ents; }, pl, warp, resume, fresh, update, draw, press, inp, at, solid, give, set latch(v) { latch = v; }, get busy() { return !!(dlg || fade || trans || wave); } };
 }

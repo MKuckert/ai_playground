@@ -4,7 +4,9 @@ const LANGS = { en: 'English', de: 'Deutsch' };
 const TEXT = { en: {}, de: {
   // buttons and settings
   'Swap item': 'Wechseln', 'Map': 'Karte', 'Settings': 'Optionen',
-  'Language': 'Sprache', 'Sound': 'Ton', 'Fullscreen': 'Vollbild', 'On': 'An', 'Off': 'Aus', 'Back': 'Zurück',
+  'Language': 'Sprache', 'Sound': 'Ton', 'Fullscreen': 'Vollbild', 'Case': 'Gehäuse',
+  'Yellow': 'Gelb', 'Berry': 'Beere', 'Teal': 'Petrol', 'Grape': 'Traube', 'Kiwi': 'Kiwi', 'Clear': 'Klar',
+  'Save files': 'Spielstände', 'Play': 'Spielen', 'Copy': 'Kopieren', 'Copy (no free file)': 'Kopieren (alles voll)', 'Delete': 'Löschen', 'Delete file {n}?': 'Spielstand {n} löschen?', 'No, keep it': 'Nein, behalten', 'Yes, delete it': 'Ja, löschen', 'On': 'An', 'Off': 'Aus', 'Back': 'Zurück',
   'Arrows or WASD to move. X is A, Z is B. Enter opens the map, Esc the settings.': 'Pfeile oder WASD zum Laufen. X ist A, Z ist B. Enter öffnet die Karte, Esc die Optionen.',
   'C swaps the item.': 'C wechselt den Gegenstand.',
   'Direction pad': 'Steuerkreuz', 'A, talk or swing sword': 'A, reden oder Schwert schwingen', 'B, use item': 'B, Gegenstand benutzen', 'Tidebell game screen': 'Tidebell-Spielbild',

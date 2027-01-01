@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Clay Critters</title>
+<meta name="description" content="A sliding merge puzzle with clay creatures. Fuse matching critters until Old Cinder wakes at 1024.">
+<meta name="theme-color" content="#c4553a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' rx='2' fill='%235b2032'/%3E%3Cpath d='M4 1Q7 4 5.500 6.500H2.500Q1 4 4 1' fill='%23ffc548'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Chango;font-weight:400;font-display:swap;src:url(fonts/chango-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format("woff2")}
+:root{color-scheme:light;--clay:#c4553a;--deep:#5b2032;--cream:#fff0d9;--glaze:#36c5bd}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--clay);color:var(--cream);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:18px 16px 36px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:8px 48px;align-items:center}
+h1,h2{font:400 44px/1.05 Chango,Georgia,serif;margin:0}h2{font-size:32px}
+p{margin:8px 0;max-width:46ch}
+.side{align-self:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{font:800 16px Nunito,system-ui,sans-serif;color:var(--deep);background:var(--cream);border:0;border-radius:14px;min-height:44px;padding:8px 18px;cursor:pointer;box-shadow:0 4px 0 #7a2c2a}
+button:active{translate:0 2px}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.kiln{position:relative;background:#8c3233;border-radius:210px 210px 26px 26px/130px 130px 26px 26px;padding:24px 22px 18px;margin-top:44px;box-shadow:inset 16px 0 0 #a8423b,inset -16px 0 0 #712736,0 14px 0 #853328}
+.kiln:before{content:"";position:absolute;width:84px;height:52px;left:calc(50% - 42px);top:-42px;background:#8c3233;border-top:14px solid #a8423b;border-radius:8px 8px 0 0;z-index:-1}
+main{position:relative;z-index:0}
+.score{display:flex;justify-content:center;gap:34px;text-align:center;line-height:1.1;margin-bottom:12px}
+.score b{display:block;font:400 28px/1.1 Chango,Georgia,serif}
+#board{position:relative;aspect-ratio:1;background:#3d1628;border-radius:20px;border:7px solid #3d1628;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.slot,.tile{position:absolute;width:25%;height:25%;left:0;top:0;padding:4px}
+.slot:before{content:"";display:block;height:100%;border-radius:16px;background:#54213a}
+.tile{background:none;box-shadow:none;border-radius:0;min-height:0;pointer-events:none;transition:transform .13s ease-out}
+.tile:active{translate:none}
+.face{position:relative;display:block;height:100%;border-radius:16px;overflow:hidden;box-shadow:inset 0 -6px 0 #0002}
+svg{display:block;width:100%;height:100%}
+.face svg{height:80%}.face i{position:absolute;right:4px;bottom:4px;font:400 13px/1 Chango,Georgia,serif;background:var(--deep);color:var(--cream);border-radius:9px;padding:3px 6px}li .face i{font-size:18px}
+.pop .face{animation:pop .2s .08s backwards}
+@keyframes pop{0%{scale:.3}70%{scale:1.1}}
+.firing .tile{pointer-events:auto}.firing .face{outline:3px dashed var(--glaze);outline-offset:-4px}
+#fire{position:relative;width:100%;margin-top:14px;min-height:56px;background:#3d1628;color:var(--cream);overflow:hidden;box-shadow:none;border:3px solid #a8423b}
+#fire:disabled{opacity:1}
+#fire span{position:relative}
+#heat{position:absolute;inset:0;width:0;background:linear-gradient(#e8622c,#b93227);transition:width .2s}
+#fire.full{border-color:var(--glaze)}
+#say{min-height:48px;margin-top:12px;color:#fff}
+#end{position:absolute;inset:0;background:#3d1628ee;display:grid;place-content:center;justify-items:center;text-align:center;padding:16px;z-index:5}
+#end[hidden]{display:none}#end svg{width:88px;height:88px}#end h2{font-size:26px}#end p{margin:4px 0}#end .row{margin-top:6px;justify-content:center}
+.shelf{background:var(--deep);padding:36px 16px 48px}
+.shelf>div{max-width:1080px;margin:auto}
+ul{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px 16px}
+li{text-align:center;line-height:1.25}li .face{aspect-ratio:1;height:auto;margin-bottom:8px;border-bottom:6px solid var(--glaze)}
+li.no .face{border-color:#8b4a58}li.no svg{opacity:.45}
+li b{display:block;font-weight:800}
+@media(max-width:820px){main{grid-template-columns:minmax(0,460px);justify-content:center}h1{font-size:34px}.side p.how{font-size:15px;margin:4px 0}ul{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main>
+<div class="side"><h1>Clay Critters</h1>
+<p class="how">Swipe or use the arrow keys. Matching critters fuse into the next one. Reach Old Cinder at 1024.</p>
+<div class="row"><button id="undo">Undo</button><button id="new">New game</button></div>
+<p id="say" role="status"></p></div>
+<div class="kiln">
+<div class="score"><div><b id="score">0</b>Score</div><div><b id="best">0</b>Best</div></div>
+<div id="board" aria-label="Kiln, four by four"></div>
+<button id="fire"><div id="heat"></div><span id="ftxt"></span></button>
+</div></main>
+<section class="shelf"><div><h2>The critter shelf</h2><p>Critters light up once you have made them.</p><ul id="shelf"></ul></div></section>
+<script>{
+const $=i=>document.getElementById(i),D='#3d1628',W='#fff0d9';
+const eyes=(a,b,y,r=6)=>[a,b].map(x=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${D}"/><circle cx="${x-r*.3}" cy="${y-r*.35}" r="${r*.35}" fill="#fff"/>`).join('');
+const p=(d,f)=>`<path d="${d}" fill="${f}"/>`,l=(d,c=D,w=4)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const o=(x,y,a,b,f)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"/>`,smile=(x,y)=>l(`M${x-6} ${y}q6 6 12 0`,D,3);
+// name, tile colour, drawing (100 x 100)
+const C=[
+['Pip','#f6cf8b',l('M50 34Q50 20 62 15','#4f8a4b',5)+p('M60 18q16-10 20 2q-12 8-20-2','#6aa85a')+p('M50 30C78 34 78 80 50 82C22 80 22 34 50 30','#a65a35')+p('M50 30C32 34 28 60 34 72C40 50 42 40 50 30','#c67a4c')+eyes(41,59,56)+smile(50,66)],
+['Dollop','#a9dcd0',p('M14 78Q12 60 24 58L30 42Q38 40 40 54L82 74Q90 82 78 82H20Z','#f0a48c')+o(60,54,24,24,'#c4553a')+l('M60 54q8-8 8 4q-4 12-16 4q-8-16 8-22q20 0 20 18',W,5)+l('M27 46L20 30M35 44L38 28','#f0a48c',5)+eyes(20,38,28,6)+smile(26,68)],
+['Mugsy','#f2a07b',l('M70 42q22-2 18 16q-4 14-20 10','#1f8f8c',9)+p('M22 32H74L70 80Q48 90 26 80Z','#36c5bd')+p('M22 32H36L38 84Q30 83 26 80Z','#7fe0d6')+o(48,32,26,8,'#5b2032')+l('M40 20q-6-6 0-12M54 20q-6-6 0-12',W)+eyes(39,58,54)+smile(49,64)],
+['Thistle','#d9c3ea',p('M10 72L16 58 10 48 24 42 24 28 38 30 46 16 56 28 70 22 74 36 88 40 84 54 92 66 80 80H20Z','#6d4a8c')+o(48,64,28,20,'#f0c9a4')+eyes(38,60,59)+o(49,68,6,5,D)+o(30,82,8,5,'#b5835f')+o(68,82,8,5,'#b5835f')],
+['Fennimoth','#ffd45e',p('M48 48C30 8 4 22 10 46C12 58 30 60 46 56C24 60 18 82 32 84C44 84 50 66 50 58C50 66 56 84 68 84C82 82 76 60 54 56C70 60 88 58 90 46C96 22 70 8 52 48','#e8622c')+o(25,40,8,8,W)+o(75,40,8,8,W)+o(50,58,13,22,'#7a2c2a')+l('M45 38Q40 24 32 22M55 38Q60 24 68 22','#7a2c2a')+o(50,50,14,12,W)+eyes(44,56,50,5)],
+['Spoutle','#8fc6e8',p('M66 56Q80 54 86 36L95 40Q92 72 68 76Z','#d99a22')+l('M24 46q-20 4-10 22q6 8 14 6','#d99a22',7)+o(48,60,29,25,'#ffc548')+p('M24 46Q48 22 72 46Q48 54 24 46','#e8622c')+o(48,29,6,6,'#5b2032')+eyes(39,58,60)+p('M43 67H55L49 76Z','#c4553a')+l('M38 85v6M58 85v6','#c4553a')],
+['Bramblehorn','#b9d58d',l('M36 38L24 24M28 28L14 28M26 26L26 10M64 38L76 24M72 28L86 28M74 26L74 10','#6b3b2a',6)+p('M16 44q16-6 20 6l-8 8zM84 44q-16-6-20 6l8 8z','#a65a35')+p('M50 34C76 34 72 60 64 78Q50 94 36 78C28 60 24 34 50 34','#c9754a')+o(50,76,13,11,'#f6d7b0')+eyes(39,61,56)+o(50,72,6,4,D)+o(24,12,5,5,'#e8486a')+o(76,12,5,5,'#e8486a')],
+['Urnox','#f39bb0',l('M28 40Q6 38 10 16M72 40Q94 38 90 16',W,9)+p('M34 22H66L64 34C92 44 84 80 66 88H34C16 80 8 44 36 34Z','#7d3c98')+l('M22 50l8 7 8-7 8 7 8-7 8 7 8-7 8 7',"#36c5bd",4)+eyes(38,62,66,5)+o(50,77,15,8,'#d9a4dc')+o(44,77,2,3,D)+o(56,77,2,3,D)],
+['Glazewing','#ff8a5c',p('M18 40Q8 70 26 86L34 50ZM82 40Q92 70 74 86L66 50Z','#0e5f6b')+p('M22 14Q50 32 78 14Q86 90 50 92Q14 90 22 14','#1f8f8c')+o(37,44,16,16,W)+o(63,44,16,16,W)+eyes(38,62,44,8)+p('M44 53H56L50 65Z','#ffc548')+l('M36 72q5 6 9 0q5 6 10 0q5 6 9 0M42 82q4 5 8 0q4 5 8 0','#a5efe6',3)],
+['Old Cinder','#2b7f86',p('M50 4C60 16 74 14 70 32H30C26 18 42 20 50 4','#ffc548')+p('M50 14Q60 24 58 34H42Q40 24 50 14',W)+p('M14 48L2 34Q0 66 18 74ZM86 48L98 34Q100 66 82 74Z','#e8622c')+p('M18 88V56Q20 28 50 28Q80 28 82 56V88Z','#e07a4e')+p('M18 88V56Q20 28 50 28Q30 36 30 88Z','#f2a07b')+eyes(35,65,50,7)+p('M30 84V76Q32 62 50 62Q68 62 70 76V84Z','#3d1628')+p('M36 84Q38 70 44 76Q50 62 56 76Q62 70 64 84Z','#ffc548')]];
+const face=n=>{const c=C[Math.min(n,10)-1];return `<span class="face" style="background:${c[1]}"><svg viewBox="0 0 100 100" aria-hidden="true">${c[2]}</svg><i>${2**n}</i></span>`};
+const name=n=>C[Math.min(n,10)-1][0],NEED=15;
+let S,past=[],nodes=new Map(),dead=[],firing=false,id=0;
+const ok=s=>s&&Array.isArray(s.g)&&s.g.length===16&&s.g.every(v=>Number.isInteger(v)&&v>=0&&v<20);
+function store(){try{localStorage.setItem('clay-critters',JSON.stringify({S,past}))}catch{}}
+function spawn(){const e=S.g.flatMap((v,i)=>v?[]:[i]);if(!e.length)return;const i=e[Math.random()*e.length|0];S.g[i]=Math.random()<.9?1:2;see(S.g[i]);return i}
+function see(n){S.top=Math.max(S.top,n)}
+const lines={L:i=>[0,1,2,3].map(j=>i*4+j),R:i=>[3,2,1,0].map(j=>i*4+j),U:i=>[0,1,2,3].map(j=>j*4+i),D:i=>[3,2,1,0].map(j=>j*4+i)};
+function slide(g,d){const out=Array(16).fill(0),mv=[],made=[];for(let i=0;i<4;i++){const L=lines[d](i);let k=0,open=false;for(const c of L){const v=g[c];if(!v)continue;if(open&&out[L[k-1]]===v){out[L[k-1]]++;mv.push([c,L[k-1]]);made.push(L[k-1]);open=false}else{out[L[k]]=v;mv.push([c,L[k]]);k++;open=true}}}return{out,mv,made,moved:mv.some(([a,b])=>a!==b)}}
+const stuck=()=>!'LRUD'.split('').some(d=>slide(S.g,d).moved);
+const place=(e,i)=>{e.style.transform=`translate(${i%4*100}%,${(i>>2)*100}%)`;e.dataset.i=i};
+function add(i,pop){const e=document.createElement('button');e.className='tile'+(pop?' pop':'');e.innerHTML=face(S.g[i]);e.setAttribute('aria-label',`${name(S.g[i])} ${2**S.g[i]}, row ${(i>>2)+1}, column ${i%4+1}`);e.tabIndex=firing?0:-1;place(e,i);$('board').append(e);nodes.set(i,e)}
+function redraw(){dead.forEach(e=>e.remove());dead=[];nodes.forEach(e=>e.remove());nodes.clear();S.g.forEach((v,i)=>v&&add(i));hud()}
+const keep=()=>{past.push(JSON.parse(JSON.stringify(S)));past=past.slice(-20)};
+function move(d){if(firing||!$('end').hidden)return;const r=slide(S.g,d);if(!r.moved)return;keep();dead.forEach(e=>e.remove());dead=[];
+ const old=nodes;nodes=new Map();for(const[a,b]of r.mv){const e=old.get(a);place(e,b);if(r.made.includes(b))dead.push(e);else nodes.set(b,e)}
+ const before=S.top;S.g=r.out;for(const b of r.made){S.score+=2**S.g[b];S.heat=Math.min(NEED,S.heat+1);see(S.g[b]);add(b,true)}
+ const gone=dead;setTimeout(()=>gone.forEach(e=>e.remove()),140);
+ const n=spawn();if(n!=null)add(n,true);
+ $('say').textContent=S.top>before?`${name(S.top)} joins the shelf.`:'';hud();check()}
+function check(){if(S.top>=10&&!S.won){S.won=true;end(`Old Cinder is awake!`,'You made 1024. Keep going for a higher score.','Keep playing',10)}
+ else if(stuck()){if(S.heat>=NEED)$('say').textContent='No moves left, but the fire is ready. Use it to clear a critter.';else end('The kiln is full',`You scored ${S.score}.`,'Undo last move',1)}store()}
+function end(t,m,b,n){$('end').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${C[n-1][2]}</svg><h2>${t}</h2><p>${m}</p><div class="row"><button id="go">${b}</button><button id="again">New game</button></div>`;$('end').hidden=false;$('go').onclick=()=>{$('end').hidden=true;if(n===1)undo();else check()};$('again').onclick=fresh;$('go').focus({preventScroll:true})}
+function hud(){let b=S.score;try{b=Math.max(b,+localStorage.getItem('clay-critters-best')||0);localStorage.setItem('clay-critters-best',b)}catch{}
+ $('score').textContent=S.score;$('best').textContent=b;$('undo').disabled=!past.length;$('heat').style.width=S.heat/NEED*100+'%';const full=S.heat>=NEED;$('fire').disabled=!full;$('fire').classList.toggle('full',full);
+ $('ftxt').textContent=firing?'Pick a critter to clear, or tap to cancel':full?'Fire is ready: clear one critter':`Fire: ${S.heat} of ${NEED} merges`;
+ $('board').classList.toggle('firing',firing);nodes.forEach(e=>e.tabIndex=firing?0:-1);
+ $('shelf').innerHTML=C.map((c,i)=>`<li class="${i<S.top?'':'no'}">${face(i+1)}<b>${c[0]}</b></li>`).join('')}
+function undo(){if(!past.length)return;S=past.pop();firing=false;$('end').hidden=true;$('say').textContent='';redraw();store()}
+function fresh(){S={g:Array(16).fill(0),score:0,heat:0,top:0,won:false};past=[];firing=false;spawn();spawn();$('end').hidden=true;$('say').textContent='';redraw();store()}
+$('board').innerHTML=Array.from({length:16},(_,i)=>`<div class="slot" style="transform:translate(${i%4*100}%,${(i>>2)*100}%)"></div>`).join('')+'<div id="end" hidden></div>';
+$('undo').onclick=undo;
+let arm=0;$('new').onclick=()=>{if(S.score&&Date.now()-arm>4000){arm=Date.now();$('say').textContent='Tap New game again to scrap this kiln.';return}arm=0;fresh()};
+$('fire').onclick=()=>{firing=!firing;hud()};
+$('board').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!firing||!t)return;const i=+t.dataset.i;if(S.g.filter(Boolean).length<2){$('say').textContent='Leave at least one critter in the kiln.';return}keep();$('say').textContent=`${name(S.g[i])} went up in smoke.`;S.g[i]=0;S.heat=0;firing=false;redraw();store()});
+const K={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',a:'L',d:'R',w:'U',s:'D'};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Escape'&&firing){firing=false;hud()}const d=K[e.key]||K[e.key.toLowerCase()];if(d){e.preventDefault();move(d)}});
+let at;$('board').addEventListener('pointerdown',e=>at=[e.clientX,e.clientY]);
+addEventListener('pointerup',e=>{if(!at)return;const x=e.clientX-at[0],y=e.clientY-at[1];at=null;if(Math.max(Math.abs(x),Math.abs(y))<24)return;move(Math.abs(x)>Math.abs(y)?x>0?'R':'L':y>0?'D':'U')});
+addEventListener('pointercancel',()=>at=null);
+function start(){let s;try{s=JSON.parse(localStorage.getItem('clay-critters'))}catch{}
+ if(ok(s?.S)){S=s.S;past=(s.past||[]).filter(ok);redraw();check()}else fresh()}
+start();
+}</script></body></html>

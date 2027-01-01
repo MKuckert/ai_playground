@@ -41,6 +41,7 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     'Tidebell game screen': 'Tidebell-Spielbild',
     Continue: 'Weiterspielen',
     'New game': 'Neues Spiel',
+    Unreadable: 'Nicht lesbar',
     Yes: 'Ja',
     No: 'Nein',
     Tidebell: 'Glocke',

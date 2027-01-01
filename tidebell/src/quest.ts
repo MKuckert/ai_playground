@@ -5,14 +5,14 @@ import type { DungeonId, MapId } from './world.ts';
 const DOORS_BEHIND_OLD_BELFRY_LOCK = ['belfry:14,16', 'belfry:10,19', 'belfry:10,20'];
 const MOVED_BELFRY_LOCK = ['belfry:14,24', 'belfry:15,24'];
 
-function openMovedBelfryLock({ mod }: StoredQuest) {
+function openMovedBelfryLock({ mod }: Quest) {
   const passedOldLock = DOORS_BEHIND_OLD_BELFRY_LOCK.some(tile => mod[tile]);
   if (passedOldLock) for (const tile of MOVED_BELFRY_LOCK) mod[tile] = '.';
 }
 
 // The first entry turns version 1 into 2, and so on: append one to change what saves mean.
 // New fields need none, they start with their value from newQuest.
-const UPGRADES: ((quest: StoredQuest) => void)[] = [openMovedBelfryLock];
+const UPGRADES: ((quest: Quest) => void)[] = [openMovedBelfryLock];
 const SAVE_VERSION = UPGRADES.length + 1;
 
 export interface Checkpoint {
@@ -45,7 +45,7 @@ export interface Quest extends Checkpoint {
 }
 
 // A save as an earlier version wrote it: fields may be missing.
-type StoredQuest = Partial<Quest> & Pick<Quest, 'v' | 'mod'>;
+type StoredQuest = Partial<Quest> & Pick<Quest, 'v'>;
 
 export const newQuest = (): Quest => ({
   v: SAVE_VERSION,
@@ -76,8 +76,8 @@ export function upgradeSave(stored: StoredQuest | null): Quest | null {
   if (!stored) return null;
   const version = stored.v;
   if (!Number.isInteger(version) || version < 1 || version > SAVE_VERSION) return null;
-  const quest = structuredClone(stored);
-  for (const upgrade of UPGRADES.slice(version - 1)) upgrade(quest);
   const fresh = newQuest();
-  return { ...fresh, ...quest, keys: { ...fresh.keys, ...quest.keys }, v: SAVE_VERSION };
+  const quest = { ...fresh, ...structuredClone(stored), keys: { ...fresh.keys, ...stored.keys } };
+  for (const upgrade of UPGRADES.slice(version - 1)) upgrade(quest);
+  return { ...quest, v: SAVE_VERSION };
 }

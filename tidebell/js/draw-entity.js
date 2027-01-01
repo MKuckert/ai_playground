@@ -1,3 +1,4 @@
+import { loadedShot } from './boss.js';
 import { ctx, drawShadow, drawSprite, drawText, fillRect, GOLD } from './canvas.js';
 import { textWidth } from './font.js';
 import { GOODS } from './shop.js';
@@ -70,6 +71,7 @@ const DRAW = {
     drawShadow(e.x + 20, e.y + 33, 34);
     ctx.drawImage(bossImage(e), Math.round(e.x + bossShiver(e)), Math.round(e.y));
     if (e.phase === 'stun') drawStars(e.x + 19, e.y - 3);
+    if (loadedShot(e)) drawLoading(e.x + 20, e.y + 28, loadedShot(e));
   },
 };
 
@@ -80,8 +82,17 @@ function bossImage(e) {
 }
 
 function bossShiver(e) {
-  if (e.phase === 'aim') return game.tick % 4 < 2 ? 1 : -1;
+  if (e.phase === 'aim' || loadedShot(e)) return game.tick % 4 < 2 ? 1 : -1;
   return e.phase === 'die' ? (game.tick % 4) - 1.5 : 0;
+}
+
+function drawLoading(x, y, progress) {
+  const size = Math.round(2 + progress * 6);
+  const [left, top] = [Math.round(x - size / 2), Math.round(y - size / 2)];
+  fillRect(left - 1, top, size + 2, size, INK);
+  fillRect(left, top - 1, size, size + 2, INK);
+  fillRect(left, top, size, size, '#7cc0fa');
+  fillRect(left, top, 2, 2, '#fff');
 }
 
 function drawStars(x, y) {

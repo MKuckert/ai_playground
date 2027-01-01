@@ -14,4 +14,6 @@ Each entry starts with the project it belongs to.
 
 ### Changed
 
+- Tidebell 0.6: the last boss is slower, shows when it is about to shoot, and can only be stunned again some seconds after it recovered.
+- Tidebell 0.6: three hearts to find instead of five, six in total. Two chests hold shells instead. Hearts already found stay.
 - Tidebell: the source is split into JavaScript modules, so it needs a web server (`npm start`) instead of opening `index.html` directly.

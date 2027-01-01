@@ -6,6 +6,9 @@ import { cutBush, dropLoot } from './loot.js';
 import { game, player } from './state.js';
 import { anyTile } from './tiles.js';
 
+const STUN_TICKS = 170;
+const STUN_PROOF_TICKS = STUN_TICKS + 240;
+
 const DEATH_COLORS = { slime: '#3fb6a8', mother: '#e8628a', crab: '#ea4b35' };
 
 const center = e => [e.x + e.w / 2, e.y + e.h / 2];
@@ -37,7 +40,7 @@ export function hitFoe(e, damage, fromX, fromY, weapon) {
   const [x, y] = center(e);
   const angle = Math.atan2(y - fromY, x - fromX);
   if (e.type === 'boss' && e.phase !== 'stun') {
-    if (weapon === 'bomb') return stun(e);
+    if (weapon === 'bomb' && !e.stunProof) return stun(e);
     Sound.fx('clink');
     e.safe = 12;
     push(player, angle, -2.6);
@@ -99,8 +102,15 @@ function splitIntoSlimes(x, y) {
 }
 
 export function stun(boss) {
-  if (boss.phase === 'stun' || boss.phase === 'die') return;
-  Object.assign(boss, { phase: 'stun', timer: 170, safe: 0, pushX: 0, pushY: 0 });
+  if (boss.stunProof || boss.phase === 'die') return;
+  Object.assign(boss, {
+    phase: 'stun',
+    timer: STUN_TICKS,
+    stunProof: STUN_PROOF_TICKS,
+    safe: 0,
+    pushX: 0,
+    pushY: 0,
+  });
   Sound.fx('boom');
   game.shake = 12;
   burst(boss.x + 20, boss.y + 8, '#ffe45c', 18, 2.4);

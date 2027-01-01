@@ -20,7 +20,12 @@ run(async openPage => {
         await p.keyboard.press(k, { delay: 40 });
         await p.waitForTimeout(60);
       },
-      fade = () => p.waitForTimeout(650);
+      fade = () => p.waitForTimeout(650),
+      skipIntro = async () => {
+        check(await p.evaluate(() => tidebell.game.mode === 'intro'), 'no intro before a new game');
+        await key('KeyX');
+        await fade();
+      };
     const row = async l => {
       const y = await p.evaluate(l => tidebell.rowMiddle(l), l),
         c = await p.locator('#screen').boundingBox();
@@ -90,6 +95,7 @@ run(async openPage => {
     await row('Save files');
     await row(4);
     await fade();
+    await skipIntro();
     check(
       await p.evaluate(
         () => tidebell.prefs.slot === 4 && tidebell.game.quest.sword === 0 && !!tidebell.game.dialog,
@@ -149,6 +155,7 @@ run(async openPage => {
     );
     await key('KeyX');
     await fade();
+    await skipIntro();
     check(
       await p.evaluate(() => tidebell.game.mode === 'play' && !!tidebell.game.dialog),
       'no new game after deleting all',

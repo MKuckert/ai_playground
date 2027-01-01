@@ -246,6 +246,17 @@ runTest(async openPage => {
   await run('new game', () => {
     B.tap('A');
     B.tick(40);
+    if (B.T.game.mode !== 'intro') throw Error(`no intro: ${B.T.game.mode}`);
+  });
+  for (const ticks of [60, 250, 340, 365, 480, 700]) {
+    await p.evaluate(ticks => {
+      while (B.T.game.introTicks < ticks) B.tick();
+    }, ticks);
+    await screenshot(p, `01-intro-${ticks}`);
+  }
+  await run('intro ends by itself', () => {
+    B.tick(100);
+    if (B.T.game.mode !== 'play' || !B.T.game.dialog) throw Error(`state ${B.T.game.mode}`);
     B.settle();
   });
   await run('leave home', () => {

@@ -19,6 +19,9 @@ const WIDTH_LIMITS = [
     156,
     [
       'Press a button to try again',
+      'The sea breathed to a bell.',
+      'Then, one night, no bell.',
+      'And the sea held its breath.',
       'And the sea breathed out.',
       'Low water. High water. Low.',
       '{m} min, {h} hearts, {d} falls',
@@ -131,6 +134,8 @@ run(async openPage => {
     await p.evaluate(() => document.documentElement.lang === 'de' && !tidebell.prefs.sound),
     'settings forgotten',
   );
+  await key('KeyX');
+  await p.waitForTimeout(700);
   await key('KeyX');
   await p.waitForTimeout(700);
   await key('Escape');

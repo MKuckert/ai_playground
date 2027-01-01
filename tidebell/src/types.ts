@@ -207,9 +207,10 @@ export interface Settings {
 
 export interface Game {
   quest: Quest;
-  mode: 'title' | 'play' | 'menu' | 'over' | 'end';
+  mode: 'title' | 'intro' | 'play' | 'menu' | 'over' | 'end';
   tick: number;
   titleRow: number;
+  introTicks: number;
   overTicks: number;
   endTicks: number;
   slide: Slide | null;

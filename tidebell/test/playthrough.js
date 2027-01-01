@@ -355,7 +355,7 @@ runTest(async openPage => {
     B.leave(9, 3, 1, 0);
     B.leave(4, 7, 0, 1);
   });
-  await run('Heron cove heart', () => {
+  await run('Heron cove shells', () => {
     B.tide(0);
     B.leave(0, 3, -1, 0);
     B.act(2, 6, 0, 1);
@@ -451,7 +451,7 @@ runTest(async openPage => {
     },
     '11-ford',
   );
-  await run('basin heart', () => {
+  await run('basin shells', () => {
     B.leave(4, 0, 0, -1);
     B.act(1, 3, 0, -1);
     B.leave(4, 7, 0, 1);
@@ -605,12 +605,9 @@ runTest(async openPage => {
     },
     '19-menu',
   );
-  console.log(
-    'hearts',
-    await p.evaluate(() => B.T.game.quest.max / 2),
-    'bot minutes',
-    await p.evaluate(() => (B.frames / 3600).toFixed(1)),
-  );
+  const hearts = await p.evaluate(() => B.T.game.quest.max / 2);
+  check(hearts === 6, `${hearts} hearts at the end, not 6`);
+  console.log('bot minutes', await p.evaluate(() => (B.frames / 3600).toFixed(1)));
   await run('losing: washed out and retry', () => {
     B.tap('start');
     B.god = false;

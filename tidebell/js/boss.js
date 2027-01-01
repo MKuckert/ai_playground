@@ -5,21 +5,36 @@ import { startEnding } from './ending.js';
 import { moveFoe, shoot } from './foe-moves.js';
 import { game } from './state.js';
 
+const WALK_TICKS = 150;
+const LOADING_TICKS = 28;
+
+const CALM = { walk: 0.6, charge: 1.6, aimTicks: 52, shotEvery: 80, spread: [0] };
+const ANGRY = { walk: 0.85, charge: 2, aimTicks: 38, shotEvery: 50, spread: [-0.4, 0, 0.4] };
+
+export const ticksToShot = e => {
+  const { shotEvery } = moodOf(e);
+  return e.phase === 'walk' && e.timer >= shotEvery ? e.timer % shotEvery : Infinity;
+};
+
+export const loadedShot = e => Math.max(0, 1 - ticksToShot(e) / LOADING_TICKS);
+
+const moodOf = e => (e.hp <= 8 ? ANGRY : CALM);
+
 const PHASES = {
-  wake(e, target, angry) {
+  wake(e) {
     e.heading = 1;
-    walkFor(e, 90);
-    PHASES.walk(e, target, angry);
+    startWalking(e);
   },
-  walk(e, { dx, dy }, angry) {
-    if (!moveFoe(e, e.heading * (angry ? 1.1 : 0.75), 0)) e.heading *= -1;
-    moveFoe(e, 0, Math.sign(dy) * 0.3);
-    if (e.timer % (angry ? 40 : 60) === 0) spray(e, Math.atan2(dy, dx), angry ? [-0.4, 0, 0.4] : [0]);
-    if (e.timer <= 0) Object.assign(e, { phase: 'aim', timer: angry ? 26 : 40 });
+  walk(e, { dx, dy }, mood) {
+    if (ticksToShot(e) === 0) spray(e, Math.atan2(dy, dx), mood.spread);
+    if (loadedShot(e)) return;
+    if (!moveFoe(e, e.heading * mood.walk, 0)) e.heading *= -1;
+    moveFoe(e, 0, Math.sign(dy) * 0.2);
+    if (e.timer <= 0) Object.assign(e, { phase: 'aim', timer: mood.aimTicks });
   },
-  aim(e, { dx, dy, distance }, angry) {
+  aim(e, { dx, dy, distance }, mood) {
     if (e.timer > 0) return;
-    const speed = angry ? 2.5 : 2;
+    const speed = mood.charge;
     Object.assign(e, {
       phase: 'charge',
       timer: 80,
@@ -33,12 +48,12 @@ const PHASES = {
     const freeY = moveFoe(e, 0, e.vy);
     const crashed = (!freeX && !freeY) || (!freeX && Math.abs(e.vx) > 1) || (!freeY && Math.abs(e.vy) > 1);
     if (e.timer > 0 && !crashed) return;
-    walkFor(e, 100);
+    startWalking(e);
     game.shake = 8;
     Sound.fx('push');
   },
   stun(e) {
-    if (e.timer <= 0) walkFor(e, 70);
+    if (e.timer <= 0) startWalking(e);
   },
   die(e) {
     if (e.timer % 10 === 0) {
@@ -53,7 +68,7 @@ const PHASES = {
   },
 };
 
-const walkFor = (e, ticks) => Object.assign(e, { phase: 'walk', timer: ticks });
+const startWalking = e => Object.assign(e, { phase: 'walk', timer: WALK_TICKS });
 
 function spray(e, angle, spread) {
   for (const offset of spread)
@@ -61,7 +76,8 @@ function spray(e, angle, spread) {
 }
 
 export function updateBoss(e, target) {
-  PHASES[e.phase](e, target, e.hp <= 8);
+  if (e.stunProof > 0) e.stunProof--;
+  PHASES[e.phase](e, target, moodOf(e));
 }
 
 function defeat(e) {

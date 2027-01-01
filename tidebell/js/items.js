@@ -33,9 +33,12 @@ export const addShells = n => {
   game.quest.shells = Math.min(MAX_SHELLS, game.quest.shells + n);
 };
 
+export const isBellResting = () => game.entities.some(e => e.type === 'boss' && e.stunProof > 0);
+
 const USE = {
   bell() {
     if (player.z) return;
+    if (isBellResting()) return Sound.fx('no');
     if (playerOnWater()) {
       Sound.fx('no');
       return say(

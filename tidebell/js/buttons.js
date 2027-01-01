@@ -2,7 +2,7 @@ import { Sound } from './audio.js';
 import { canvas, SCREEN_W } from './canvas.js';
 import { vibrate } from './effects.js';
 import { canInteract } from './interact.js';
-import { ITEM_SPRITES, ITEMS, MAX_PUFFERS } from './items.js';
+import { ITEM_SPRITES, ITEMS, isBellResting, MAX_PUFFERS } from './items.js';
 import { tr } from './lang.js';
 import { SPRITES } from './sprites.js';
 import { game } from './state.js';
@@ -79,6 +79,7 @@ export function syncButtons() {
     setIcon(item, ITEM_SPRITES[item]);
     itemButton(item).hidden = !quest?.items.includes(item) || game.pendingButton === item;
   }
+  itemButton('bell').classList.toggle('empty', isBellResting());
   setDial(quest?.bombs ?? 0);
 }
 

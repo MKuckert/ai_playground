@@ -147,7 +147,7 @@ export const SPAWN = {
     ['crab', 7, 2],
   ],
   'over:0,3': [
-    ['chest', 2, 7, 'vessel'],
+    ['chest', 2, 7, 'shells30'],
     ['crab', 3, 2],
     ['crab', 2, 4],
   ],
@@ -202,7 +202,7 @@ export const SPAWN = {
   ],
   'over:0,0': [['npc', 7, 4, 'moth']],
   'over:2,0': [
-    ['chest', 1, 2, 'vessel'],
+    ['chest', 1, 2, 'shells50'],
     ['bat', 7, 3],
     ['bat', 3, 4],
   ],

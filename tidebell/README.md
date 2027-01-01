@@ -33,6 +33,7 @@ Run `npm test` in the repository root. To look at what a test saw, run it alone 
 - `test/lang.js`: every text is translated, drawable and fits; settings menu
 - `test/buttons.js`: every item's button appears on the display, moves into the housing and works; the puffer dial
 - `test/site.js`: the built site, with its versioned file names, starts
+- `test/boss.js`: the last boss announces its shots, and the bell rests after a stun
 - `test/files.js`: save files and housing colours
 
 `fonts/` holds Pixelify Sans, under the SIL Open Font License (`fonts/OFL.txt`).

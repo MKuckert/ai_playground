@@ -28,13 +28,13 @@ Small games and experiments, built together with AI.
    }
    ```
 
-   Only `title` and `description` are required. `order` (a number) changes the position on the landing page, and `site` publishes a subfolder in place of the whole project folder.
+   Only `title` and `description` are required. `order` (a number) changes the position on the landing page, `site` publishes a subfolder in place of the whole project folder, and `versioned` lists files and folders in the project folder to publish under a name that changes with their content, so that browsers never mix old and new ones.
 4. Optional: add tests as `test/*.js`. Each one is a script that exits with 0 when it passes.
 5. Add a row to the table above.
 
 Push to `main`. GitHub Actions runs all tests, builds the landing page and publishes the site. Pull requests are tested but not published.
 
-Everything in a project folder is published except `test/`, `README.md`, `project.json`, `node_modules/` and hidden files.
+Everything in a project folder is published except `test/`, `README.md`, `project.json`, `package.json`, `node_modules/` and hidden files.
 
 ## Development
 

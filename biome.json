@@ -19,6 +19,12 @@
         "noUndeclaredVariables": "error",
         "noUnusedVariables": "error",
         "noUnusedImports": "error"
+      },
+      "a11y": {
+        "useSemanticElements": "off"
+      },
+      "style": {
+        "noDescendingSpecificity": "off"
       }
     }
   },

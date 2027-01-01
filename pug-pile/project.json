@@ -1,0 +1,8 @@
+{
+  "title": "Pug Pile",
+  "description": "A falling-pug puzzle for your phone. Fill a row and every pug touching it goes home, set off chains, and brace for the doorbell. Installs as an app and works offline.",
+  "action": "Play Pug Pile",
+  "cover": "cover.png",
+  "background": "#0f6a70",
+  "text": "#fff6ee"
+}

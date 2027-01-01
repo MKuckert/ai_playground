@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pug Pile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Fill the bed with pugs, send them home, survive the doorbell. A puzzle game that works offline.">
+<meta name="theme-color" content="#0f6a70">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pug Pile">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="room" aria-hidden="true"></canvas>
+
+<main id="game">
+  <header id="hud">
+    <div class="stat score"><b id="score">0</b><span>Best <i id="best">0</i></span></div>
+    <div class="stat"><b id="level">1</b><span>Level</span></div>
+    <div class="stat" id="bell"><b id="visit">8</b><span>Doorbell</span></div>
+    <div class="next"><canvas id="next" role="img" aria-label="Next pugs"></canvas></div>
+    <button id="pause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </header>
+
+  <div id="stage"><div id="bed"><canvas id="board" role="img" aria-label="The dog bed. Swipe to move, tap to turn, flick down to drop."></canvas></div></div>
+
+  <nav id="pad" aria-label="Controls">
+    <button id="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="zoom" aria-label="Zoomies, not ready yet" aria-disabled="true"><canvas id="ball"></canvas><span>Zoomies</span></button>
+    <button id="turn" aria-label="Turn"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19.5 3.5V8H15"/></svg></button>
+    <button id="drop" aria-label="Drop"><svg viewBox="0 0 24 24"><path d="M12 4v11M6.5 10l5.5 5.5L17.5 10M5 20h14"/></svg></button>
+  </nav>
+</main>
+
+<div id="veil">
+  <section id="menu" class="card" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <canvas class="hero" aria-hidden="true"></canvas>
+    <h1 id="menu-title">Pug Pile</h1>
+    <p>One dog bed. Far too many pugs.</p>
+    <button id="resume" class="main" hidden>Continue</button>
+    <button id="play" class="main">Play</button>
+    <div class="row"><button id="how">How to play</button><button id="install" hidden>Install</button></div>
+    <div class="row toggles"><button class="t-sfx" aria-pressed="true">Sound</button><button class="t-music" aria-pressed="true">Music</button></div>
+  </section>
+
+  <section id="help" class="card" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+    <h2 id="help-title">How to play</h2>
+    <ul>
+      <li><b>Fill a row</b> and every pug touching it goes home, whole. The rest tumble down, and a new full row makes a chain.</li>
+      <li><b>Watch the doorbell.</b> When its count hits zero, visitors squeeze in from below.</li>
+      <li><b>Zoomies</b> charge as pugs go home. Tap the ball to clear the bottom two rows.</li>
+    </ul>
+    <dl>
+      <div><dt>Swipe sideways</dt><dd>Move</dd></div>
+      <div><dt>Tap</dt><dd>Turn</dd></div>
+      <div><dt>Drag down</dt><dd>Lower</dd></div>
+      <div><dt>Flick down</dt><dd>Drop</dd></div>
+    </dl>
+    <p class="keys">Keyboard: arrows, Space to drop, C for zoomies, P to pause.</p>
+    <p class="keys" id="ios" hidden>To install on iPhone or iPad: Share, then Add to Home Screen.</p>
+    <button id="help-ok" class="main">Got it</button>
+  </section>
+
+  <section id="paused" class="card" role="dialog" aria-modal="true" aria-labelledby="paused-title" hidden>
+    <h2 id="paused-title">Pug nap</h2>
+    <p>The game is paused.</p>
+    <button id="go" class="main">Keep playing</button>
+    <div class="row"><button id="restart">Start over</button><button id="how2">How to play</button></div>
+    <div class="row toggles"><button class="t-sfx" aria-pressed="true">Sound</button><button class="t-music" aria-pressed="true">Music</button></div>
+  </section>
+
+  <section id="over" class="card" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden>
+    <canvas class="hero" aria-hidden="true"></canvas>
+    <h2 id="over-title">The bed is full</h2>
+    <p id="final" class="final">0</p>
+    <p id="final-note"></p>
+    <dl class="three">
+      <div><dt>Pugs home</dt><dd id="o-home">0</dd></div>
+      <div><dt>Level</dt><dd id="o-level">1</dd></div>
+      <div><dt>Best chain</dt><dd id="o-chain">0</dd></div>
+    </dl>
+    <button id="again" class="main">Play again</button>
+  </section>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

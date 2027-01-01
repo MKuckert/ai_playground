@@ -1,0 +1,8 @@
+{
+  "title": "Clay Critters",
+  "description": "A sliding merge puzzle. Fuse matching clay creatures in the kiln, stoke the fire to clear a tight spot, and wake Old Cinder at 1024.",
+  "action": "Play Clay Critters",
+  "cover": "cover.png",
+  "background": "#5b2032",
+  "text": "#fff0d9"
+}

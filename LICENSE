@@ -6,9 +6,10 @@ with it: no permission, credit or notice is needed. It comes with no warranty.
 Should any rights exist anyway, they are waived under CC0 1.0 Universal, whose
 full text follows.
 
-Exception: third-party files keep their own licenses. At present that is the
-Pixelify Sans font in tidebell/fonts (SIL Open Font License 1.1, see
-tidebell/fonts/OFL.txt).
+Exception: third-party files keep their own licenses. At present these
+are fonts under the SIL Open Font License 1.1: Pixelify Sans in tidebell/fonts
+(see tidebell/fonts/OFL.txt), and Chango and Nunito in clay-critters/fonts (see
+clay-critters/fonts/OFL-Chango.txt and clay-critters/fonts/OFL-Nunito.txt).
 
 ------------------------------------------------------------------------------
 

@@ -1,0 +1,26 @@
+name: ai-playground
+version: 0.0.0
+targets: [claude, pi]
+dependencies:
+  apm:
+    # "needs" names the skills that a skill loads: keep those as well.
+    # APM skips unknown names without a warning, for example after an upstream rename.
+    - git: mattpocock/skills
+      skills:
+        # Shared building blocks, loaded by other skills
+        - grilling
+        - domain-modeling
+        - codebase-design # also needed by no-comments
+        # Clarify and plan
+        - grill-me # needs grilling
+        - prototype
+        # Build and review
+        - tdd # needs codebase-design
+        - diagnosing-bugs
+        - code-review
+        - pr
+        - improve-codebase-architecture # needs grilling, domain-modeling, codebase-design
+    - git: MKuckert/skills
+      skills:
+        - more-code-review # needs code-review
+        - pr-feedback

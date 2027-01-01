@@ -5,3 +5,7 @@ _site/
 .vscode/
 .env*
 *.log
+
+
+# APM dependencies
+apm_modules/

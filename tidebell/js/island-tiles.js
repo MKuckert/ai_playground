@@ -1,0 +1,272 @@
+import { ctx } from './canvas.js';
+import { INK, SPRITES } from './sprites.js';
+import { COLORS, fill, stamp } from './tile-kit.js';
+
+const isGrassy = tile => '.,*bTfX'.includes(tile);
+const isCliff = tile => 'RBDQ'.includes(tile);
+const isHouse = tile => 'hwd'.includes(tile);
+
+const ROOFS = {
+  red: { face: '#ea5a48', light: '#ff947c', dark: '#a8304a' },
+  blue: { face: '#3f86d8', light: '#8cc4ff', dark: '#28509c' },
+};
+
+const CRACK = [
+  [7, 3, 1, 4],
+  [6, 6, 1, 3],
+  [8, 7, 3, 1],
+  [10, 8, 1, 3],
+  [5, 9, 1, 3],
+  [7, 9, 1, 3],
+];
+
+function paintGrass(put) {
+  fill(put, COLORS.grass);
+  for (const [x, y] of [
+    [2, 3],
+    [10, 6],
+    [5, 12],
+    [13, 13],
+  ]) {
+    put(x, y, 1, 2, COLORS.grassShade);
+    put(x + 2, y, 1, 2, COLORS.grassShade);
+    put(x + 1, y + 1, 1, 1, COLORS.grassShade);
+  }
+}
+
+function paintTufts(put) {
+  paintGrass(put);
+  for (const [x, y] of [
+    [3, 5],
+    [9, 9],
+  ]) {
+    put(x, y, 1, 4, COLORS.grassDark);
+    put(x + 2, y - 1, 1, 5, COLORS.grassDark);
+    put(x + 4, y, 1, 4, COLORS.grassDark);
+    put(x + 1, y + 2, 3, 2, COLORS.grassShade);
+  }
+}
+
+function paintFlowers(put) {
+  paintGrass(put);
+  for (const [x, y, petals] of [
+    [2, 2, '#ff6a7a'],
+    [9, 8, '#fff'],
+  ]) {
+    put(x + 1, y, 2, 4, petals);
+    put(x, y + 1, 4, 2, petals);
+    put(x + 1, y + 1, 2, 2, '#ffd02e');
+    put(x + 1, y + 4, 1, 2, COLORS.grassDark);
+  }
+}
+
+function paintPath(put, random) {
+  fill(put, COLORS.path);
+  for (let i = 0; i < 7; i++) put(random(15), random(15), 2, 1, COLORS.pathShade);
+}
+
+function paintSand(put, random) {
+  fill(put, COLORS.sand);
+  for (let i = 0; i < 6; i++) put(random(15), random(15), 1 + random(2), 1, COLORS.sandShade);
+}
+
+function paintBoulder(put) {
+  put(2, 2, 12, 13, INK);
+  put(1, 5, 14, 8, INK);
+  put(3, 3, 10, 11, COLORS.rockShade);
+  put(2, 6, 12, 6, COLORS.rockShade);
+  put(3, 4, 7, 5, COLORS.rock);
+  put(4, 4, 4, 2, COLORS.rockLight);
+  put(8, 5, 1, 4, INK);
+  put(9, 8, 2, 1, INK);
+  put(6, 8, 1, 4, INK);
+}
+
+function paintSign(put) {
+  put(6, 9, 4, 6, INK);
+  put(7, 9, 2, 5, '#8a5638');
+  put(1, 2, 14, 9, INK);
+  put(2, 3, 12, 7, '#d8985c');
+  put(2, 3, 12, 1, '#ffd49c');
+  put(4, 5, 8, 1, '#6a3c34');
+  put(4, 7, 6, 1, '#6a3c34');
+}
+
+function paintLamp(put) {
+  put(5, 3, 6, 12, INK);
+  put(6, 4, 4, 5, '#ffe45c');
+  put(7, 5, 2, 2, '#fff');
+  put(6, 10, 4, 4, '#8c98cc');
+  put(4, 14, 8, 2, INK);
+}
+
+function drawGround(t) {
+  const sandy = t.west === 's' || t.east === 's' || t.tile === 'P';
+  if (sandy) stamp(t, 'sand', paintSand);
+  else stamp(t, 'grass', paintGrass);
+}
+
+const onGround = (key, paint) => t => {
+  drawGround(t);
+  stamp(t, key, paint);
+};
+
+const plant = sprite => t => {
+  drawGround(t);
+  ctx.drawImage(SPRITES[sprite].normal, t.left, t.top);
+};
+
+function drawWithGrassyEdges(t, key, paint, meetsGrass) {
+  const { put } = t;
+  stamp(t, key + ((t.x * 3 + t.y) % 3), paint);
+  if (meetsGrass(t.north)) {
+    put(0, 0, 16, 2, COLORS.grass);
+    for (let i = 0; i < 16; i += 4) put(i, 2, 2, 1, COLORS.grassShade);
+  }
+  if (meetsGrass(t.south)) {
+    put(0, 14, 16, 2, COLORS.grass);
+    for (let i = 1; i < 16; i += 4) put(i, 13, 2, 1, COLORS.grassShade);
+  }
+  if (meetsGrass(t.west)) {
+    put(0, 0, 2, 16, COLORS.grass);
+    for (let i = 0; i < 16; i += 4) put(2, i, 1, 2, COLORS.grassShade);
+  }
+  if (meetsGrass(t.east)) {
+    put(14, 0, 2, 16, COLORS.grass);
+    for (let i = 1; i < 16; i += 4) put(13, i, 1, 2, COLORS.grassShade);
+  }
+}
+
+function drawTowerWall({ put, north }) {
+  fill(put, '#8c98cc');
+  put(0, 0, 16, 1, '#dce6ff');
+  put(0, 7, 16, 1, '#4c4a88');
+  put(0, 15, 16, 1, '#4c4a88');
+  put(7, 1, 1, 6, '#4c4a88');
+  put(3, 8, 1, 7, '#4c4a88');
+  put(12, 8, 1, 7, '#4c4a88');
+  if (north !== 'R') return;
+  put(0, 0, 16, 3, '#eea82a');
+  put(0, 3, 16, 1, INK);
+}
+
+function drawCliffFace(t) {
+  const odd = t.x % 2;
+  stamp(t, `face${odd}`, put => {
+    fill(put, COLORS.rockShade);
+    put(0, 0, 16, 3, COLORS.rockLight);
+    put(0, 3, 16, 1, COLORS.rock);
+    for (let i = 0; i < 4; i++) {
+      put(i * 4 + odd, 4, 2, 9 - (i % 2) * 3, COLORS.rock);
+      put(i * 4 + 3, 5, 1, 9, COLORS.rockDark);
+    }
+    put(0, 14, 16, 2, COLORS.rockDark);
+  });
+}
+
+function drawCliffTop(t) {
+  const { put } = t;
+  stamp(t, `top${(t.x + t.y * 3) % 4}`, (paint, random) => {
+    fill(paint, COLORS.rock);
+    for (let i = 0; i < 5; i++) {
+      const x = random(13);
+      const y = random(13);
+      paint(x, y, 3, 1, COLORS.rockShade);
+      paint(x, y - 1, 2, 1, COLORS.rockLight);
+    }
+  });
+  if (!isCliff(t.west)) put(0, 0, 2, 16, COLORS.rockLight);
+  if (!isCliff(t.east)) {
+    put(14, 0, 1, 16, COLORS.rockShade);
+    put(15, 0, 1, 16, COLORS.rockDark);
+  }
+  if (!isCliff(t.north)) put(0, 0, 16, 2, COLORS.rockLight);
+}
+
+function drawCliff(t) {
+  if (isCliff(t.south)) drawCliffTop(t);
+  else drawCliffFace(t);
+}
+
+function drawCrackedCliff(t) {
+  drawCliffFace(t);
+  for (const line of CRACK) t.put(...line, INK);
+}
+
+function drawCaveDoor(t) {
+  const { put } = t;
+  if (t.west === 'Q' || t.east === 'Q') drawTowerWall(t);
+  else drawCliffFace(t);
+  put(2, 3, 12, 13, INK);
+  put(3, 2, 10, 1, INK);
+  put(4, 4, 8, 12, COLORS.pit);
+  put(3, 14, 10, 2, COLORS.rockShade);
+}
+
+function drawRoof({ put, x, y, west, east }) {
+  const { face, light, dark } = x > 15 === y > 19 ? ROOFS.red : ROOFS.blue;
+  fill(put, face);
+  for (let row = 0; row < 4; row++) {
+    put(0, row * 4 + 3, 16, 1, dark);
+    for (let i = 0; i < 4; i++) {
+      const left = i * 4 + (row % 2) * 2;
+      put(left % 16, row * 4, 1, 3, dark);
+      put((left + 1) % 16, row * 4, 2, 1, light);
+    }
+  }
+  put(0, 0, 16, 1, INK);
+  if (west !== 'r') put(0, 0, 1, 16, INK);
+  if (east !== 'r') put(15, 0, 1, 16, INK);
+  put(0, 15, 16, 1, INK);
+}
+
+function drawHouseWall({ put, west, east }) {
+  fill(put, '#fbeecb');
+  put(0, 0, 16, 2, '#b89a88');
+  put(0, 13, 16, 3, '#b89a88');
+  put(0, 15, 16, 1, INK);
+  put(4, 6, 3, 1, '#e0c8a4');
+  put(10, 10, 3, 1, '#e0c8a4');
+  if (!isHouse(west)) put(0, 0, 1, 16, INK);
+  if (!isHouse(east)) put(15, 0, 1, 16, INK);
+}
+
+function drawWindow(t) {
+  const { put } = t;
+  drawHouseWall(t);
+  put(4, 4, 8, 7, INK);
+  put(5, 5, 6, 5, '#7cd0fa');
+  put(8, 5, 1, 5, INK);
+  put(5, 5, 2, 1, '#fff');
+}
+
+function drawHouseDoor(t) {
+  const { put } = t;
+  drawHouseWall(t);
+  put(3, 2, 10, 14, INK);
+  put(4, 3, 8, 13, '#5a2c34');
+  put(5, 4, 6, 12, '#1c1028');
+}
+
+export const ISLAND_TILES = {
+  '.': t => stamp(t, 'grass', paintGrass),
+  ',': t => stamp(t, 'tuft', paintTufts),
+  '*': t => stamp(t, 'flower', paintFlowers),
+  ':': t => drawWithGrassyEdges(t, 'path', paintPath, tile => isGrassy(tile) || tile === 'S'),
+  s: t => drawWithGrassyEdges(t, 'sand', paintSand, isGrassy),
+  T: plant('tree'),
+  P: plant('palm'),
+  b: plant('bush'),
+  R: drawCliff,
+  B: drawCrackedCliff,
+  D: drawCaveDoor,
+  Q: drawTowerWall,
+  X: onGround('boulder', paintBoulder),
+  S: onGround('sign', paintSign),
+  f: onGround('lamp', paintLamp),
+  r: drawRoof,
+  h: drawHouseWall,
+  w: drawWindow,
+  d: drawHouseDoor,
+  L: t => stamp(t, 'sand', paintSand),
+};

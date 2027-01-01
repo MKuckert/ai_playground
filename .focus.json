@@ -1,0 +1,22 @@
+{
+  "areas": [
+    {
+      "name": "supply chain",
+      "check": "New actions, permissions, secrets and packages",
+      "level": "high",
+      "code": [".github/", "package.json", "package-lock.json"]
+    },
+    {
+      "name": "agent setup",
+      "check": "No new permissions, no removed hooks",
+      "level": "high",
+      "code": [".claude/settings.json", ".claude/agents/", ".githooks/", "apm.*"]
+    },
+    {
+      "name": "Tidebell save files",
+      "check": "Saves from earlier versions still load",
+      "level": "high",
+      "code": ["tidebell/js/save.js"]
+    }
+  ]
+}

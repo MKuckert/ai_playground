@@ -12,6 +12,8 @@ are fonts under the SIL Open Font License 1.1: Pixelify Sans in tidebell/fonts
 clay-critters/fonts/OFL-Chango.txt and clay-critters/fonts/OFL-Nunito.txt), and
 Lilita One and Nunito in pug-pile/fonts (see pug-pile/fonts/OFL-lilita-one.txt
 and pug-pile/fonts/OFL-nunito.txt).
+Agent skills and docs in .claude, .agents and docs/agents come from other
+repositories and keep their licenses (see THIRD-PARTY.md).
 
 ------------------------------------------------------------------------------
 

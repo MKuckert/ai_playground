@@ -29,20 +29,19 @@ const PAD_EIGHTHS = { right: [7, 0, 1], down: [1, 2, 3], left: [3, 4, 5], up: [5
 const PAD_DEAD_ZONE = 0.16;
 const RELEASE_EVENTS = ['pointerup', 'pointercancel', 'lostpointercapture'];
 
-// Keyboard, pad and buttons can hold the same button at once: it is up when the last of them lets go.
-const holders = {};
+const sourcesHolding = {};
 
-export function press(button, down, holder) {
-  holders[button] ??= new Set();
-  const held = holders[button];
+export function press(button, down, source) {
+  sourcesHolding[button] ??= new Set();
+  const held = sourcesHolding[button];
   if (down) {
     if (!held.size) {
       input.hit[button] = 1;
       if (ITEMS.includes(button)) input.hit.B = 1;
     }
-    held.add(holder);
+    held.add(source);
     Sound.unlock();
-  } else held.delete(holder);
+  } else held.delete(source);
   input.held[button] = held.size > 0;
   input.held.B = ITEMS.some(item => input.held[item]);
   input.x = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
@@ -51,8 +50,8 @@ export function press(button, down, holder) {
 }
 
 function releaseAll() {
-  for (const button in holders) {
-    holders[button].clear();
+  for (const button in sourcesHolding) {
+    sourcesHolding[button].clear();
     press(button, false, '');
   }
 }
@@ -68,7 +67,7 @@ function steer(pad, e) {
   const active = Math.hypot(x, y) > PAD_DEAD_ZONE;
   for (const button in PAD_EIGHTHS) {
     const down = active && PAD_EIGHTHS[button].includes(eighth);
-    if (down !== !!holders[button]?.has('pad')) press(button, down, 'pad');
+    if (down !== !!sourcesHolding[button]?.has('pad')) press(button, down, 'pad');
   }
 }
 

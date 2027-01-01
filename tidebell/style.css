@@ -18,8 +18,8 @@
   --button: #ea4b35;
   --button-edge: #a8283a;
   --hi: #fff0b0;
-  --on-dark: var(--face);
-  --on-face: var(--ink);
+  --text-on-dark: var(--face);
+  --text-on-face: var(--ink);
   --button-light: #ff947c;
   --button-text: #fff;
 }
@@ -161,25 +161,28 @@ canvas {
   border-left-color: #7a6aa8;
 }
 #pad b.on[data-b="up"] {
-  border-bottom-color: var(--on-dark);
+  border-bottom-color: var(--text-on-dark);
 }
 #pad b.on[data-b="down"] {
-  border-top-color: var(--on-dark);
+  border-top-color: var(--text-on-dark);
 }
 #pad b.on[data-b="left"] {
-  border-right-color: var(--on-dark);
+  border-right-color: var(--text-on-dark);
 }
 #pad b.on[data-b="right"] {
-  border-left-color: var(--on-dark);
+  border-left-color: var(--text-on-dark);
 }
 .ab {
   grid-area: ab;
   justify-self: center;
   align-self: center;
   position: relative;
-  width: min(44vw, 200px, 32vh);
-  aspect-ratio: 1;
-  margin: 16px 0 8px;
+  --w: min(44vw, 200px, 32vh);
+  --level-with-pad: calc(0.62 * var(--w));
+  --space-left: calc(100vh - 90vw - 98px - 1.36 * var(--w));
+  width: var(--w);
+  aspect-ratio: 0.735;
+  margin: clamp(8px, var(--space-left), var(--level-with-pad)) 0 8px;
 }
 button {
   font: inherit;
@@ -207,13 +210,6 @@ button:focus-visible {
   box-shadow:
     0 6px 0 var(--button-edge),
     inset 0 3px 0 var(--button-light);
-}
-/* sword and bell sit where A and B belong, puffers and feather join below; on tall screens the first two are level with the pad */
-.ab {
-  --w: min(44vw, 200px, 32vh);
-  width: var(--w);
-  aspect-ratio: 0.735;
-  margin: clamp(8px, calc(100vh - 90vw - 98px - 1.36 * var(--w)), calc(0.62 * var(--w))) 0 8px;
 }
 .ab [data-b="A"] {
   right: 0;
@@ -312,7 +308,7 @@ button:focus-visible {
   padding: 0 18px;
   border-radius: 22px;
   background: var(--ink);
-  color: var(--on-dark);
+  color: var(--text-on-dark);
   box-shadow: 0 4px 0 var(--edge);
 }
 .bar button.on {
@@ -321,7 +317,7 @@ button:focus-visible {
 }
 #settings {
   background: var(--recess);
-  color: var(--on-face);
+  color: var(--text-on-face);
   box-shadow: none;
 }
 .bar [hidden] {
@@ -339,7 +335,7 @@ button:focus-visible {
 }
 .keys {
   display: none;
-  color: var(--on-face);
+  color: var(--text-on-face);
 }
 @media (orientation: landscape) {
   main {

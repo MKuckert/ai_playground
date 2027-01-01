@@ -6,7 +6,7 @@ import { startFade } from './fade.js';
 import { canFullscreen, toggleFullscreen } from './fullscreen.js';
 import { LANGS, setLang, tr } from './lang.js';
 import { resume } from './rooms.js';
-import { anyFile, files, freeFile, newQuest, prefs, savePref, saveQuest, writeFile } from './save.js';
+import { anyFile, files, freeSlot, newQuest, prefs, savePref, saveQuest, writeFile } from './save.js';
 import { closeSettings, game, input } from './state.js';
 
 const ADJUSTABLE = ['Language', 'Sound', 'Fullscreen', 'Case'];
@@ -16,7 +16,7 @@ const ROWS = {
   files: () => [...files.map((_, i) => i + 1), 'Back'],
   file: () => [
     'Play',
-    freeFile() ? 'Copy' : 'Copy (no free file)',
+    freeSlot() ? 'Copy' : 'Copy (no free file)',
     ...(isPlaying(game.settings.file) ? [] : ['Delete']),
     'Back',
   ],
@@ -43,17 +43,18 @@ export function applyPrefs() {
   translateDialog();
 }
 
-// Going back from the page that was opened first closes the settings.
 export function openSettings(page, row = 0) {
-  game.settings = { file: 0, firstPage: page, ...game.settings, page, row };
+  game.settings = { file: 0, firstPage: page, page, row };
 }
+
+const showPage = (page, row = 0) => Object.assign(game.settings, { page, row });
 
 export function goBack() {
   const { page, firstPage, file } = game.settings;
   if (page === firstPage) closeSettings();
-  else if (page === 'files') openSettings('main', ROWS.main().indexOf('Save files'));
-  else if (page === 'delete') openSettings('file');
-  else openSettings('files', file - 1);
+  else if (page === 'files') showPage('main', ROWS.main().indexOf('Save files'));
+  else if (page === 'delete') showPage('file');
+  else showPage('files', file - 1);
   Sound.fx('ok');
 }
 
@@ -83,22 +84,21 @@ const ACTIONS = {
   Case: direction => setPref('case', cycle(CASES, prefs.case, direction)),
   Sound: () => setPref('sound', !prefs.sound),
   Fullscreen: toggleFullscreen,
-  'Save files': () => openSettings('files', prefs.slot - 1),
-  Delete: () => openSettings('delete'),
+  'Save files': () => showPage('files', prefs.slot - 1),
+  Delete: () => showPage('delete'),
 };
 
 export function activateRow(row, direction = 1) {
-  if (row in SPECIAL) return SPECIAL[row](game.settings.file);
+  if (row in ACTIONS_WITH_OWN_SOUND) return ACTIONS_WITH_OWN_SOUND[row](game.settings.file);
   if (typeof row === 'number') {
     if (!files[row - 1]) return playFile(row);
-    openSettings('file');
+    showPage('file');
     game.settings.file = row;
   } else ACTIONS[row](direction);
   Sound.fx('ok');
 }
 
-// These make their own sound.
-const SPECIAL = {
+const ACTIONS_WITH_OWN_SOUND = {
   Back: goBack,
   'No, keep it': goBack,
   Play(file) {
@@ -108,9 +108,9 @@ const SPECIAL = {
   },
   Copy(file) {
     if (isPlaying(file)) saveQuest();
-    const copy = freeFile();
+    const copy = freeSlot();
     writeFile(copy, files[file - 1]);
-    openSettings('files', copy - 1);
+    showPage('files', copy - 1);
     Sound.fx('secret');
   },
   'Copy (no free file)': () => Sound.fx('no'),
@@ -118,7 +118,7 @@ const SPECIAL = {
     writeFile(file, null);
     game.titleRow = 0;
     if (game.settings.firstPage === 'files' && !anyFile()) game.settings = null;
-    else openSettings('files', file - 1);
+    else showPage('files', file - 1);
     Sound.fx('die');
   },
 };

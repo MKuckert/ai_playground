@@ -27,7 +27,7 @@ function drawFalling() {
   const size = Math.max(1, Math.floor(16 * (left - 0.2)));
   const x = Math.round(player.x + 8 - size / 2);
   const y = Math.round(player.y + 10 - size / 2);
-  ctx.drawImage(SPRITES.heroD[0], x, y, size, size);
+  ctx.drawImage(SPRITES.heroD.normal, x, y, size, size);
 }
 
 function drawHoldingUp(y) {

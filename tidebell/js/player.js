@@ -4,7 +4,7 @@ import { hurtPlayer } from './combat.js';
 import { clamp, DIR, overlap, TILE } from './grid.js';
 import { interact, unlockDoor } from './interact.js';
 import { ITEMS, useItem } from './items.js';
-import { clearArrival, enterRoom, turnTide, warp } from './rooms.js';
+import { clearBushesAt, enterRoom, turnTide, warp } from './rooms.js';
 import { game, input, player } from './state.js';
 import { isBusy, isReady, swing, updateSword } from './sword.js';
 import {
@@ -32,7 +32,7 @@ export function updatePlayer() {
   updateSword();
   move();
   if (fallIntoPit() || useDoorway()) return;
-  armShutters();
+  closeShuttersBehindPlayer();
   leaveRoom();
 }
 
@@ -106,7 +106,6 @@ function bePushed() {
   return player.safe > 56;
 }
 
-// On a diagonal the player keeps facing the way they already went.
 function turn(x, y) {
   const [dx, dy] = DIR[player.dir];
   const sideways = x > 0 ? 'R' : 'L';
@@ -184,10 +183,9 @@ function useDoorway() {
   return true;
 }
 
-// Shutters close behind the player, once they have stepped out from under them.
-function armShutters() {
-  if (game.shuttersArmed || anyTile(player.x + 2, player.y + 6, 12, 11, tile => tile === 'C')) return;
-  game.shuttersArmed = true;
+function closeShuttersBehindPlayer() {
+  if (game.shuttersMayClose || anyTile(player.x + 2, player.y + 6, 12, 11, tile => tile === 'C')) return;
+  game.shuttersMayClose = true;
   if (roomHas('C') && !shuttersOpen()) Sound.fx('door');
 }
 
@@ -205,7 +203,7 @@ function leaveRoom() {
   const from = [player.x - nx * SCREEN_W, player.y - ny * ROOM_H];
   const to = [nx ? (nx > 0 ? 1 : 143) : player.x, ny ? (ny > 0 ? -5 : 112) : player.y];
   enterRoom(rx + nx, ry + ny);
-  clearArrival(...to);
+  clearBushesAt(...to);
   game.particles = [];
   player.charge = 0;
   player.entry = to;

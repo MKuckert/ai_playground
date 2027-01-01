@@ -24,7 +24,7 @@ function setIcon(name, sprite) {
   icons[name] = sprite;
   const icon = itemButton(name).querySelector('canvas').getContext('2d');
   icon.clearRect(0, 0, 16, 16);
-  icon.drawImage(SPRITES[sprite][0], 0, 0);
+  icon.drawImage(SPRITES[sprite].normal, 0, 0);
 }
 
 const pointOnDial = (radius, degrees) => {
@@ -32,7 +32,6 @@ const pointOnDial = (radius, degrees) => {
   return `${(Math.sin(angle) * radius).toFixed(2)} ${(-Math.cos(angle) * radius).toFixed(2)}`;
 };
 
-// One segment for each puffer in the bag, growing clockwise from the lower left like on an old car heater.
 function dialSegment(_, i) {
   const from = -135 + i * 27.4;
   const to = from + 23.4;

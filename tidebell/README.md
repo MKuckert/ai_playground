@@ -17,7 +17,7 @@ A top-down action adventure for phones, inspired by classic handheld adventures.
 | The handheld    | `input`, `buttons`, `case` (housing colours), `board` (the insides of the clear case), `fullscreen`                                                                      |
 | Sound           | `audio` plays, `songs` holds the tunes                                                                                                                                   |
 | Saving          | `save` (save files and settings in the browser)                                                                                                                          |
-| Languages       | `lang`: the English text in the code is the key, every other language is one dictionary                                                                                  |
+| Languages       | `lang`: the English text in the code is the key, every other language is one dictionary. To add one, put its name in `LANGS` and its dictionary in `TEXT` |
 
 `test-handle` is what the tests use to look into the game.
 
@@ -25,7 +25,7 @@ The version is `VERSION` in `js/version.js` and is shown in the settings. Raise 
 
 ## Tests
 
-Run `npm test` in the repository root.
+Run `npm test` in the repository root. To look at what a test saw, run it alone with a folder for pictures: `node tidebell/test/playthrough.js /tmp/pictures`.
 
 - `test/playthrough.js`: a bot that finishes the whole quest with button presses
 - `test/edges.js`: crosses every screen edge both ways, at both tides, and after a reload

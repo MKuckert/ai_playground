@@ -17,7 +17,7 @@ export const currentRoom = () => ({
   rx: game.quest.rx,
   ry: game.quest.ry,
   changes: game.roomChanges,
-  shuttersArmed: game.shuttersArmed,
+  shuttersMayClose: game.shuttersMayClose,
 });
 
 export const roomRows = (rx, ry) => currentMap().rooms[`${rx},${ry}`];
@@ -48,10 +48,11 @@ export const clearUntilLeaving = (tx, ty) => {
   game.roomChanges[tileKey(...toIsland(tx, ty))] = '.';
 };
 
-// Shutters and bushes only count in the room they stand in: one in the next room never blocks the way there.
+const standsOnlyInCurrentRoom = tile => tile === 'C' || tile === 'b';
+
 export const roomTile = (tx, ty) => {
   const tile = tileAt(...toIsland(tx, ty));
-  return (tile === 'C' || tile === 'b') && !inRoom(tx, ty) ? '.' : tile;
+  return standsOnlyInCurrentRoom(tile) && !inRoom(tx, ty) ? '.' : tile;
 };
 
 export const isPlateDown = room => !!game.quest.flags[`plate:${roomKey(room)}`];
@@ -59,7 +60,7 @@ export const isPlateDown = room => !!game.quest.flags[`plate:${roomKey(room)}`];
 export const isCleared = room => !!game.quest.flags[`clr:${roomKey(room)}`];
 
 export const shuttersOpen = (room = currentRoom()) =>
-  roomHas('_', room) ? isPlateDown(room) : isCleared(room) || !room.shuttersArmed;
+  roomHas('_', room) ? isPlateDown(room) : isCleared(room) || !room.shuttersMayClose;
 
 export function isSolid(tile, forFoe) {
   if (tile === undefined || SOLID.includes(tile)) return true;

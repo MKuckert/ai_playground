@@ -19,7 +19,7 @@ export const game = {
   shots: [],
   particles: [],
   roomChanges: {},
-  shuttersArmed: false,
+  shuttersMayClose: false,
   roomName: '',
   roomNameTicks: 0,
 };
@@ -38,9 +38,10 @@ export const calmPlayer = () => {
   Object.assign(player, CALM);
 };
 
-// A negative charge keeps the sword from charging until the button is let go.
+export const BLOCKED_UNTIL_RELEASE = -1;
+
 export const ignoreHeldButton = () => {
-  player.charge = -1;
+  player.charge = BLOCKED_UNTIL_RELEASE;
 };
 
 export const closeSettings = () => {

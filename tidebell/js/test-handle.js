@@ -9,7 +9,6 @@ import { game, input, player } from './state.js';
 import { isSolid, tileAt } from './tiles.js';
 import { update } from './update.js';
 
-// For the tests, and for trying things out in the browser console.
 window.tidebell = {
   game,
   player,

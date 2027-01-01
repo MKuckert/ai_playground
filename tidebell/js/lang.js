@@ -1,11 +1,8 @@
-// Languages. The English text in the code is the key; each other language lists its version of it.
-// To add one: give it a name in LANGS and a dictionary in TEXT. test/lang.js reports what is missing or too long.
 export const LANGS = { en: 'English', de: 'Deutsch' };
 
 export const TEXT = {
   en: {},
   de: {
-    // buttons and settings
     Map: 'Karte',
     Settings: 'Optionen',
     Language: 'Sprache',
@@ -38,7 +35,6 @@ export const TEXT = {
     'Set down a puffer, {n} left': 'Knallfisch absetzen, noch {n}',
     Hop: 'Hüpfen',
     'Tidebell game screen': 'Tidebell-Spielbild',
-    // screens
     Continue: 'Weiterspielen',
     'New game': 'Neues Spiel',
     Yes: 'Ja',
@@ -53,7 +49,6 @@ export const TEXT = {
     'And the sea breathed out.': 'Und das Meer atmete aus.',
     'Low water. High water. Low.': 'Ebbe. Flut. Und wieder Ebbe.',
     '{m} min, {h} hearts, {d} falls': '{m} Min, {h} Herzen, {d} Stürze',
-    // places
     'Murrow Isle': 'Insel Murrow',
     Home: 'Zuhause',
     'Elder Odd': 'Ältester Odd',
@@ -63,7 +58,6 @@ export const TEXT = {
     'Gull Roost': 'Möwenhorst',
     'Mossy Hollow': 'Moosgrund',
     'Drowned Belfry': 'Glockenturm',
-    // signs
     'Murrow village. South: the beach. West: Deepwood. North: Ridge road. East: the meadow.':
       'Dorf Murrow. Süden: der Strand. Westen: Tiefwald. Norden: Kammweg. Osten: die Wiese.',
     'Bathers beware! The tide has not turned in nine days. West: Heron cove. East: the flats.':
@@ -81,7 +75,6 @@ export const TEXT = {
     'Murrow Light. Visitors welcome. Wipe your boots.':
       'Leuchtturm Murrow. Besuch willkommen. Stiefel abputzen.',
     'The paint has washed off.': 'Die Farbe ist abgewaschen.',
-    // finds
     "You got your mother's sea sword!": 'Du hast Mutters Seeschwert!',
     'The hand can swing it now. Hold the button, then let go, to spin.':
       'Die Hand schwingt es. Halten und loslassen: Wirbel!',
@@ -106,7 +99,6 @@ export const TEXT = {
     'You found 30 shells!': 'Du hast 30 Muscheln gefunden!',
     'You found 50 shells!': 'Du hast 50 Muscheln gefunden!',
 
-    // people
     'Murrow Isle. Morning. Ninth day of high water.': 'Insel Murrow. Morgen. Der neunte Tag mit Hochwasser.',
     'Move with the pad. The hand talks, opens things and turns the page.':
       'Lauf mit dem Steuerkreuz. Die Hand redet, öffnet Dinge und blättert um.',
@@ -165,7 +157,6 @@ export const TEXT = {
     'You are full already! Come back when you are hungry.':
       'Du bist doch satt! Komm wieder, wenn du Hunger hast.',
     'Your bag is full of puffers.': 'Dein Beutel ist voller Knallfische.',
-    // where to go next
     'The tide turns again. Walk the island as you please.':
       'Ebbe und Flut sind zurück. Lauf über die Insel, wie du magst.',
     'Elder Odd is waiting. Red roof, north-west corner of the village.':
@@ -182,7 +173,6 @@ export const TEXT = {
       'Östlich vom Kamm: bei Ebbe durch die Furt, bei Flut über die Baumstämme. Dann nach Norden.',
     'The Belfry key opens the great red door. Your bell may stun what waits behind it.':
       'Der Turmschlüssel öffnet die große rote Tür. Deine Glocke betäubt vielleicht, was dahinter wartet.',
-    // refusals
     'The log would sink with you on it! Step onto dry ground first.':
       'Der Stamm würde mit dir versinken! Geh erst auf trockenen Boden.',
     'The water would close over your head! Step onto dry ground first.':
@@ -191,7 +181,6 @@ export const TEXT = {
       'Verschlossen. Ein kleiner Schlüssel von hier drinnen sollte passen.',
     'A great red door. It wants an equally great key.':
       'Eine große rote Tür. Sie will einen ebenso großen Schlüssel.',
-    // the end
     'The old crab drops its stolen shell, says something rude in Crab, and scuttles off sideways.':
       'Die alte Krabbe lässt ihre gestohlene Schale fallen, sagt etwas Unhöfliches auf Krabbisch und huscht seitwärts davon.',
     'The great bell is free. Wren sets a shoulder to it, and pushes...':

@@ -1,5 +1,3 @@
-// Builds the website into _site: the landing page plus every folder that has a project.json.
-// Usage: node tools/build.mjs
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -58,7 +56,7 @@ mkdirSync(out);
 for (const p of projects) {
   for (const key of ['title', 'description'])
     if (!p[key]) throw new Error(`${p.dir}/project.json needs "${key}"`);
-  const src = join(root, p.dir, p.site ?? '.'); // "site": folder to publish, e.g. "dist"
+  const src = join(root, p.dir, p.site ?? '.');
   if (!existsSync(join(src, 'index.html'))) throw new Error(`${p.dir}: no index.html in ${src}`);
   cpSync(src, join(out, p.dir), {
     recursive: true,

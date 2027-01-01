@@ -132,7 +132,7 @@ const EFFECTS = {
 };
 
 function playStep(at) {
-  const { chords, tune, stepsPerBar, stepSeconds, soft, drums } = song;
+  const { chords, tune, stepsPerBar, stepSeconds, soft, drumLevel } = song;
   const i = step % tune.length;
   const beat = i % stepsPerBar;
   const half = stepsPerBar / 2;
@@ -144,8 +144,8 @@ function playStep(at) {
     tone(chord[beat ? 2 : 0] / 2, at, stepSeconds * stepsPerBar * 0.42, 'triangle', 0.16);
   if (!soft) tone(chord[beat % 3] * 2, at, stepSeconds * 0.6, 'square', 0.014);
   else if (beat % 2 === 0) tone(chord[beat % 3] * 2, at, stepSeconds * 0.6, 'triangle', 0.05);
-  if (drums && beat % half === 0) noise(at, 0.05, beat ? 0.09 : 0.05, beat ? 2500 : 300);
-  if (drums === 2 && beat % 2) noise(at, 0.03, 0.04, 7000);
+  if (drumLevel && beat % half === 0) noise(at, 0.05, beat ? 0.09 : 0.05, beat ? 2500 : 300);
+  if (drumLevel === 2 && beat % 2) noise(at, 0.03, 0.04, 7000);
 }
 
 function scheduleSong() {

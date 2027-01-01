@@ -1,7 +1,5 @@
 import { paintText, textWidth } from './font.js';
 
-// The insides of the clear case: a circuit board laid out around the display and the buttons.
-
 const PIXEL = 3;
 const MARGIN = 4;
 const CHIP_NAME = 'TIDE-8';
@@ -38,7 +36,6 @@ function penFor(g) {
   return { put, disc, print };
 }
 
-// Straight runs and 45 degree runs only.
 function drawWire({ put }, points) {
   let [x, y] = points[0].map(Math.round);
   put(x, y, 1, 1, WIRE);
@@ -152,7 +149,6 @@ function boxOf(selector) {
   };
 }
 
-// Where the free areas between display and buttons are, and the processor in the upper one.
 function planBoard(w, h, wide) {
   const glass = boxOf('.glass');
   const pad = boxOf('#pad');

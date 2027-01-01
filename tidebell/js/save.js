@@ -32,7 +32,7 @@ export const newQuest = () => ({
   ret: null,
 });
 
-// Browsers may block storage, for example in private mode. The game then plays on without saving.
+// Browsers may block storage, for example in private mode.
 function readStorage(key) {
   try {
     return JSON.parse(localStorage.getItem(key));
@@ -64,9 +64,14 @@ export const saveQuest = () => writeFile(prefs.slot, game.quest);
 
 export const anyFile = () => files.some(Boolean);
 
-// Both return a file number, or 0 when there is none.
-export const lastFile = () => (files[prefs.slot - 1] ? prefs.slot : files.findIndex(Boolean) + 1);
-export const freeFile = () => files.findIndex(file => !file) + 1;
+function findSlot(test) {
+  const index = files.findIndex(test);
+  return index < 0 ? null : index + 1;
+}
+
+export const lastSlot = () => (files[prefs.slot - 1] ? prefs.slot : findSlot(Boolean));
+
+export const freeSlot = () => findSlot(file => !file);
 
 const browserLanguage = () =>
   navigator.languages.map(l => l.slice(0, 2)).find(l => Object.hasOwn(LANGS, l)) || 'en';

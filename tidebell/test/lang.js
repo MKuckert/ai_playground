@@ -1,5 +1,3 @@
-// Languages and the settings menu.
-// Run: node tidebell/test/lang.js [folder for screenshots]
 import { readdirSync, readFileSync } from 'node:fs';
 import { CASES } from '../js/case.js';
 import { hasGlyph, textWidth, wrapText } from '../js/font.js';
@@ -85,7 +83,6 @@ for (const s in TEXT.de) check(source.includes(s), `translation of text that is 
 
 run(async openPage => {
   const p = await openPage({ locale: 'de-DE' });
-  // settings: German picked from the browser, reached from the title, changed by touch and by pad, remembered
   const bar = () =>
     p.evaluate(() =>
       [...document.querySelectorAll('.bar button')]

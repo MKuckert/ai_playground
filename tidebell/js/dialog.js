@@ -17,8 +17,11 @@ function toPages(text, vars) {
   return pages;
 }
 
-// text: one page or a list of pages. onClose gets true when a question was answered with yes.
-export function say(text, { onClose, isQuestion = false, vars } = {}) {
+export const say = (text, { onClose, vars } = {}) => openDialog({ text, vars, onClose });
+
+export const ask = (text, onYes) => openDialog({ text, onYes });
+
+function openDialog({ text, vars, onClose, onYes }) {
   game.dialog = {
     text,
     vars,
@@ -26,7 +29,7 @@ export function say(text, { onClose, isQuestion = false, vars } = {}) {
     page: 0,
     letters: 0,
     onClose,
-    isQuestion,
+    onYes,
     yes: true,
     atTop: player.y > 66 && game.mode === 'play',
     showsButton: false,
@@ -48,7 +51,7 @@ const isComplete = d => d.letters >= pageLength(d);
 
 const isLastPage = d => d.page === d.pages.length - 1;
 
-export const asksNow = d => d.isQuestion && isLastPage(d);
+export const asksNow = d => !!d.onYes && isLastPage(d);
 
 export function updateDialog() {
   const d = game.dialog;
@@ -61,7 +64,7 @@ export function updateDialog() {
     d.yes = !d.yes;
     Sound.fx('ok');
   }
-  if (!hit.A && !(hit.B && !d.isQuestion)) return;
+  if (!hit.A && !(hit.B && !d.onYes)) return;
   if (!isComplete(d)) d.letters = pageLength(d);
   else if (!isLastPage(d)) {
     d.page++;
@@ -69,7 +72,8 @@ export function updateDialog() {
   } else {
     game.dialog = null;
     ignoreHeldButton();
-    d.onClose?.(d.yes);
+    if (d.yes) d.onYes?.();
+    d.onClose?.();
   }
 }
 

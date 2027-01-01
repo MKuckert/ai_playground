@@ -1,13 +1,10 @@
-// Crosses every open screen edge, in both directions and at both tides, then checks that the
-// player arrives on free ground, can walk back, and is still free after reloading the save there.
-// Run: node tidebell/test/edges.js
 import { check, run } from './support/harness.js';
 
 run(async openPage => {
   const p = await openPage();
   const res = await p.evaluate(async () => {
     const { MAPS } = await import('/js/world.js');
-    window.requestAnimationFrame = () => 0; // the test drives time
+    window.requestAnimationFrame = () => 0;
     const T = tidebell,
       bad = [];
     let n = 0;

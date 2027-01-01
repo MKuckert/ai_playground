@@ -1,5 +1,3 @@
-// Plays the whole quest through the real engine, using only button presses.
-// Run: node test/playthrough.js [folder for screenshots]
 import { check, run as runTest, screenshot } from './support/harness.js';
 
 runTest(async openPage => {
@@ -9,7 +7,7 @@ runTest(async openPage => {
   });
   await screenshot(p, '01-title');
   await p.evaluate(() => {
-    window.requestAnimationFrame = () => 0; // the bot drives time
+    window.requestAnimationFrame = () => 0;
     const T = tidebell,
       pl = T.player;
     const B = { god: true, frames: 0 };

@@ -30,7 +30,6 @@ export const brushAt = (left, top) => (x, y, w, h, color) => fillRect(left + x, 
 
 const cache = {};
 
-// The speckles of a tile are random, but the same each time.
 function randomFor(key) {
   let seed = 7;
   for (const ch of key) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;

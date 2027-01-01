@@ -16,12 +16,15 @@ const MAX_WASTE = 0.06;
 
 const bay = document.getElementById('bay');
 
-// Whole device pixels keep the pixel art even, unless that would waste too much of the screen.
+function sharpUnlessWasteful(scale) {
+  const sharp = Math.floor(scale);
+  return sharp < scale * (1 - MAX_WASTE) ? scale : sharp;
+}
+
 function fitScreen() {
   const { width, height } = bay.getBoundingClientRect();
   const largest = Math.min(width / SCREEN_W, height / SCREEN_H) * devicePixelRatio;
-  const whole = Math.floor(largest);
-  const scale = (whole < largest * (1 - MAX_WASTE) ? largest : whole) / devicePixelRatio;
+  const scale = sharpUnlessWasteful(largest) / devicePixelRatio;
   canvas.style.width = `${SCREEN_W * scale}px`;
   canvas.style.height = `${SCREEN_H * scale}px`;
   if (game.shownButton) placeShownButton();

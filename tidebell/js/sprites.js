@@ -1,5 +1,3 @@
-// Pixel art. Every sprite is text: one character per pixel, coloured by a small palette.
-// Rows of 8 characters are mirrored to 16.
 export const INK = '#1b1233';
 
 const PALETTES = {
@@ -102,7 +100,6 @@ const PIXELS = {
     'tree',
     '........ ....ddd. ..ddmlld .dmllmmd .dmmmddm dmlmdmll dmmmdmmm ddmdmmdd dmddmmdm dmllddml dmmmmdmm .dmmmddm .dddmmmd ...ddddd ........ ........',
   ],
-  // items
   hand: [
     'hero',
     '................ ......kk.kk..... ...kkksskssk.... ..ksskssksskkk.. ..ksskssksskssk. ..ksskssksskssk. ..ksskssksskssk. ..ksssssssssssk. kkksssssssssssk. ksssssssssssssk. .kssssssssssssk. ..ksssssssssssk. ...ksssssssssk.. ....kssssssssk.. ....kyyyyyyyyk.. ....kkkkkkkkkk..',
@@ -174,13 +171,13 @@ export const SPRITES = {};
 export const newCanvas = (width, height) =>
   Object.assign(document.createElement('canvas'), { width, height });
 
-const mirrored = half => half + [...half].reverse().join('');
+const mirrorHalfRow = row => (row.length === 8 ? row + [...row].reverse().join('') : row);
 
 function paintPixels(rows, colorOf) {
   const image = newCanvas(16, 16);
   const g = image.getContext('2d');
   rows.forEach((row, y) => {
-    [...(row.length < 16 ? mirrored(row) : row)].forEach((pixel, x) => {
+    [...mirrorHalfRow(row)].forEach((pixel, x) => {
       if (pixel === '.') return;
       g.fillStyle = colorOf(pixel);
       g.fillRect(x, y, 1, 1);
@@ -189,7 +186,7 @@ function paintPixels(rows, colorOf) {
   return image;
 }
 
-function flipped(image) {
+function flip(image) {
   const copy = newCanvas(16, 16);
   const g = copy.getContext('2d');
   g.translate(16, 0);
@@ -198,12 +195,16 @@ function flipped(image) {
   return copy;
 }
 
-// Four pictures each: normal, flipped, and both again all white for the flash when something is hit.
 function addSprite(name, palette, pixels) {
   const rows = pixels.split(' ');
   const normal = paintPixels(rows, pixel => PALETTES[palette][pixel]);
-  const white = paintPixels(rows, () => '#fff');
-  SPRITES[name] = [normal, flipped(normal), white, flipped(white)];
+  const whitened = paintPixels(rows, () => '#fff');
+  SPRITES[name] = {
+    normal,
+    flipped: flip(normal),
+    whitened,
+    whitenedFlipped: flip(whitened),
+  };
 }
 
 for (const [name, [palette, pixels]] of Object.entries(PIXELS)) addSprite(name, palette, pixels);
@@ -221,7 +222,6 @@ const BELL_CRACK = [
   [22, 13],
 ];
 
-// The boss, a hermit crab wearing the stolen bell, is painted from shapes instead of pixels.
 function paintBoss({ open = false, step = 0, white = false }) {
   const image = newCanvas(40, 36);
   const g = image.getContext('2d');
@@ -290,9 +290,8 @@ function paintFace(put, oval, dazed) {
   put(17, 31, 6, 1, INK);
 }
 
-SPRITES.boss = [
-  paintBoss({ step: 0 }),
-  paintBoss({ step: 1 }),
-  paintBoss({ open: true }),
-  paintBoss({ open: true, white: true }),
-];
+SPRITES.boss = {
+  steps: [paintBoss({ step: 0 }), paintBoss({ step: 1 })],
+  dazed: paintBoss({ open: true }),
+  whitened: paintBoss({ open: true, white: true }),
+};

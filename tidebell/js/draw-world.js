@@ -76,7 +76,6 @@ function tideAt(tx, ty) {
 
 const liesFlat = e => e.type === 'good' || (e.type === 'npc' && e.kind === 'note');
 
-// Whoever stands further down is drawn later, so they cover what is behind them.
 function drawBodies() {
   for (const e of game.entities.filter(liesFlat)) drawEntity(e);
   const standing = game.entities

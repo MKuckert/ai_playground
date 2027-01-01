@@ -30,7 +30,6 @@ const RIGHT_HALF = [
   [3, 5, 1, 1],
 ];
 
-// A piece of the housing for a new button to lie on, see showButton.
 export function drawButtonPlate() {
   const housing = CASES[prefs.case];
   dimScreen(ROOM_H);

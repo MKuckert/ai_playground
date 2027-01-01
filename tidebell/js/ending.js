@@ -38,10 +38,10 @@ export function drawEnding() {
   const ticks = game.endTicks;
   drawSea(game.tick, 'dawn');
   drawShore(ticks);
-  ctx.drawImage(SPRITES.heroU[0], 66, 120);
-  ctx.drawImage(SPRITES.elder[0], 84, 118);
-  ctx.drawImage(SPRITES.kid[0], 100, 121 - Math.abs(Math.sin(ticks * 0.12)) * 4);
-  ctx.drawImage(SPRITES.fisher[0], 40, 119);
+  ctx.drawImage(SPRITES.heroU.normal, 66, 120);
+  ctx.drawImage(SPRITES.elder.normal, 84, 118);
+  ctx.drawImage(SPRITES.kid.normal, 100, 121 - Math.abs(Math.sin(ticks * 0.12)) * 4);
+  ctx.drawImage(SPRITES.fisher.normal, 40, 119);
 
   const line = subtitle(ticks);
   if (line) drawOutlined(line, centered(line), 12);

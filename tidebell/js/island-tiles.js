@@ -113,7 +113,7 @@ const onGround = (key, paint) => t => {
 
 const plant = sprite => t => {
   drawGround(t);
-  ctx.drawImage(SPRITES[sprite][0], t.left, t.top);
+  ctx.drawImage(SPRITES[sprite].normal, t.left, t.top);
 };
 
 function drawWithGrassyEdges(t, key, paint, meetsGrass) {

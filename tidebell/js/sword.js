@@ -1,7 +1,7 @@
 import { Sound } from './audio.js';
 import { strike } from './combat.js';
 import { DIR8 } from './grid.js';
-import { game, input, player } from './state.js';
+import { BLOCKED_UNTIL_RELEASE, game, input, player } from './state.js';
 
 const SWING_TICKS = 15;
 const SPIN_TICKS = 24;
@@ -50,7 +50,7 @@ function chargeSpin() {
       Sound.fx('spin');
     }
     player.charge = 0;
-  } else if (game.quest.sword && !isBusy() && player.charge >= 0) {
+  } else if (game.quest.sword && !isBusy() && player.charge !== BLOCKED_UNTIL_RELEASE) {
     player.charge++;
     if (player.charge === FULL_CHARGE) Sound.fx('charge');
   }

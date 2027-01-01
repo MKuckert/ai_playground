@@ -1,5 +1,3 @@
-// Save files (start, switch, copy, delete, full, old saves) and the colours of the housing.
-// Run: node tidebell/test/files.js [folder for screenshots]
 import { CASES } from '../js/case.js';
 import { check, run, screenshot } from './support/harness.js';
 
@@ -39,7 +37,6 @@ run(async openPage => {
             })
             .join(),
         );
-    // a save from before there were files is file 1
     await p.evaluate(() => {
       const s = tidebell.newQuest();
       s.shells = 11;
@@ -58,7 +55,6 @@ run(async openPage => {
       await p.evaluate(() => tidebell.game.quest.shells === 11 && tidebell.game.mode === 'play'),
       'old save not continued',
     );
-    // copy the running game, play on, go back to the copy
     await key('Escape');
     await screenshot(p, 'settings-main');
     await row('Save files');
@@ -90,7 +86,6 @@ run(async openPage => {
     });
     await fade();
     check((await disk()) === '50,22,-,-,-,-', `saved into the wrong file: ${await disk()}`);
-    // an empty file starts a new game there
     await key('Escape');
     await row('Save files');
     await row(4);

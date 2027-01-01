@@ -1,7 +1,6 @@
 const SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const ACCIDENTALS = { '#': 1, b: -1 };
 
-// 'C#5' -> 554.4. A rest ('-') has no frequency.
 function frequency(note) {
   const [, letter, accidental, octave] = /^([A-G])(#|b)?(\d)$/.exec(note) ?? [];
   if (!letter) return 0;
@@ -9,7 +8,6 @@ function frequency(note) {
   return 440 * 2 ** (aboveA4 / 12);
 }
 
-// 'D5/3 A4 | -/2' -> one entry for each step: note and length where a note starts, null while it lasts.
 const parseTune = tune =>
   tune.split(/[\s|]+/).flatMap(entry => {
     const [note, length = 1] = entry.split('/');
@@ -22,14 +20,13 @@ function parseChord(chord) {
   return [root, root * 2 ** ((minor ? 3 : 4) / 12), root * 2 ** (7 / 12)];
 }
 
-// chords: one for each bar. soft: a gentler accompaniment. drums: 0 to 2.
-const song = (stepMs, stepsPerBar, chords, tune, { soft = false, drums = 0 } = {}) => ({
+const song = (stepMs, stepsPerBar, chords, tune, { soft = false, drumLevel = 0 } = {}) => ({
   stepSeconds: stepMs / 1000,
   stepsPerBar,
   chords: chords.split(' ').map(parseChord),
   tune: parseTune(tune),
   soft,
-  drums,
+  drumLevel,
 });
 
 export const SONGS = {
@@ -45,7 +42,7 @@ export const SONGS = {
     6,
     'D C D G D C G A D G C A D C C D',
     'D5/3 A4/2 B4 | C5/2 B4 A4/2 G4 | A4/2 D4 D4 E4 F#4 | G4/3 A4/3 | D5/3 A4/2 B4 | C5/2 D5 E5/2 C5 | D5/2 B4 G4 A4 B4 | A4/6 | F#5/2 E5 D5/2 A4 | B4/2 C5 D5/3 | E5/2 D5 C5/2 B4 | A4/3 E4/3 | F#4 G4 A4 D5/3 | C5 B4 A4 G4/3 | F#4/2 D4 E4/2 C4 | D4/6',
-    { drums: 1 },
+    { drumLevel: 1 },
   ),
   home: song(
     200,
@@ -66,7 +63,7 @@ export const SONGS = {
     8,
     'Em Em C B Em Em Am B',
     'E4 E5 B4 E4 G4 E4 B4 Bb4 | E4 E5 B4 E4 G5 F#5 E5/2 | C5 C5 G4 C5 E5 D5 C5/2 | B4 D#5 F#5/2 B5/2 A5/2 | E5 B4 E5 G5/2 F#5 E5/2 | B4 G4 B4 E5/2 D5 B4/2 | C5 A4 C5 E5/2 D5 C5/2 | B4 A4 G4 F#4 D#4/4',
-    { drums: 2 },
+    { drumLevel: 2 },
   ),
   end: song(
     230,

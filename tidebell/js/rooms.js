@@ -22,6 +22,9 @@ import {
 } from './tiles.js';
 import { SPAWN } from './world.js';
 
+const DOORS_BEHIND_OLD_BELFRY_LOCK = ['belfry:14,16', 'belfry:10,19', 'belfry:10,20'];
+const MOVED_BELFRY_LOCK = ['belfry:14,24', 'belfry:15,24'];
+
 const RING = [
   [1, 0],
   [-1, 0],
@@ -36,15 +39,14 @@ const RING = [
 export function enterRoom(rx, ry) {
   const { quest } = game;
   Object.assign(quest, { rx, ry });
-  Object.assign(game, { shots: [], roomChanges: {}, shuttersArmed: false });
+  Object.assign(game, { shots: [], roomChanges: {}, shuttersMayClose: false });
   if (quest.map === 'over') quest.seen[`${rx},${ry}`] = 1;
   game.entities = [...spawned(), ...pushBlocks()];
   const bossFight = game.entities.some(e => e.type === 'boss' || e.type === 'mother');
   Sound.play(bossFight ? 'boss' : currentMap().song);
 }
 
-// Bushes grow back when a room is left. Clears the clump the player arrives in, so nobody gets stuck.
-export function clearArrival(x, y) {
+export function clearBushesAt(x, y) {
   const clear = (tx, ty) => {
     if (!inRoom(tx, ty) || roomTile(tx, ty) !== 'b') return;
     clearUntilLeaving(tx, ty);
@@ -98,7 +100,7 @@ export function warp(map, rx, ry, x, y, dir) {
     placePlayer(x, y, dir);
     Object.assign(player, { swing: 0, spin: 0, charge: 0, z: 0, pushX: 0, pushY: 0 });
     enterRoom(rx, ry);
-    clearArrival(x, y);
+    clearBushesAt(x, y);
     if (playerOnWater() && playerBlocked(x, y)) turnTide();
     if (playerBlocked(x, y)) console.warn('blocked arrival', map, rx, ry);
     announceRoom();
@@ -123,15 +125,14 @@ export function checkpoint() {
   saveQuest();
 }
 
-// Saves from before the Belfry's first lock moved: whoever opened a later door is past the new one.
-function openMovedLock(quest) {
-  if (!['14,16', '10,19', '10,20'].some(k => quest.mod[`belfry:${k}`])) return;
-  quest.mod['belfry:14,24'] = quest.mod['belfry:15,24'] = '.';
+function migrateOldSave({ mod }) {
+  const passedOldLock = DOORS_BEHIND_OLD_BELFRY_LOCK.some(tile => mod[tile]);
+  if (passedOldLock) for (const tile of MOVED_BELFRY_LOCK) mod[tile] = '.';
 }
 
 export function resume(quest) {
   game.quest = quest;
-  openMovedLock(quest);
+  migrateOldSave(quest);
   const { map, rx, ry, x, y, tide } = quest.cp || { map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1 };
   Object.assign(quest, { map, tide });
   placePlayer(x, y, 'D');
@@ -148,7 +149,7 @@ export function resume(quest) {
   if (quest.hp <= 0) quest.hp = Math.max(6, quest.max >> 1);
   quest.hp = Math.min(quest.hp, quest.max);
   enterRoom(rx, ry);
-  clearArrival(x, y);
+  clearBushesAt(x, y);
   game.mode = 'play';
   announceRoom();
 }

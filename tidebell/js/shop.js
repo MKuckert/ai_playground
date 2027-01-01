@@ -1,5 +1,5 @@
 import { Sound } from './audio.js';
-import { say } from './dialog.js';
+import { ask, say } from './dialog.js';
 import { give } from './finds.js';
 import { addPuffers, MAX_PUFFERS } from './items.js';
 import { saveQuest } from './save.js';
@@ -38,7 +38,7 @@ export function buy(ware) {
     return say(
       'Live puffers! You need a proper puffer bag to carry these. There is an old one in the Ebb Grotto, out on the flats.',
     );
-  say(GOODS[ware.kind].offer, { isQuestion: true, onClose: yes => yes && pay(ware) });
+  ask(GOODS[ware.kind].offer, () => pay(ware));
 }
 
 function pay(ware) {

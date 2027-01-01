@@ -3,7 +3,7 @@ import { ctx, drawOutlined, drawShadow, fillRect, SCREEN_W } from './canvas.js';
 import { textWidth } from './font.js';
 import { clamp } from './grid.js';
 import { tr } from './lang.js';
-import { anyFile, freeFile, lastFile, prefs } from './save.js';
+import { anyFile, freeSlot, lastSlot, prefs } from './save.js';
 import { drawSea } from './sea.js';
 import { openSettings, playFile } from './settings.js';
 import { SPRITES } from './sprites.js';
@@ -24,8 +24,8 @@ export function updateTitle() {
   }
   if (!hit.A && !hit.start) return;
   const row = rows[game.titleRow];
-  if (row === 'Continue') playFile(lastFile());
-  else if (row === 'New game' && freeFile()) playFile(freeFile());
+  if (row === 'Continue') playFile(lastSlot());
+  else if (row === 'New game' && freeSlot()) playFile(freeSlot());
   else {
     openSettings('files', prefs.slot - 1);
     Sound.fx('ok');
@@ -60,8 +60,8 @@ function drawBeach() {
     fillRect(x, Math.floor(144 - height), 1, height + 2, '#fbe6a8');
     fillRect(x, Math.floor(144 - height - 2), 1, 2, '#e2f8ff');
   }
-  ctx.drawImage(SPRITES.palm[0], 132, 104, 32, 32);
+  ctx.drawImage(SPRITES.palm.normal, 132, 104, 32, 32);
   drawShadow(80, 137, 12);
-  ctx.drawImage(SPRITES.heroU[0], 72, 122);
-  ctx.drawImage(SPRITES.bell[0], 88, 123);
+  ctx.drawImage(SPRITES.heroU.normal, 72, 122);
+  ctx.drawImage(SPRITES.bell.normal, 88, 123);
 }

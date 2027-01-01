@@ -25,12 +25,14 @@ export const canvas = document.getElementById('screen');
 export const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
-export const drawSprite = (name, x, y, { flip = false, white = false } = {}) =>
-  ctx.drawImage(SPRITES[name][(white ? 2 : 0) + (flip ? 1 : 0)], Math.round(x), Math.round(y));
+export function drawSprite(name, x, y, { flip = false, white = false } = {}) {
+  const { normal, flipped, whitened, whitenedFlipped } = SPRITES[name];
+  const image = white ? (flip ? whitenedFlipped : whitened) : flip ? flipped : normal;
+  ctx.drawImage(image, Math.round(x), Math.round(y));
+}
 
-// The part of a 16x16 icon that is not empty, for places where every pixel counts.
 export const drawIcon = (name, x, y, [fromX, fromY, w, h]) =>
-  ctx.drawImage(SPRITES[name][0], fromX, fromY, w, h, x, y, w, h);
+  ctx.drawImage(SPRITES[name].normal, fromX, fromY, w, h, x, y, w, h);
 
 export const fillRect = (x, y, w, h, color) => {
   ctx.fillStyle = color;

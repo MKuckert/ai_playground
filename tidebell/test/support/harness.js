@@ -45,7 +45,6 @@ async function serveGame() {
   return server;
 }
 
-// Runs `test(openPage)` and sets the exit code. Errors on any page opened with openPage fail the test.
 export async function run(test) {
   const server = await serveGame();
   const browser = await chromium.launch();

@@ -1,4 +1,3 @@
-// Runs every <project>/test/*.js file, all at once. A test passes when it exits with 0.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

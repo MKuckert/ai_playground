@@ -1,5 +1,3 @@
-// Starts right before each find: open the chest, see its button on the display, watch it land, use it.
-// Run: node tidebell/test/buttons.js [folder for screenshots]
 import { check, run, screenshot } from './support/harness.js';
 
 run(async openPage => {

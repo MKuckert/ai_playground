@@ -1,4 +1,3 @@
-// World data. Rooms are 10x8 tiles. See README.md for the tile legend.
 const room = s => s.trim().split(/\s+/);
 
 export const MAPS = {
@@ -126,7 +125,6 @@ export const MAPS = {
   },
 };
 
-// Doors on the island: global tile -> interior
 export const DOORS = {
   '13,21': 'home',
   '12,18': 'elder',
@@ -138,7 +136,6 @@ export const DOORS = {
   '35,2': 'belfry',
 };
 
-// [type, tileX, tileY, ...]. Chests: [ 'chest', x, y, contents, condition ]
 export const SPAWN = {
   'over:1,2': [
     ['npc', 6, 3, 'kid'],

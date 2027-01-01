@@ -13,7 +13,7 @@ const slowStep = () => (game.tick >> 5) % 2;
 const isFlashing = puffer => puffer.timer % 8 < 4;
 
 function drawBlob(e, sprite, size, squash) {
-  const image = SPRITES[sprite][isHit(e) ? 2 : 0];
+  const image = SPRITES[sprite][isHit(e) ? 'whitened' : 'normal'];
   const x = Math.round(e.x - squash / 2);
   const y = Math.round(e.y - e.z + squash);
   ctx.drawImage(image, x, y, size + squash, size - squash);
@@ -68,14 +68,15 @@ const DRAW = {
     }),
   boss(e) {
     drawShadow(e.x + 20, e.y + 33, 34);
-    ctx.drawImage(SPRITES.boss[bossFrame(e)], Math.round(e.x + bossShiver(e)), Math.round(e.y));
+    ctx.drawImage(bossImage(e), Math.round(e.x + bossShiver(e)), Math.round(e.y));
     if (e.phase === 'stun') drawStars(e.x + 19, e.y - 3);
   },
 };
 
-function bossFrame(e) {
-  if (isHit(e)) return 3;
-  return e.phase === 'stun' || e.phase === 'die' ? 2 : step();
+function bossImage(e) {
+  const { steps, dazed, whitened } = SPRITES.boss;
+  if (isHit(e)) return whitened;
+  return e.phase === 'stun' || e.phase === 'die' ? dazed : steps[step()];
 }
 
 function bossShiver(e) {

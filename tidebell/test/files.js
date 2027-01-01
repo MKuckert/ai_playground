@@ -1,4 +1,4 @@
-import { CASES } from '../js/case.js';
+import { CASES } from '../src/case.ts';
 import { check, run, screenshot } from './support/harness.js';
 
 run(async openPage => {

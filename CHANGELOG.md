@@ -10,10 +10,12 @@ Each entry starts with the project it belongs to.
 ### Added
 
 - Repository: [PUBLIC_TEMPLATE](https://github.com/MKuckert/PUBLIC_TEMPLATE) with agent rules, skills, git hooks and CI checks.
+- Repository: a project with a `tsconfig.json` is compiled from TypeScript by the build and checked by `make check`. Needs Node 22.18.
 - Repository: `versioned` in `project.json` publishes files under names that change with their content.
 
 ### Changed
 
 - Tidebell 0.6: the last boss is slower, shows when it is about to shoot, and can only be stunned again some seconds after it recovered.
 - Tidebell 0.6: three hearts to find instead of five, six in total. Two chests hold shells instead. Hearts already found stay.
-- Tidebell: the source is split into JavaScript modules, so it needs a web server (`npm start`) instead of opening `index.html` directly.
+- Tidebell: the source is split into TypeScript modules, so it needs a build and a web server (`npm start`) instead of opening `index.html` directly.
+- Tidebell: save files are upgraded step by step between versions. A save the game cannot read, such as one from a newer version, is backed up in the browser before its slot can be written over.

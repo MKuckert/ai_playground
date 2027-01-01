@@ -1,4 +1,4 @@
-import { MAPS, SPAWN } from '../js/world.js';
+import { MAPS, SPAWN } from '../src/world.ts';
 import { check, finish } from './support/harness.js';
 
 for (const map in MAPS)

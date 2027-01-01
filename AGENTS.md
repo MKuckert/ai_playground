@@ -13,7 +13,7 @@
 ## Commands
 | Task | Command |
 |------|---------|
-| Format, lint | `make check` (`npm run fix` repairs) |
+| Format, lint, types | `make check` (`npm run fix` repairs) |
 | Tests of all projects | `make test` |
 | One test | `node <project>/test/<name>.js` |
 | Build the site into `_site/` | `make build` |

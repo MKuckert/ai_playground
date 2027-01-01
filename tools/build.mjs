@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -14,7 +15,7 @@ import { basename, extname, join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
 const out = join(root, '_site');
-const SKIP = new Set(['node_modules', 'test', 'project.json', 'package.json', 'README.md']);
+const SKIP = new Set(['node_modules', 'test', 'project.json', 'package.json', 'tsconfig.json', 'README.md']);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 const projects = readdirSync(root, { withFileTypes: true })
@@ -29,6 +30,13 @@ const filesIn = path =>
         .map(name => join(path, name))
         .filter(f => statSync(f).isFile())
     : [path];
+
+const compile = (project, outDir) =>
+  execFileSync(
+    process.execPath,
+    [join(root, 'node_modules/typescript/bin/tsc'), '-p', project, '--noEmit', 'false', '--outDir', outDir],
+    { stdio: 'inherit' },
+  );
 
 function contentHash(path) {
   const hash = createHash('sha256');
@@ -58,10 +66,13 @@ for (const p of projects) {
     if (!p[key]) throw new Error(`${p.dir}/project.json needs "${key}"`);
   const src = join(root, p.dir, p.site ?? '.');
   if (!existsSync(join(src, 'index.html'))) throw new Error(`${p.dir}: no index.html in ${src}`);
+  const isTypeScript = existsSync(join(src, 'tsconfig.json'));
+  const isSource = f => isTypeScript && f === join(src, 'src');
   cpSync(src, join(out, p.dir), {
     recursive: true,
-    filter: f => f === src || (!SKIP.has(basename(f)) && !basename(f).startsWith('.')),
+    filter: f => f === src || (!SKIP.has(basename(f)) && !basename(f).startsWith('.') && !isSource(f)),
   });
+  if (isTypeScript) compile(src, join(out, p.dir, 'js'));
   if (p.versioned) publishUnderVersionedNames(join(out, p.dir), p.versioned);
   if (p.cover && !existsSync(join(out, p.dir, p.cover)))
     throw new Error(`${p.dir}: cover ${p.cover} is missing from the published files`);

@@ -1,7 +1,8 @@
-PROTOTYPE, throwaway: three rooms with the Listener, a blind enemy lured by the bell.
+PROTOTYPE, throwaway: four rooms with the Listener, a blind enemy lured by the bell.
 
 Question: is it fun to beat or dodge an enemy without a sword, only by luring it with the
-Tidebell into a pit, along a belt, and across the flats? Part of the ideas in issue #8.
+Tidebell into a pit, along a belt, and across the flats? The fourth room has two of them, kept apart
+by low holes that only Wren fits through. Part of the ideas in issue #8.
 Never merge this into Tidebell.
 
 Run it from the repository root, on the commit that adds this file:
@@ -15,7 +16,7 @@ The rooms, the belts and the Listener are in tidebell/src/listener.ts. It replac
 game, saves nothing, and breaks Tidebell's own tests.
 
 diff --git a/tidebell/index.html b/tidebell/index.html
-index b6d6b45..f7c12fa 100644
+index b6d6b45..8ef118f 100644
 --- a/tidebell/index.html
 +++ b/tidebell/index.html
 @@ -2,13 +2,10 @@
@@ -25,7 +26,7 @@ index b6d6b45..f7c12fa 100644
 -<title>Tidebell</title>
 -<meta name="claude:search" content="Tidebell is a top-down action adventure game inspired by classic handheld adventures. The player walks an island screen by screen, fights with a sword, solves block and key puzzles in two dungeons, and rings a bell to raise or lower the tide. Pixel art in a yellow handheld with touch pad and one button per item; also plays with a keyboard.">
 +<title>Listener prototype</title>
-+<meta name="claude:search" content="A throwaway game prototype: three rooms of a pixel-art action adventure without a sword. A blind enemy with big ears walks to the last sound it heard, and the player lures it with a bell into pits, onto belts and across tidal flats. Shown in a yellow handheld with touch pad; also plays with a keyboard.">
++<meta name="claude:search" content="A throwaway game prototype: four rooms of a pixel-art action adventure without a sword. A blind enemy with big ears walks to the last sound it heard, and the player lures it with a bell into pits, onto belts and across tidal flats. Shown in a yellow handheld with touch pad; also plays with a keyboard.">
  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
  <meta name="description" content="A small pixel-art island adventure. Ring the bell, move the sea. Plays on phones and keyboards.">
 -<link rel="icon" href="icon.png">
@@ -181,33 +182,37 @@ index 3aa73f8..9ed8d2e 100644
      drawShadow(e.x + 20, e.y + 33, 34);
      ctx.drawImage(bossImage(e), Math.round(e.x + bossShiver(e)), Math.round(e.y));
 diff --git a/tidebell/src/draw-world.ts b/tidebell/src/draw-world.ts
-index 5ec8ea6..481fb67 100644
+index 5ec8ea6..197dc4a 100644
 --- a/tidebell/src/draw-world.ts
 +++ b/tidebell/src/draw-world.ts
 @@ -4,6 +4,7 @@ import { drawPlayer } from './draw-player.ts';
  import { textWidth } from './font.ts';
  import { ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
  import { tr } from './lang.ts';
-+import { drawRoomMarks } from './listener.ts';
++import { drawHoles, drawRoomMarks } from './listener.ts';
  import { drawLighthouse, drawTile } from './paint-tiles.ts';
  import { ROOM_NAME_TICKS } from './rooms.ts';
  import { game, player } from './state.ts';
-@@ -21,6 +22,7 @@ export function drawWorld() {
+@@ -21,8 +22,10 @@ export function drawWorld() {
    else {
      if (game.shake) ctx.translate(game.shake % 4 < 2 ? 1 : -1, game.shake % 3 ? 0 : 1);
      drawRoom(currentRoom(), 0, 0);
 +    drawRoomMarks();
    }
    drawBodies();
++  drawHoles();
    for (const s of game.shots) drawSprite('bubble', s.x - 4, s.y - 4, { flip: (game.tick >> 3) % 2 === 1 });
+   for (const p of game.particles) drawParticle(p);
+   if (game.wave) drawWave(game.wave);
 diff --git a/tidebell/src/foe-moves.ts b/tidebell/src/foe-moves.ts
-index 3d58bf6..6df4120 100644
+index 3d58bf6..30ad42e 100644
 --- a/tidebell/src/foe-moves.ts
 +++ b/tidebell/src/foe-moves.ts
-@@ -1,15 +1,16 @@
+@@ -1,15 +1,18 @@
  import { Sound } from './audio.ts';
 +import { ROOM_H, SCREEN_W } from './canvas.ts';
  import { overlap } from './grid.ts';
++import { tooLowForEars } from './listener.ts';
  import { game } from './state.ts';
  import { anyTile, isSolid } from './tiles.ts';
  import type { Foe } from './types.ts';
@@ -216,6 +221,7 @@ index 3d58bf6..6df4120 100644
 -  if (x < 8 || y < 8 || x + e.w > 152 || y + e.h > 122) return false;
 +  if (x < 8 || y < 8 || x + e.w > SCREEN_W - 8 || y + e.h > ROOM_H - 6) return false;
    if (e.type === 'bat') return true;
++  if (e.type === 'listener' && tooLowForEars(x, y)) return false;
    const inset = e.w > 16 ? 4 : 2;
    return (
 -    !anyTile(x + inset, y + 5, e.w - inset * 2, e.h - 7, tile => isSolid(tile, true)) &&
@@ -327,10 +333,10 @@ index 0881061..ead2422 100644
  
 diff --git a/tidebell/src/listener.ts b/tidebell/src/listener.ts
 new file mode 100644
-index 0000000..e9078d3
+index 0000000..a232a95
 --- /dev/null
 +++ b/tidebell/src/listener.ts
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,204 @@
 +// PROTOTYPE, throwaway. Question: is luring a blind enemy with the bell fun without a sword?
 +import { Sound } from './audio.ts';
 +import { ctx, drawShadow, drawSprite, fillRect } from './canvas.ts';
@@ -350,13 +356,13 @@ index 0000000..e9078d3
 +import type { Listener } from './types.ts';
 +import { MAPS } from './world.ts';
 +
-+const WALK_SPEED = 0.5;
++const WALK_SPEED = 1;
 +const BELT_SPEED = 0.6;
 +const FALL_TICKS = 40;
 +const GIVES_UP_AFTER = 60;
 +const TWITCH_TICKS = 24;
 +
-+// # wall   . floor   O pit   ~ flats   < > belts   L Listener   S start   G goal
++// ^ hole that only Wren fits through   # wall   . floor   O pit   ~ flats   < > belts   L Listener   S start   G goal
 +export const ROOMS = [
 +  {
 +    tide: 0,
@@ -375,6 +381,11 @@ index 0000000..e9078d3
 +    tide: 1,
 +    hint: 'The sea is in. The bell turns the tide, and ears hear it from far away.',
 +    rows: `############ #....G.....# #####L###### #..........# #~~~~~~~~~~# #~~~~~~~~~~# #~~~~~~~~~~# #..........# #..S.......# ############`,
++  },
++  {
++    tide: 1,
++    hint: ['Two of them, and both hear every ring.', 'Wren fits through the low holes. Those ears do not.'],
++    rows: `############ #....#...G.# #....####L## #...L^.....# #....#~~~~~# #.OO.#~~~~~# #....#.....# #^########## #....S.....# ############`,
 +  },
 +].map(r => ({ ...r, rows: r.rows.split(' ') }));
 +
@@ -445,7 +456,7 @@ index 0000000..e9078d3
 +export function loadRoom() {
 +  releaseAll();
 +  const { tide, hint } = ROOMS[proto.room];
-+  MAPS.wreck.rooms['0,0'] = rows().map(row => row.replace(/[<>LSG]/g, '.'));
++  MAPS.wreck.rooms['0,0'] = rows().map(row => row.replace(/[<>LSG^]/g, '.'));
 +  const ty = rows().findIndex(row => row.includes('S'));
 +  const at = { x: rows()[ty].indexOf('S') * TILE, y: ty * TILE - 3, tide };
 +  proto.rings = 0;
@@ -501,15 +512,22 @@ index 0000000..e9078d3
 +    }
 +}
 +
-+// Where the last sound came from, as the Listener sees it.
-+function drawEcho([x, y]: [number, number]) {
-+  ctx.strokeStyle = '#fff6a8';
-+  ctx.globalAlpha = 0.7;
-+  ctx.lineWidth = 1;
-+  ctx.beginPath();
-+  ctx.ellipse(x + 8, y + 13, 3 + ((game.tick >> 3) % 3) * 2, 2 + ((game.tick >> 3) % 3), 0, 0, 7);
-+  ctx.stroke();
-+  ctx.globalAlpha = 1;
++export const tooLowForEars = (x: number, y: number) =>
++  [2, 13].some(dx => [5, 13].some(dy => markAt(x + dx, y + dy) === '^'));
++
++// Drawn over Wren, who crawls through below.
++export function drawHoles() {
++  rows().forEach((row, ty) => {
++    [...row].forEach((tile, tx) => {
++      if (tile !== '^') return;
++      const [left, top] = [tx * TILE, ty * TILE];
++      fillRect(left, top - 2, 16, 9, '#1b1233');
++      fillRect(left, top - 1, 16, 6, '#3f8f6b');
++      fillRect(left, top - 1, 16, 1, '#a6e868');
++      fillRect(left + 5, top + 1, 1, 4, '#1b1233');
++      fillRect(left + 11, top + 1, 1, 4, '#1b1233');
++    });
++  });
 +}
 +
 +export function drawRoomMarks() {
@@ -522,7 +540,6 @@ index 0000000..e9078d3
 +      drawSprite('bosskey', left, top - 1 + Math.round(Math.sin(game.tick * 0.08) * 1.5));
 +    });
 +  });
-+  for (const e of game.entities) if (e.type === 'listener' && e.phase === 'walk') drawEcho(e.goal);
 +}
 diff --git a/tidebell/src/main.ts b/tidebell/src/main.ts
 index 1ca9632..85fbd11 100644

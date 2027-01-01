@@ -92,7 +92,8 @@ function warp(map, rx, ry, x, y, dir, snd = 'door') {
 }
 function checkpoint() { G.x = pl.entry[0]; G.y = pl.entry[1]; G.cp = { map: G.map, rx: G.rx, ry: G.ry, x: pl.entry[0], y: pl.entry[1], tide: G.tide }; save(); }
 function resume(s) {
-  G = s; const c = G.cp || { map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1 };
+  G = s; if (['14,16', '10,19', '10,20'].some(k => G.mod['belfry:' + k])) G.mod['belfry:14,24'] = G.mod['belfry:15,24'] = '.'; // saves from before the Belfry's first lock moved
+  const c = G.cp || { map: 'home', rx: 0, ry: 0, x: 72, y: 64, tide: 1 };
   G.map = c.map; G.tide = c.tide; pl.x = c.x; pl.y = c.y; pl.entry = [c.x, c.y]; pl.dir = 'D';
   Object.assign(pl, { atk: 0, inv: 0, kx: 0, ky: 0, z: 0, vz: 0, spin: 0, charge: 0, fall: 0 }); dlg = getting = wave = trans = null; parts = [];
   if (G.hp <= 0) G.hp = Math.max(6, G.max >> 1 << 0); if (G.hp > G.max) G.hp = G.max;
@@ -229,6 +230,7 @@ function interact() {
   }
   const tx = Math.floor(px / T), ty = Math.floor(py / T), c = local(tx, ty);
   if (c === 'S') { say(SIGNS[`${G.rx * 10 + tx},${G.ry * 8 + ty}`] || 'The paint has washed off.'); return true; }
+  if (c === 'K' && !G.keys[G.map]) { say('Locked. A small key from somewhere in here should fit.'); return true; }
   if (c === 'Z' && !G.boss) { say('A great red door. It wants an equally great key.'); return true; }
   return false;
 }

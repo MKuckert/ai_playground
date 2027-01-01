@@ -4,17 +4,17 @@ const LANGS = { en: 'English', de: 'Deutsch' };
 const TEXT = { en: {}, de: {
   // buttons and settings
   'Swap item': 'Wechseln', 'Map': 'Karte', 'Settings': 'Optionen',
-  'Language': 'Sprache', 'Sound': 'Ton', 'On': 'An', 'Off': 'Aus', 'Back': 'Zurück',
+  'Language': 'Sprache', 'Sound': 'Ton', 'Fullscreen': 'Vollbild', 'On': 'An', 'Off': 'Aus', 'Back': 'Zurück',
   'Arrows or WASD to move. X is A, Z is B. Enter opens the map, Esc the settings.': 'Pfeile oder WASD zum Laufen. X ist A, Z ist B. Enter öffnet die Karte, Esc die Optionen.',
   'C swaps the item.': 'C wechselt den Gegenstand.',
   'Direction pad': 'Steuerkreuz', 'A, talk or swing sword': 'A, reden oder Schwert schwingen', 'B, use item': 'B, Gegenstand benutzen', 'Tidebell game screen': 'Tidebell-Spielbild',
   // screens
-  'Continue': 'Weiterspielen', 'New game': 'Neues Spiel', 'Items': 'Dinge', 'Yes': 'Ja', 'No': 'Nein',
+  'Continue': 'Weiterspielen', 'New game': 'Neues Spiel', 'Yes': 'Ja', 'No': 'Nein',
   'Tidebell': 'Glocke', 'Puffers': 'Fische', 'Feather': 'Feder',
   'Washed out': 'Fortgespült', 'Press A to try again': 'Drück A zum Weiterspielen', 'Press A': 'Drück A', 'The End': 'Ende',
   'And the sea breathed out.': 'Und das Meer atmete aus.', 'Low water. High water. Low.': 'Ebbe. Flut. Und wieder Ebbe.', '{m} min, {h} hearts, {d} falls': '{m} Min, {h} Herzen, {d} Stürze',
   // places
-  'Murrow Isle': 'Insel Murrow', 'Home': 'Zuhause', 'Elder Odd': 'Ältester Odd', 'Shop': 'Laden', 'Lighthouse': 'Leuchtturm', 'Ebb Grotto': 'Ebbgrotte', 'Gull Roost': 'Möwenhorst', 'Mossy Hollow': 'Moosgrund', 'Drowned Belfry': 'Versunkener Turm',
+  'Murrow Isle': 'Insel Murrow', 'Home': 'Zuhause', 'Elder Odd': 'Ältester Odd', 'Shop': 'Laden', 'Lighthouse': 'Leuchtturm', 'Ebb Grotto': 'Ebbgrotte', 'Gull Roost': 'Möwenhorst', 'Mossy Hollow': 'Moosgrund', 'Drowned Belfry': 'Glockenturm',
   // signs
   'Murrow village. South: the beach. West: Deepwood. North: Ridge road. East: the meadow.': 'Dorf Murrow. Süden: der Strand. Westen: Tiefwald. Norden: Kammweg. Osten: die Wiese.',
   'Bathers beware! The tide has not turned in nine days. West: Heron cove. East: the flats.': 'Achtung, Badegäste! Seit neun Tagen keine Ebbe. Westen: Reiherbucht. Osten: das Watt.',

@@ -13,6 +13,8 @@ A top-down action adventure for phones, inspired by classic handheld adventures.
 - `test/lang.js`: every text is translated, drawable and fits; settings menu; the swap button's entrance
 - `fonts/`: Pixelify Sans, under the SIL Open Font License (`fonts/OFL.txt`)
 
+The version is `VERSION` in `js/game.js` and is shown in the settings. Raise it with each release, together with the `?v=` of the script links in `index.html`.
+
 ## Tiles
 
 Rooms are 8 rows of 10 characters.

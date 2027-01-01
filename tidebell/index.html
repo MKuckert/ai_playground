@@ -8,6 +8,10 @@
 <meta name="description" content="A small pixel-art island adventure. Ring the bell, move the sea. Plays on phones and keyboards.">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 @font-face{font-family:"Pixelify Sans";font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Pixelify Sans";font-weight:700;font-display:swap;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format("woff2")}
@@ -61,10 +65,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   <div class="bar"><button data-b="swap" data-t="Swap item" hidden>Swap item</button><button data-b="start" data-t="Map">Map</button><button data-b="settings" id="settings" data-t="Settings">Settings</button></div>
   <div class="keys"><span data-t="Arrows or WASD to move. X is A, Z is B. Enter opens the map, Esc the settings."></span> <span id="swapkey" data-t="C swaps the item." hidden></span></div>
 </main>
-<script src="js/art.js?v=2"></script>
-<script src="js/world.js?v=2"></script>
-<script src="js/lang.js?v=2"></script>
-<script src="js/audio.js?v=2"></script>
-<script src="js/game.js?v=2"></script>
+<script src="js/art.js?v=0.3"></script>
+<script src="js/world.js?v=0.3"></script>
+<script src="js/lang.js?v=0.3"></script>
+<script src="js/audio.js?v=0.3"></script>
+<script src="js/game.js?v=0.3"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ const VW = 160, VH = 144, PH = 128, T = 16;
 const cvs = document.getElementById('screen'), g = cvs.getContext('2d');
 g.imageSmoothingEnabled = false;
 const DIR = { D: [0, 1], U: [0, -1], L: [-1, 0], R: [1, 0] };
+const VERSION = '0.3'; // shown in the settings. The script links in index.html carry it too, so browsers load them afresh
 const SAVE = 'tidebell-save-1', PREFS = 'tidebell-settings';
 const HP_PER = 2;
 const inp = { x: 0, y: 0, held: {}, hit: {} };
@@ -419,27 +420,37 @@ function applyPrefs() {
   for (const e of document.querySelectorAll('[data-l]')) e.setAttribute('aria-label', tr(e.dataset.l));
   if (dlg) { dlg.p = wrap(dlg.pages, dlg.vars); dlg.i = Math.min(dlg.i, dlg.p.length - 1); dlg.n = 999; }
 }
+// Full screen: browsers only allow it right after a finished tap or key press, and not at all on iPhones (there the row is left out).
+const canFull = !!(document.fullscreenEnabled && document.documentElement.requestFullscreen), isFull = () => !!document.fullscreenElement;
+function toggleFull() {
+  const go = () => { const p = isFull() ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p) p.catch(() => Sound.fx('no')); };
+  if (isFull() || !navigator.userActivation || navigator.userActivation.isActive) go(); else addEventListener('pointerup', go, { once: true, capture: true });
+}
+const ROWS = ['Language', 'Sound', ...(canFull ? ['Fullscreen'] : []), 'Back'];
 function change(row, d) {
-  if (row === 0) { const l = Object.keys(LANGS); setPref('lang', l[(l.indexOf(prefs.lang) + d + l.length) % l.length]); }
-  else if (row === 1) setPref('sound', !prefs.sound);
+  if (row === 'Language') { const l = Object.keys(LANGS); setPref('lang', l[(l.indexOf(prefs.lang) + d + l.length) % l.length]); }
+  else if (row === 'Sound') setPref('sound', !prefs.sound);
+  else if (row === 'Fullscreen') toggleFull();
   else { cfg = null; pl.charge = -1; }
   Sound.fx('ok');
 }
 function updateSettings() {
-  const h = inp.hit;
-  if (h.up || h.down) { cfg.sel = (cfg.sel + (h.up ? 2 : 1)) % 3; Sound.fx('ok'); }
-  else if (h.B || h.start) change(2);
-  else if (h.A) change(cfg.sel, 1);
-  else if ((h.left || h.right) && cfg.sel < 2) change(cfg.sel, h.left ? -1 : 1);
+  const h = inp.hit, n = ROWS.length, row = ROWS[cfg.sel];
+  if (h.up || h.down) { cfg.sel = (cfg.sel + (h.up ? n - 1 : 1)) % n; Sound.fx('ok'); }
+  else if (h.B || h.start) change('Back');
+  else if (h.A) change(row, 1);
+  else if ((h.left || h.right) && row !== 'Back') change(row, h.left ? -1 : 1);
 }
-const ROW = i => 54 + i * 17; // top of a settings row
+const RH = 17, BH = 38 + ROWS.length * RH, BY = (VH - BH) / 2 | 0, rowY = i => BY + 20 + i * RH; // row height, box height and top, top of a row
 function drawSettings() {
   g.fillStyle = 'rgba(27,18,51,.6)'; g.fillRect(0, 0, VW, VH);
-  box(16, 32, 128, 76); text(g, tr('Settings'), (VW - textW(tr('Settings'))) / 2 | 0, 40, '#ffd02e');
-  [['Language', LANGS[lang]], ['Sound', tr(prefs.sound ? 'On' : 'Off')], ['Back']].forEach(([l, v], i) => {
-    const y = ROW(i), on = cfg.sel === i, c = on ? '#ffd02e' : '#fff'; if (on) rect(20, y, 120, 15, '#28509c');
-    text(g, tr(l), 26, y + 4, c); if (v) { text(g, '<', 78, y + 4, c); text(g, '>', 130, y + 4, c); text(g, v, 106 - textW(v) / 2 | 0, y + 4, c); }
+  box(12, BY, 136, BH); text(g, tr('Settings'), (VW - textW(tr('Settings'))) / 2 | 0, BY + 7, '#ffd02e');
+  const val = { Language: LANGS[lang], Sound: tr(prefs.sound ? 'On' : 'Off'), 'Fullscreen': tr(isFull() ? 'On' : 'Off') };
+  ROWS.forEach((l, i) => {
+    const y = rowY(i), on = cfg.sel === i, c = on ? '#ffd02e' : '#fff', v = val[l]; if (on) rect(16, y, 128, 15, '#28509c');
+    text(g, tr(l), 22, y + 4, c); if (v) { text(g, '<', 84, y + 4, c); text(g, '>', 136, y + 4, c); text(g, v, 112 - textW(v) / 2 | 0, y + 4, c); }
   });
+  const v = `Version ${VERSION}`; text(g, v, (VW - textW(v)) / 2 | 0, BY + BH - 14, '#8cc4ff');
 }
 
 // ---- the swap button: hidden until there is something to swap, then it moves from the display into the housing ----
@@ -544,9 +555,11 @@ const coord = (x, y) => 'ABCD'[x] + (y + 1);
 const outside = () => (G.map === 'over' ? [G.rx, G.ry] : (G.ret || [1, 2]));
 // "Murrow Isle B3", "Mossy Hollow B2" (its own rooms), "Shop B3" (one room: where it stands on the island)
 const place = () => `${tr(M().name)} ${M().w * M().h > 1 ? coord(G.rx, G.ry) : coord(...outside())}`;
+// Time played, as hours:minutes. Counts while playing and talking, not on the map or in the settings.
+const played = () => { const m = G.time / 3600 | 0; return `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`; };
 function drawMenu() {
   rect(0, 0, VW, PH, '#17306a'); for (let y = 0; y < PH; y += 8) for (let x = (y / 8 % 2) * 8; x < VW; x += 16) rect(x, y, 6, 1, '#214290');
-  text(g, tr('Items'), 8, 4, '#ffd02e'); text(g, place(), 152 - textW(place()), 4, '#ffd02e');
+  rect(9, 4, 5, 7, '#ffd02e'); rect(8, 5, 7, 5, '#ffd02e'); rect(11, 5, 1, 3, INK); rect(11, 7, 2, 1, INK); text(g, played(), 18, 4, '#ffd02e'); text(g, place(), 152 - textW(place()), 4, '#ffd02e');
   ['bell', 'bombs', 'feather'].forEach((id, i) => { const x = 8, y = 17 + i * 21, k = G.items.indexOf(id), s = k >= 0 && k === G.sel; rect(x, y, 66, 19, s ? '#ffd02e' : '#0e1f4c'); if (s) rect(x + 1, y + 1, 64, 17, '#28509c'); if (k >= 0) { spr(ICON[id], x + 3, y + 1); text(g, tr(['Tidebell', 'Puffers', 'Feather'][i]), x + 22, y + 6); } else text(g, '- - -', x + 22, y + 6, '#4c6ab0'); });
   const rt = outside(); for (let i = 0; i < 4; i++) { text(g, 'ABCD'[i], 90 + i * 17, 13, i === rt[0] ? '#ffd02e' : '#8cc4ff'); text(g, '' + (i + 1), 77, 25 + i * 15, i === rt[1] ? '#ffd02e' : '#8cc4ff'); }
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
@@ -632,7 +645,7 @@ for (const b of document.querySelectorAll('button[data-b]')) {
 }
 cvs.addEventListener('pointerdown', e => { // tapping the picture: choose on title and menu, advance text
   e.preventDefault(); Sound.unlock(); const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * VW, y = (e.clientY - r.top) / r.height * VH;
-  if (cfg) { const i = Math.floor((y - ROW(0)) / 17); if (x > 16 && x < 144 && i >= 0 && i < 3) { cfg.sel = i; change(i, i === 0 && x > 74 && x < 90 ? -1 : 1); } else if (x < 16 || x > 144 || y < 32 || y > 108) change(2); return; }
+  if (cfg) { const i = Math.floor((y - rowY(0)) / RH); if (x > 12 && x < 148 && i >= 0 && i < ROWS.length) { cfg.sel = i; change(ROWS[i], x > 79 && x < 95 ? -1 : 1); } else if (x < 12 || x > 148 || y < BY || y > BY + BH) change('Back'); return; }
   if (state === 'title') { if (load()) titleSel = y > 98 ? 1 : 0; inp.hit.A = 1; } else if (state === 'menu') { const i = Math.floor((y - 17) / 21), id = ['bell', 'bombs', 'feather'][i]; if (x < 78 && G.items.includes(id)) { G.sel = G.items.indexOf(id); Sound.fx('ok'); } else inp.hit.start = 1; }
   else if (dlg) { if (dlg.choice && dlg.i === dlg.p.length - 1) { if (x > 90) dlg.sel = x > 121 ? 1 : 0; } inp.hit.A = 1; } else if (state === 'over' || state === 'end') inp.hit.A = 1; else if (y > PH && x < 30 && !swapB.hidden) inp.hit.swap = 1;
 });
@@ -654,5 +667,5 @@ window.claude?.hot?.snapshot(() => (state !== 'title' && G ? { save: G } : {}));
 const start = d => { if (d && d.save && d.save.v === 1) resume(d.save); requestAnimationFrame(frame); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 // handle for tests and tinkering in the console
-window.tidebell = { get G() { return G; }, get state() { return state; }, get dlg() { return dlg; }, get cfg() { return cfg; }, prefs, setPref, wrap, place, get ents() { return ents; }, pl, warp, resume, fresh, update, draw, press, inp, at, solid, give, set latch(v) { latch = v; }, get busy() { return !!(dlg || fade || trans || wave); } };
+window.tidebell = { get G() { return G; }, get state() { return state; }, get dlg() { return dlg; }, get cfg() { return cfg; }, prefs, setPref, wrap, place, played, VERSION, rowAt: l => rowY(ROWS.indexOf(l)) + 8, get ents() { return ents; }, pl, warp, resume, fresh, update, draw, press, inp, at, solid, give, set latch(v) { latch = v; }, get busy() { return !!(dlg || fade || trans || wave); } };
 }

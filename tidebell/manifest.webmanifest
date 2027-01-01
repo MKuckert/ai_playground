@@ -1,0 +1,10 @@
+{
+  "name": "Tidebell",
+  "short_name": "Tidebell",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#ffd02e",
+  "theme_color": "#1b1233",
+  "icons": [{ "src": "icon.png", "sizes": "192x192", "type": "image/png" }]
+}

@@ -7,7 +7,17 @@ import { canFullscreen, toggleFullscreen } from './fullscreen.ts';
 import { LANGS, setLang, tr } from './lang.ts';
 import { newQuest } from './quest.ts';
 import { resume } from './rooms.ts';
-import { anyFile, files, freeSlot, type Prefs, prefs, savePref, saveQuest, writeFile } from './save.ts';
+import {
+  anyFile,
+  files,
+  freeSlot,
+  isLocked,
+  type Prefs,
+  prefs,
+  savePref,
+  saveQuest,
+  writeFile,
+} from './save.ts';
 import { closeSettings, game, input } from './state.ts';
 import type { Settings, SettingsPage } from './types.ts';
 
@@ -113,6 +123,7 @@ const hasOwnSound = (row: Row | RowWithOwnSound): row is RowWithOwnSound => row 
 
 export function activateRow(row: SettingsRow, direction = 1) {
   if (typeof row === 'number') {
+    if (isLocked(row)) return Sound.fx('no');
     if (!files[row - 1]) return playFile(row);
     showPage('file');
     currentSettings().file = row;

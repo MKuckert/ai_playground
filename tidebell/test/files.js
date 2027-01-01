@@ -171,8 +171,41 @@ run(async openPage => {
       'empty puffer button looks full after loading',
     );
   };
+  const lockedFile = async () => {
+    const p = await openPage();
+    const broken = '{"v":';
+    await p.addInitScript(() => {
+      const { setItem } = Storage.prototype;
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith('tidebell-backup-')) throw new Error('storage is full');
+        setItem.call(this, key, value);
+      };
+    });
+    await p.evaluate(broken => {
+      localStorage.setItem('tidebell-save-2', broken);
+      tidebell.writeFile(1, tidebell.newQuest());
+    }, broken);
+    await p.reload();
+    await p.waitForFunction(() => window.tidebell);
+    const tapRow = async label => {
+      const y = await p.evaluate(label => tidebell.rowMiddle(label), label);
+      const screen = await p.locator('#screen').boundingBox();
+      await p.touchscreen.tap(screen.x + screen.width / 3, screen.y + (y / 144) * screen.height);
+      await p.waitForTimeout(80);
+    };
+    await p.keyboard.press('Escape', { delay: 40 });
+    await p.waitForTimeout(80);
+    await tapRow('Save files');
+    await screenshot(p, 'locked-file');
+    await tapRow(2);
+    await p.waitForTimeout(650);
+    check(await p.evaluate(() => tidebell.game.mode === 'title'), 'a new game started in a locked file');
+    const kept = await p.evaluate(() => localStorage.getItem('tidebell-save-2'));
+    check(kept === broken, `locked file was written over: ${kept}`);
+  };
   await Promise.all([
     slots(),
+    lockedFile(),
     noPuffersLeft(),
     colours(390, 780, 'phone'),
     colours(320, 568, 'small'),

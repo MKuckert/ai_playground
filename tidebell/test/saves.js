@@ -29,20 +29,24 @@ const stored = {
   'tidebell-save-1': JSON.stringify(OLD_SAVE),
   'tidebell-save-2': JSON.stringify(NEWER_SAVE),
   'tidebell-save-3': '{"v":',
-  'tidebell-save-4': '"text"',
+  'tidebell-save-4': '{"v":1,"mod":null}',
+  'tidebell-save-5': '{"v":1,"shells":7}',
+  'tidebell-save-6': JSON.stringify({ ...NEWER_SAVE, shells: 6 }),
 };
+const BACKUP_THAT_DOES_NOT_FIT = 'tidebell-backup-6';
 Object.defineProperty(globalThis, 'localStorage', {
   value: {
     getItem: key => stored[key] ?? null,
     setItem: (key, value) => {
+      if (key === BACKUP_THAT_DOES_NOT_FIT) throw new Error('storage is full');
       stored[key] = value;
     },
     removeItem: key => delete stored[key],
   },
 });
 
-const { files } = await import('../src/save.ts');
-const [quest, ...others] = files;
+const { files, freeSlot, isLocked, writeFile } = await import('../src/save.ts');
+const [quest, newer, cutOff, damaged, sparse, unsaved] = files;
 
 check(quest?.v === newQuest().v, `old save not upgraded: ${quest?.v}`);
 check(quest?.shells === 42 && quest.items.length === 3 && quest.flags.elder === 1, 'old save lost progress');
@@ -57,7 +61,14 @@ check(
   !upgradeSave({ ...OLD_SAVE, mod: {} }).mod['belfry:14,24'],
   'lock opened for a player who never passed the old one',
 );
-check(!others.some(Boolean), 'a broken or newer save was loaded');
-check(stored['tidebell-backup-2'] === JSON.stringify(NEWER_SAVE), 'newer save has no backup');
+check(![newer, cutOff, damaged, unsaved].some(Boolean), 'a broken or newer save was loaded');
+check(sparse?.shells === 7 && sparse.max === newQuest().max, 'a save without some fields lost its progress');
+for (const slot of [2, 3, 4]) {
+  check(stored[`tidebell-backup-${slot}`] === stored[`tidebell-save-${slot}`], `no backup of file ${slot}`);
+  check(!isLocked(slot), `file ${slot} is locked in spite of its backup`);
+}
+check(isLocked(6), 'a save without a backup can be written over');
+for (const slot of [2, 3, 4]) writeFile(slot, newQuest());
+check(freeSlot() === null, `a locked file counts as free: ${freeSlot()}`);
 check(!('tidebell-backup-1' in stored), 'backup of a save that loads');
 finish();

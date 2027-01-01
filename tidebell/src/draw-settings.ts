@@ -16,7 +16,7 @@ import { clamp } from './grid.ts';
 import { ITEM_SPRITES, ITEMS } from './items.ts';
 import { LANGS, tr } from './lang.ts';
 import { placeName, playTime } from './places.ts';
-import { files, prefs } from './save.ts';
+import { files, isLocked, prefs } from './save.ts';
 import {
   activateRow,
   currentSettings,
@@ -102,6 +102,7 @@ function drawFile(slot: number, y: number, selected: boolean) {
   const color = selected ? GOLD : '#fff';
   drawText(String(slot), 20, y, color);
   if (isPlaying(slot)) fillRect(27, y + 2, 3, 3, '#ef3b4a');
+  if (isLocked(slot)) return drawText(tr('Unreadable'), 34, y, color);
   if (!quest) return drawText(tr('New game'), 34, y, selected ? GOLD : SKY);
   drawIcon('heart', 32, y - 2, [3, 4, 10, 11]);
   drawText(String(quest.max / 2), 43, y, color);

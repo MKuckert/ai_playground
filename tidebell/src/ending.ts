@@ -3,7 +3,7 @@ import { centered, ctx, drawOutlined, fillRect, GOLD, SCREEN_W } from './canvas.
 import { startFade } from './fade.ts';
 import { tr } from './lang.ts';
 import { checkpoint } from './rooms.ts';
-import { drawSea } from './sea.ts';
+import { drawSea, drawShore } from './sea.ts';
 import { SPRITES } from './sprites.ts';
 import { game, player, pressedAny } from './state.ts';
 
@@ -37,7 +37,8 @@ export function updateEnding() {
 export function drawEnding() {
   const ticks = game.endTicks;
   drawSea(game.tick, 'dawn');
-  drawShore(ticks);
+  drawShore(26 + Math.sin(ticks * 0.008) * 7, 4, '#dcb884');
+  for (let x = 0; x < SCREEN_W; x++) fillRect(x, Math.floor(128 + Math.sin(x * 0.04) * 2), 1, 18, '#fbe6a8');
   ctx.drawImage(SPRITES.heroU.normal, 66, 120);
   ctx.drawImage(SPRITES.elder.normal, 84, 118);
   ctx.drawImage(SPRITES.kid.normal, 100, 121 - Math.abs(Math.sin(ticks * 0.12)) * 4);
@@ -57,13 +58,4 @@ function subtitle(ticks: number) {
     return tr('{m} min, {h} hearts, {d} falls', { m: Math.floor(time / 3600), h: max / 2, d: deaths });
   if (ticks > 320 && ticks < 560) return tr('Low water. High water. Low.');
   if (ticks > 60 && ticks < 300) return tr('And the sea breathed out.');
-}
-
-function drawShore(ticks: number) {
-  for (let x = 0; x < SCREEN_W; x++) {
-    const low = 26 + Math.sin(x * 0.05) * 4 + Math.sin(ticks * 0.008) * 7;
-    fillRect(x, Math.floor(144 - low), 1, low + 2, '#dcb884');
-    fillRect(x, Math.floor(144 - low - 2), 1, 2, '#e2f8ff');
-    fillRect(x, Math.floor(128 + Math.sin(x * 0.04) * 2), 1, 18, '#fbe6a8');
-  }
 }

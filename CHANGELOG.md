@@ -12,6 +12,7 @@ Each entry starts with the project it belongs to.
 - Repository: [PUBLIC_TEMPLATE](https://github.com/MKuckert/PUBLIC_TEMPLATE) with agent rules, skills, git hooks and CI checks.
 - Repository: a project with a `tsconfig.json` is compiled from TypeScript by the build and checked by `make check`. Needs Node 22.18.
 - Repository: `versioned` in `project.json` publishes files under names that change with their content.
+- Tidebell 0.8: a new game opens with a short intro: how the island lost its bell. Any button skips it.
 
 ### Changed
 

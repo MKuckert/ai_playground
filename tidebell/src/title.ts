@@ -1,10 +1,10 @@
 import { Sound } from './audio.ts';
-import { ctx, drawOutlined, drawShadow, fillRect, GOLD, SCREEN_W } from './canvas.ts';
+import { ctx, drawOutlined, drawShadow, GOLD, SCREEN_W } from './canvas.ts';
 import { textWidth } from './font.ts';
 import { clamp } from './grid.ts';
 import { tr } from './lang.ts';
 import { anyFile, freeSlot, lastSlot, prefs } from './save.ts';
-import { drawSea } from './sea.ts';
+import { drawSea, drawShore } from './sea.ts';
 import { openSettings, playFile } from './settings.ts';
 import { SPRITES } from './sprites.ts';
 import { game, input } from './state.ts';
@@ -54,11 +54,7 @@ export function drawTitle() {
 }
 
 function drawBeach() {
-  for (let x = 0; x < SCREEN_W; x++) {
-    const height = 14 + Math.sin(x * 0.05) * 3;
-    fillRect(x, Math.floor(144 - height), 1, height + 2, '#fbe6a8');
-    fillRect(x, Math.floor(144 - height - 2), 1, 2, '#e2f8ff');
-  }
+  drawShore(14, 3, '#fbe6a8');
   ctx.drawImage(SPRITES.palm.normal, 132, 104, 32, 32);
   drawShadow(80, 137, 12);
   ctx.drawImage(SPRITES.heroU.normal, 72, 122);

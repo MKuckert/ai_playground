@@ -1,9 +1,10 @@
 import { Sound } from './audio.ts';
 import { nameDial } from './buttons.ts';
 import { CASES, paintCase } from './case.ts';
-import { say, translateDialog } from './dialog.ts';
+import { translateDialog } from './dialog.ts';
 import { startFade } from './fade.ts';
 import { canFullscreen, toggleFullscreen } from './fullscreen.ts';
+import { startIntro } from './intro.ts';
 import { LANGS, setLang, tr } from './lang.ts';
 import { newQuest } from './quest.ts';
 import { resume } from './rooms.ts';
@@ -98,10 +99,7 @@ export function playFile(slot: number) {
     if (file) return resume(structuredClone(file));
     resume(newQuest());
     saveQuest();
-    say([
-      'Murrow Isle. Morning. Ninth day of high water.',
-      'Move with the pad. The hand talks, opens things and turns the page.',
-    ]);
+    startIntro();
   });
 }
 

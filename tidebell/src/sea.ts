@@ -1,8 +1,9 @@
-import { fillRect, SCREEN_W } from './canvas.ts';
+import { fillRect, SCREEN_H, SCREEN_W } from './canvas.ts';
 import { INK } from './sprites.ts';
 
 const SKIES = {
   dusk: { bands: ['#24489a', '#3f70c8', '#7c9ce8', '#f7b0a8', '#ffd8a0'], sun: '#fff0c0' },
+  night: { bands: ['#0f1440', '#18205a', '#243078', '#34459a'], sun: '#fff6d8' },
   dawn: { bands: ['#ff947c', '#ffb47c', '#ffd08a', '#ffe8b0'], sun: '#fff6c8' },
 };
 
@@ -13,6 +14,15 @@ export function drawSea(ticks: number, sky: keyof typeof SKIES) {
   drawWater(ticks);
   drawIsland();
   drawLighthouse(ticks);
+  if (sky === 'night') fillRect(0, 76, SCREEN_W, 70, 'rgba(15,20,64,.5)');
+}
+
+export function drawShore(height: number, waves: number, sand: string) {
+  for (let x = 0; x < SCREEN_W; x++) {
+    const top = SCREEN_H - height - Math.sin(x * 0.05) * waves;
+    fillRect(x, Math.floor(top), 1, SCREEN_H, sand);
+    fillRect(x, Math.floor(top - 2), 1, 2, '#e2f8ff');
+  }
 }
 
 function drawSky({ bands, sun }: (typeof SKIES)[keyof typeof SKIES]) {

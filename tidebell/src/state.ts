@@ -5,6 +5,7 @@ export const game: Game = {
   mode: 'title',
   tick: 0,
   titleRow: 0,
+  introTicks: 0,
   overTicks: 0,
   endTicks: 0,
   slide: null,

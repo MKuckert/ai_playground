@@ -11,7 +11,7 @@ A top-down action adventure for phones, inspired by classic handheld adventures.
 | Start and clock | `main` starts the game, `update` is one tick (60 each second), `state` holds what the game currently is, `fade`, `version`                                               |
 | The island      | `world` (maps, doors, creatures, chests, signs, texts of finds), `tiles` (what can be walked on), `grid`, `rooms` (entering and crossing rooms), `places`                |
 | Rules           | `player`, `sword`, `items`, `interact`, `finds`, `shop`, `story`, `entities`, `creatures`, `foe-moves`, `boss`, `loot`, `combat`, `effects`                              |
-| Screens         | `title`, `menu` (the map), `settings`, `dialog`, `game-over`, `ending`                                                                                                   |
+| Screens         | `title`, `intro`, `menu` (the map), `settings`, `dialog`, `game-over`, `ending`                                                                                          |
 | Drawing         | `draw` picks the screen; `draw-world`, `draw-player`, `draw-entity`, `draw-settings`, `hud`, `sea`; `canvas` has the basics, `font` the letters, `sprites` the pixel art |
 | Tiles           | `paint-tiles`, `island-tiles`, `indoor-tiles`, `tile-kit`                                                                                                                |
 | The handheld    | `input`, `buttons`, `case` (housing colours), `board` (the insides of the clear case), `fullscreen`                                                                      |

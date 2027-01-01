@@ -5,6 +5,7 @@ import { updateEnding } from './ending.ts';
 import { updateEntities } from './entities.ts';
 import { updateFade } from './fade.ts';
 import { updateGameOver } from './game-over.ts';
+import { updateIntro } from './intro.ts';
 import { updateWave } from './items.ts';
 import { openMenu, updateMenu } from './menu.ts';
 import { updatePlayer } from './player.ts';
@@ -15,6 +16,7 @@ import { updateTitle } from './title.ts';
 
 const MODES = {
   title: updateTitle,
+  intro: updateIntro,
   play: updatePlay,
   menu: updateMenu,
   over: updateGameOver,

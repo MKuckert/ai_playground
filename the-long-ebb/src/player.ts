@@ -1,6 +1,7 @@
 import { Sound } from './audio.ts';
 import { camera, cameraFor } from './camera.ts';
 import { ROOM_H, SCREEN_W } from './canvas.ts';
+import { arriveInHush } from './causeway.ts';
 import { hurtPlayer } from './combat.ts';
 import { clamp, DIR, overlap, TILE } from './grid.ts';
 import { interact, unlockDoor } from './interact.ts';
@@ -213,7 +214,7 @@ function useExit() {
   for (const [side, atEdge] of pushed) {
     const exit = atEdge && EXITS[`${game.quest.map}:${fx},${fy}`]?.[side];
     if (!exit) continue;
-    warp(...exit);
+    warp(...exit, game.quest.map === 'causeway' ? arriveInHush : undefined);
     return true;
   }
   return false;

@@ -91,7 +91,7 @@ run(async openPage => {
     await fade();
     await skipIntro();
     check(
-      await p.evaluate(() => ebb.prefs.slot === 4 && ebb.game.quest.shells === 0 && !!ebb.game.dialog),
+      await p.evaluate(() => ebb.prefs.slot === 4 && ebb.game.quest.shells === 20 && !!ebb.game.dialog),
       'no new game in file 4',
     );
     await p.reload();
@@ -134,7 +134,7 @@ run(async openPage => {
     check((await disk()) === before, 'deleted without a yes');
     await row('Delete');
     await row('Yes, delete it');
-    check((await disk()) === before.replace(/,0,0$/, ',-,0'), `wrong file deleted ${await disk()}`);
+    check((await disk()) === before.replace(/,20,20$/, ',-,20'), `wrong file deleted ${await disk()}`);
     for (const n of [1, 2, 3, 4, 6]) {
       await row(n);
       await row('Delete');

@@ -47,14 +47,6 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     Feather: 'Feder',
     'Washed out': 'Fortgespült',
     'Press a button to try again': 'Drück einen Knopf',
-    'Press a button': 'Drück einen Knopf',
-    'The End': 'Ende',
-    'The sea breathed to a bell.': 'Das Meer atmete zur Glocke.',
-    'Then, one night, no bell.': 'Eines Nachts blieb sie still.',
-    'And the sea held its breath.': 'Das Meer hielt den Atem an.',
-    'And the sea breathed out.': 'Und das Meer atmete aus.',
-    'Low water. High water. Low.': 'Ebbe. Flut. Und wieder Ebbe.',
-    '{m} min, {h} hearts, {d} falls': '{m} Min, {h} Herzen, {d} Stürze',
     'Murrow Isle': 'Insel Murrow',
     Home: 'Zuhause',
     'Elder Odd': 'Ältester Odd',
@@ -105,22 +97,55 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     'The Causeway': 'Der Damm',
     Hush: 'Hush',
     'The Sluiceworks': 'Das Schleusenwerk',
-    'Murrow village. South: the beach.': 'Dorf Murrow. Süden: der Strand.',
     'Welcome to Hush. Please keep your voice down.': 'Willkommen in Hush. Bitte leise sprechen.',
-    'Murrow Isle. Morning. The lowest ebb yet.': 'Insel Murrow. Morgen. So tief war die Ebbe noch nie.',
-    'A note from Ma: "Gone down to the beach. Love, Ma."':
-      'Ein Zettel von Ma: "Bin unten am Strand. Kuss, Ma."',
-    "Ma's red scarf, tied to a post. The knot is still tight.":
-      'Mas roter Schal, an einen Pfosten gebunden. Der Knoten sitzt noch fest.',
-    'The ebb goes out further every time, Wren. I do not like it.':
-      'Jede Ebbe geht weiter hinaus, Wren. Das gefällt mir nicht.',
     'Live puffers! You need a proper puffer bag to carry these.':
       'Lebende Knallfische! Dafür brauchst du einen richtigen Fischbeutel.',
     'You got the great key! It opens the great red door.':
       'Du hast den großen Schlüssel! Er öffnet die große rote Tür.',
+    'Continue a Tidebell file?': 'Tidebell-Stand mitnehmen?',
+    'Start without one': 'Ohne Stand starten',
+    '* finished': '* fertig',
+    'The sea breathes to a bell again.': 'Das Meer atmet wieder zur Glocke.',
+    'But each ebb goes out further.': 'Doch jede Ebbe geht weiter hinaus.',
+    'One morning, there was a road.': 'Eines Morgens lag da ein Weg.',
+    'Morning on Murrow Isle. Ma is still not back.': 'Morgen auf Murrow. Ma ist immer noch nicht zurück.',
+    'A note from Ma: "Gone to see about that road. Back by supper. Eat something green."':
+      'Ein Zettel von Ma: "Schau mir mal den Weg an. Bin zum Abendbrot da. Iss was Grünes."',
+    'It is dated the day before yesterday.': 'Er ist von vorgestern.',
+    "A red scarf on a post, fluttering. It is Ma's.":
+      'Ein roter Schal flattert an einem Pfosten. Das ist Mas Schal.',
+    'She went this way.': 'Hier ist sie langgegangen.',
+    'That road goes south to Hush, Wren. Where the bells were cast.':
+      'Der Weg führt nach Süden, Wren. Nach Hush, wo die Glocken gegossen wurden.',
+    'Your ma went to help at their sea wall. She said a day. Ma-days are long.':
+      'Deine Ma hilft dort an der Seemauer. Einen Tag, sagte sie. Ma-Tage sind lang.',
+    'I walked out to the third post. Do not tell anyone. Especially nobody tall.':
+      'Ich war bis zum dritten Pfosten. Sag es keinem. Vor allem keinem Großen.',
+    'Forty years I have fished here. This morning my boat was parked in a field.':
+      'Seit vierzig Jahren fische ich hier. Heute früh stand mein Boot auf einem Acker.',
+    'The field is the sea floor.': 'Der Acker ist der Meeresgrund.',
+    'Psst! Not a sound in here, child. I am Hark. I mind the gate.':
+      'Pst! Hier drin keinen Mucks, Kind. Ich bin Hark. Ich hüte das Tor.',
+    'Nobody in Hush makes a noise, on account of the Listeners.':
+      'In Hush macht niemand Lärm. Wegen der Lauscher.',
+    'They cannot see a thing. They hear all of it.': 'Sehen können sie nichts. Dafür hören sie alles.',
+    'And I know who hung that bell back. Oh, I do. Thank you SO much.':
+      'Und ich weiß, wer die Glocke wieder aufgehängt hat. Oh ja. VIELEN Dank auch.',
+    'Murrow village. South: the beach. Below, in fresh chalk: "AND A ROAD!"':
+      'Dorf Murrow. Süden: der Strand. Darunter frisch mit Kreide: "UND EIN WEG!"',
+    'The sea took your shells.': 'Das Meer nahm die Muscheln.',
+    'The sea took the puffers.': 'Das Meer nahm die Fische.',
+    'The sea took the feather.': 'Das Meer nahm die Feder.',
+    'The sea took the spare hearts.': 'Das Meer nahm die Extraherzen.',
+    'The sea took the sword.': 'Das Meer nahm das Schwert.',
+    'The sea gate slams shut behind you. The whole sea stands behind it.':
+      'Das Seetor kracht hinter dir zu. Dahinter steht das ganze Meer.',
+    'Find Ma. She came to help at the sea wall.': 'Finde Ma. Sie wollte an der Seemauer helfen.',
+    "Follow Ma's road south, off the beach.": 'Folge Mas Weg vom Strand nach Süden.',
+    'Ma took the road south. It starts at the beach.': 'Ma ist auf dem Weg nach Süden. Er beginnt am Strand.',
+    'Ask Elder Odd next door about that road.': 'Frag den Ältesten Odd nebenan nach dem Weg.',
+    'Ma is not back. Look around at home.': 'Ma ist nicht zurück. Sieh dich zu Hause um.',
     'Follow the posts south.': 'Folge den Pfosten nach Süden.',
-    'Find a way through the sea wall.': 'Finde einen Weg durch die Seemauer.',
-    'Something red flutters down on the beach.': 'Unten am Strand flattert etwas Rotes.',
   },
 };
 

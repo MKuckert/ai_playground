@@ -45,4 +45,40 @@ check(isLocked(6), 'a save without a backup can be written over');
 for (const slot of [2, 3, 4]) writeFile(slot, newQuest());
 check(freeSlot() === null, `a locked file counts as free: ${freeSlot()}`);
 check(!('the-long-ebb-backup-1' in stored), 'backup of a save that loads');
+
+// Tidebell saves are only read, and whatever stands in them comes out within bounds.
+const { questFrom, tidebellFiles } = await import('../src/tidebell-saves.ts');
+const old = fields => JSON.stringify({ v: 2, ...fields });
+Object.assign(stored, {
+  'tidebell-save-1': old({
+    max: 999,
+    shells: -5,
+    bombs: 1e9,
+    sword: 7,
+    items: ['feather', 'rocket', 'feather'],
+    won: 3,
+    time: 'long',
+  }),
+  'tidebell-save-2': old({ max: 11, shells: '40', sword: null, items: 'bell' }),
+  'tidebell-save-3': '{"v":',
+  'tidebell-save-4': 'null',
+  'tidebell-save-5': '[1,2]',
+  'tidebell-save-6': old({ max: -1, shells: 12.9, bombs: 3, sword: 2, items: ['bombs'] }),
+});
+const before = JSON.stringify(stored);
+const [wild, odd, low, ...more] = tidebellFiles();
+check(!more.length, 'an unreadable Tidebell save was listed');
+check([wild?.slot, odd?.slot, low?.slot].join() === '1,2,6', 'wrong Tidebell slots');
+const kit = file => JSON.stringify(file?.kit);
+const wanted = (max, shells, bombs, sword, items) => JSON.stringify({ max, shells, bombs, sword, items });
+check(kit(wild) === wanted(16, 0, 10, 2, ['bell', 'feather']), `wild values: ${kit(wild)}`);
+check(kit(odd) === wanted(10, 0, 0, 1, ['bell']), `odd values: ${kit(odd)}`);
+check(kit(low) === wanted(6, 12, 3, 2, ['bell', 'bombs']), `low values: ${kit(low)}`);
+check(wild?.time === 0 && wild.won && !odd?.won, 'time or finished mark wrong');
+const carried = questFrom(newQuest(), wild);
+check(carried.hp === 16 && carried.max === 16 && carried.flags.blamed === 1, 'hearts or blame not carried');
+check(!('blamed' in questFrom(newQuest(), odd).flags), 'blamed without a finished game');
+check(JSON.stringify(stored) === before, 'reading Tidebell saves changed the storage');
+for (let slot = 1; slot <= 6; slot++) delete stored[`tidebell-save-${slot}`];
+check(tidebellFiles().length === 0, 'Tidebell files out of nowhere');
 finish();

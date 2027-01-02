@@ -81,13 +81,6 @@ export const SONGS = {
     'Dm Bb Gm A Dm Bb Em A',
     'D4/2 F4/2 A4/4 | -/2 Bb4/2 A4/4 | G4/2 Bb4/2 D5/3 C#5 | A4/8 | D5/3 C5 A4/4 | F4/2 G4/2 Bb4/4 | B4/2 G4/2 E4/4 | C#4/8',
   ),
-  end: song(
-    230,
-    6,
-    'D G Em A D G A D',
-    'F#5/4 E5/2 | D5/3 B4/3 | G4/2 B4/2 E5/2 | C#5/6 | D5/2 F#5/2 A5/2 | G5/2 E5/2 B4/2 | C#5/3 E5/3 | D5/6',
-    { soft: true },
-  ),
 };
 
 export type SongName = keyof typeof SONGS;

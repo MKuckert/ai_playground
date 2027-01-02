@@ -67,7 +67,7 @@ const ALL_MAPS = {
     h: 5,
     rooms: {
       '2,0': room(
-        `QQQQQggQQQQQ QQQQQ::QQQQQ R...,::....R R.,..::..,.R R..b.::.*..R R.*..::.b..R R...S::....R R,...::...,R R....::....R RRRRR::RRRRR`,
+        `QQQQQggQQQQQ QQQQQ::QQQQQ R...,::....R R.,..::..,.R R..b.::.*..R R.*..::....R R...S::....R R,...::...,R R....::....R RRRRR::RRRRR`,
       ),
     },
   },
@@ -142,6 +142,10 @@ export type Spawn =
   | [type: 'chest', tx: number, ty: number, find: Find, condition?: 'clear'];
 
 export const SPAWN: Partial<Record<`${MapId}:${number},${number}`, Spawn[]>> = {
+  'north:0,0': [
+    ['npc', 8, 7, 'kid'],
+    ['npc', 3, 5, 'fisher'],
+  ],
   'north:0,1': [
     ['npc', 4, 8, 'scarf'],
     ['crab', 2, 4],
@@ -152,12 +156,13 @@ export const SPAWN: Partial<Record<`${MapId}:${number},${number}`, Spawn[]>> = {
     ['crab', 6, 20],
     ['crab', 6, 27],
   ],
+  'south:2,0': [['npc', 8, 5, 'warden']],
   'home:0,0': [['npc', 8, 2, 'note']],
   'elder:0,0': [['npc', 5, 2, 'elder']],
 };
 
 export const SIGNS: Record<string, string> = {
-  'north:10,5': 'Murrow village. South: the beach.',
+  'north:10,5': 'Murrow village. South: the beach. Below, in fresh chalk: "AND A ROAD!"',
   'south:28,6': 'Welcome to Hush. Please keep your voice down.',
 };
 

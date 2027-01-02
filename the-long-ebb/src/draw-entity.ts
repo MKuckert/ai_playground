@@ -70,16 +70,10 @@ function drawNote({ x, y }: Npc) {
   fillRect(x + 6, y + 7, 4, 1, '#8c98cc');
 }
 
-// Ma's scarf, tied round the top of a post and stirring in the wind.
+// Ma's scarf on its post, stirring in the wind.
 function drawScarf({ x, y }: Npc) {
   drawShadow(x + 8, y + 15, 8);
-  fillRect(x + 5, y + 2, 6, 13, INK);
-  fillRect(x + 6, y + 3, 4, 11, '#8a5638');
-  fillRect(x + 4, y + 4, 8, 4, '#a8283a');
-  fillRect(x + 5, y + 5, 6, 2, '#ea4b35');
-  const lift = slowStep();
-  fillRect(x + 10, y + 6 - lift, 5, 3, '#ea4b35');
-  fillRect(x + 13, y + 8 - lift, 2, 4, '#a8283a');
+  drawSprite(slowStep() ? 'scarf2' : 'scarf', x, y);
 }
 
 export const drawEntity = (e: Entity) => (DRAW[e.type] as Handler<Entity>)(e);

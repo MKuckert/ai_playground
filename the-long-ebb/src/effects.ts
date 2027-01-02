@@ -24,7 +24,7 @@ export function updateParticles() {
   for (const p of game.particles) {
     p.x += p.vx;
     p.y += p.vy;
-    p.vy += 0.06;
+    if (!('sprite' in p)) p.vy += 0.06;
     p.life--;
   }
   game.particles = game.particles.filter(p => p.life > 0);

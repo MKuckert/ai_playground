@@ -10,7 +10,7 @@ export type Rect = [x: number, y: number, w: number, h: number];
 export type Direction = 'U' | 'D' | 'L' | 'R';
 export type Direction8 = Direction | 'UR' | 'UL' | 'DL' | 'DR';
 
-export type Person = 'note' | 'scarf' | 'elder' | 'shop';
+export type Person = 'note' | 'scarf' | 'elder' | 'kid' | 'fisher' | 'warden' | 'shop';
 
 export type Button = 'up' | 'down' | 'left' | 'right' | 'A' | 'B' | 'start' | 'settings' | Item;
 
@@ -129,8 +129,15 @@ export interface Shot {
 
 export type Particle = { x: number; y: number; vx: number; vy: number; life: number } & (
   | { ring: true }
-  | { ring?: false; color: string; size: number }
+  | { ring?: false; sprite: SpriteName }
+  | { ring?: false; sprite?: undefined; color: string; size: number }
 );
+
+// The wave in which the sea takes one of Wren's things, and the tick at which it reaches Wren.
+export interface Theft {
+  ticks: number;
+  hitAt: number;
+}
 
 export type Changes = Record<string, string>;
 
@@ -183,7 +190,7 @@ export interface Wave {
   y: number;
 }
 
-export type SettingsPage = 'main' | 'files' | 'file' | 'delete';
+export type SettingsPage = 'main' | 'files' | 'file' | 'delete' | 'carry';
 
 export interface Settings {
   page: SettingsPage;
@@ -194,12 +201,12 @@ export interface Settings {
 
 export interface Game {
   quest: Quest;
-  mode: 'title' | 'intro' | 'play' | 'menu' | 'over' | 'end';
+  mode: 'title' | 'intro' | 'play' | 'menu' | 'over';
   tick: number;
   titleRow: number;
   introTicks: number;
   overTicks: number;
-  endTicks: number;
+  theft: Theft | null;
   slide: Slide | null;
   fade: Fade | null;
   dialog: Dialog | null;

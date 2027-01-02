@@ -26,6 +26,7 @@ import {
   type SettingsRow,
   settingsRows,
 } from './settings.ts';
+import { tidebellFiles } from './tidebell-saves.ts';
 import type { Settings, SettingsPage } from './types.ts';
 import { VERSION } from './version.ts';
 
@@ -46,6 +47,7 @@ const HEADINGS: Record<SettingsPage, (file: number) => string> = {
   main: () => tr('Settings'),
   files: () => tr('Save files'),
   delete: (file: number) => tr('Delete file {n}?', { n: file }),
+  carry: () => tr('Continue a Tidebell file?'),
   file(file: number) {
     const quest = files[file - 1];
     return quest ? `${file}: ${placeName({ ...quest, ...quest.cp })}` : String(file);
@@ -82,7 +84,8 @@ export function drawSettings({ page, file, row: selected }: Settings) {
   drawText(heading, centered(heading), top + 7, GOLD);
   settingsRows().forEach((row, i) => {
     if (i === selected) fillRect(LEFT + 4, rowY(i), RIGHT - LEFT - 8, 14, '#28509c');
-    if (typeof row === 'number') drawFile(row, rowY(i) + 4, i === selected);
+    if (typeof row === 'number')
+      (page === 'carry' ? drawTidebellFile : drawFile)(row, rowY(i) + 4, i === selected);
     else drawOption(row, rowY(i) + 4, i === selected);
   });
   const version = `Version ${VERSION}`;
@@ -113,5 +116,18 @@ function drawFile(slot: number, y: number, selected: boolean) {
     if (quest.items.includes(item)) drawSprite(ITEM_SPRITES[item], 70 + i * 15, y - 5);
   });
   const time = playTime(quest);
+  drawText(time, RIGHT - 6 - textWidth(time), y, color);
+}
+
+// Play time, hearts, and a star for a game that was finished.
+function drawTidebellFile(slot: number, y: number, selected: boolean) {
+  const old = tidebellFiles().find(file => file.slot === slot);
+  if (!old) return;
+  const color = selected ? GOLD : '#fff';
+  drawText(String(slot), 20, y, color);
+  drawIcon('heart', 32, y - 2, [3, 4, 10, 11]);
+  drawText(String(old.kit.max / 2), 43, y, color);
+  if (old.won) drawText(tr('* finished'), 62, y, GOLD);
+  const time = playTime(old);
   drawText(time, RIGHT - 6 - textWidth(time), y, color);
 }

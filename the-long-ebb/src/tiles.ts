@@ -66,8 +66,13 @@ function drawnTile(x: number, y: number): string | undefined {
   return row?.at(x % ROOM_COLS);
 }
 
+// Nothing opens the way back: the sea is over whatever was there.
+const isDrowned = (x: number, y: number) =>
+  game.quest.map === 'causeway' && y >= 0 && y < game.quest.flood && x >= 0 && x < ROOM_COLS;
+
 export function tileAt(x: number, y: number, changes = game.roomChanges): Tile {
   const key = tileKey(x, y);
+  if (isDrowned(x, y)) return 'W';
   return changes[key] || game.quest.mod[key] || drawnTile(x, y);
 }
 

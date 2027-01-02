@@ -92,7 +92,8 @@ function chest(at: At, id: string, item: Find, condition?: 'clear'): Chest {
 
 function creatureAppears(type: Foe['type'], tx: number, ty: number) {
   if (isCleared() && isIndoors()) return false;
-  if (!game.quest.sword) return false;
+  // Without a sword the causeway belongs to the sea alone.
+  if (game.quest.map === 'causeway' && !game.quest.sword) return false;
   return type === 'bat' || !isSolid(roomTile(tx, ty), true);
 }
 
@@ -105,7 +106,15 @@ function pushBlocks(): Block[] {
   );
 }
 
-export function warp(map: MapId, rx: number, ry: number, x: number, y: number, dir: Direction) {
+export function warp(
+  map: MapId,
+  rx: number,
+  ry: number,
+  x: number,
+  y: number,
+  dir: Direction,
+  arrive?: () => void,
+) {
   if (game.fade) return;
   Sound.fx('door');
   startFade(() => {
@@ -116,7 +125,8 @@ export function warp(map: MapId, rx: number, ry: number, x: number, y: number, d
     clearBushesAt(x, y);
     if (playerOnWater() && playerBlocked(x, y)) turnTide();
     if (playerBlocked(x, y)) console.warn('blocked arrival', map, rx, ry);
-    announceRoom();
+    announce(currentMap().name);
+    arrive?.();
     checkpoint();
   });
 }
@@ -125,8 +135,8 @@ export const turnTide = () => {
   game.quest.tide = 1 - game.quest.tide;
 };
 
-function announceRoom() {
-  game.roomName = currentMap().name;
+export function announce(text: string) {
+  game.roomName = text;
   game.roomNameTicks = ROOM_NAME_TICKS;
 }
 
@@ -148,6 +158,7 @@ export function resume(quest: Quest) {
     dialog: null,
     heldUp: null,
     wave: null,
+    theft: null,
     slide: null,
     particles: [],
     pendingButton: null,
@@ -158,7 +169,7 @@ export function resume(quest: Quest) {
   enterRoom(rx, ry);
   clearBushesAt(x, y);
   game.mode = 'play';
-  announceRoom();
+  announce(currentMap().name);
 }
 
 function unstick() {

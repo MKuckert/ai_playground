@@ -20,11 +20,13 @@ import {
   writeFile,
 } from './save.ts';
 import { closeSettings, game, input } from './state.ts';
+import { questFrom, type TidebellFile, tidebellFiles } from './tidebell-saves.ts';
 import type { Settings, SettingsPage } from './types.ts';
 
 type Row = 'Language' | 'Sound' | 'Fullscreen' | 'Case' | 'Save files' | 'Delete';
-type RowWithOwnSound = 'Back' | 'No, keep it' | 'Play' | 'Copy' | 'Copy (no free file)' | 'Yes, delete it';
-// A number is a save file.
+type RowWithOwnSound =
+  'Back' | 'No, keep it' | 'Play' | 'Copy' | 'Copy (no free file)' | 'Yes, delete it' | 'Start without one';
+// A number is a save file: one of Tidebell's on the page that asks for one.
 export type SettingsRow = number | Row | RowWithOwnSound;
 
 const ADJUSTABLE: SettingsRow[] = ['Language', 'Sound', 'Fullscreen', 'Case'];
@@ -51,6 +53,7 @@ const ROWS: Record<SettingsPage, () => SettingsRow[]> = {
     'Back',
   ],
   delete: () => ['No, keep it', 'Yes, delete it'],
+  carry: () => [...tidebellFiles().map(file => file.slot), 'Start without one'],
 };
 
 export const settingsRows = () => ROWS[currentSettings().page]();
@@ -90,6 +93,16 @@ export function goBack() {
 }
 
 export function playFile(slot: number) {
+  const file = files[slot - 1];
+  if (!file && tidebellFiles().length) {
+    openSettings('carry');
+    currentSettings().file = slot;
+    Sound.fx('ok');
+  } else startFile(slot);
+}
+
+// Loads the file in a slot, or starts a new game there, which may go on from a Tidebell file.
+function startFile(slot: number, old?: TidebellFile) {
   if (game.quest && game.mode !== 'title') saveQuest();
   game.settings = null;
   Sound.fx('secret');
@@ -97,7 +110,7 @@ export function playFile(slot: number) {
     setPref('slot', slot);
     const file = files[slot - 1];
     if (file) return resume(structuredClone(file));
-    resume(newQuest());
+    resume(old ? questFrom(newQuest(), old) : newQuest());
     saveQuest();
     startIntro();
   });
@@ -121,6 +134,12 @@ const hasOwnSound = (row: Row | RowWithOwnSound): row is RowWithOwnSound => row 
 
 export function activateRow(row: SettingsRow, direction = 1) {
   if (typeof row === 'number') {
+    const { page, file } = currentSettings();
+    if (page === 'carry')
+      return startFile(
+        file,
+        tidebellFiles().find(old => old.slot === row),
+      );
     if (isLocked(row)) return Sound.fx('no');
     if (!files[row - 1]) return playFile(row);
     showPage('file');
@@ -132,6 +151,7 @@ export function activateRow(row: SettingsRow, direction = 1) {
 
 const ACTIONS_WITH_OWN_SOUND: Record<RowWithOwnSound, (file: number) => void> = {
   Back: goBack,
+  'Start without one': file => startFile(file),
   'No, keep it': goBack,
   Play(file) {
     if (!isPlaying(file)) return playFile(file);

@@ -109,6 +109,10 @@ const EFFECTS = {
     tone(220, t, 0.18, 'sawtooth', 0.12, 80);
   },
   cut: (t: number) => noise(t, 0.12, 0.2, 2200),
+  splash(t: number) {
+    noise(t, 0.7, 0.35, 700);
+    noise(t + 0.25, 0.5, 0.25, 1800);
+  },
   heart(t: number) {
     tone(880, t, 0.06, 'square', 0.06);
     tone(1320, t + 0.06, 0.1, 'square', 0.06);

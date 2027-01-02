@@ -93,7 +93,8 @@ function crab(e: Crab, { distance }: Target) {
 }
 
 function spit(e: Crab) {
-  if (e.dead || !game.entities.includes(e) || game.mode !== 'play' || game.dialog || game.slide) return;
+  if (e.dead || !game.entities.includes(e) || game.mode !== 'play' || game.dialog || game.slide || game.theft)
+    return;
   const [dx, dy] = DIR[towards(player.x - e.x, player.y - e.y)];
   shoot(e.x + 8, e.y + 8, dx * 1.25, dy * 1.25);
 }

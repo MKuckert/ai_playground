@@ -7,7 +7,7 @@ export const game: Game = {
   titleRow: 0,
   introTicks: 0,
   overTicks: 0,
-  endTicks: 0,
+  theft: null,
   slide: null,
   fade: null,
   dialog: null,

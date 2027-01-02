@@ -116,6 +116,38 @@ export function showButton(name: ButtonOnCase) {
   );
 }
 
+// The reverse of landing: a button the sea takes pops off the housing and falls out of the page.
+export function dropButton(name: ButtonOnCase) {
+  const button = itemButton(name);
+  if (button.hidden || reducedMotion.matches) return;
+  const loose = button.cloneNode(true) as HTMLButtonElement;
+  loose.removeAttribute('data-b');
+  loose.setAttribute('aria-hidden', 'true');
+  loose.tabIndex = -1;
+  const icon = loose.querySelector('canvas') as HTMLCanvasElement;
+  context2d(icon).drawImage(button.querySelector('canvas') as HTMLCanvasElement, 0, 0);
+  const { offsetLeft: left, offsetTop: top, offsetWidth: width } = button;
+  Object.assign(loose.style, {
+    left: `${left}px`,
+    top: `${top}px`,
+    right: 'auto',
+    width: `${width}px`,
+    zIndex: '3',
+    pointerEvents: 'none',
+  });
+  loose.className = `loose ${name}`;
+  button.after(loose);
+  loose.animate(
+    [
+      { transform: 'none', easing: 'ease-out' },
+      { transform: 'translate(0,-22%) scale(1.15) rotate(-10deg)', offset: 0.3, easing: 'ease-in' },
+      { transform: 'translate(20%,100vh) rotate(160deg)' },
+    ],
+    { duration: LANDING_MS },
+  ).onfinish = () => loose.remove();
+  Sound.fx('push');
+}
+
 export function landButton() {
   const button = game.shownButton;
   if (!button) return;

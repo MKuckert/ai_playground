@@ -1,7 +1,7 @@
 import { Sound } from './audio.ts';
+import { updateCauseway, updateTheft } from './causeway.ts';
 import { updateDialog } from './dialog.ts';
 import { updateParticles } from './effects.ts';
-import { updateEnding } from './ending.ts';
 import { updateEntities } from './entities.ts';
 import { updateFade } from './fade.ts';
 import { updateGameOver } from './game-over.ts';
@@ -20,7 +20,6 @@ const MODES = {
   play: updatePlay,
   menu: updateMenu,
   over: updateGameOver,
-  end: updateEnding,
 };
 
 export function update() {
@@ -43,6 +42,7 @@ function updatePlay() {
   game.quest.time++;
   if (game.dialog) return updateDialog(game.dialog);
   if (game.wave) return updateWave(game.wave);
+  if (game.theft) return updateTheft(game.theft);
   if (game.slide) return updateSlide(game.slide);
   if (input.hit.start) return openMenu();
   if (game.hitStop > 0) {
@@ -51,5 +51,7 @@ function updatePlay() {
   }
   updatePlayer();
   const interrupted = game.dialog || game.wave || game.slide || game.fade || game.mode !== 'play';
-  if (!interrupted) updateEntities();
+  if (interrupted) return;
+  updateCauseway();
+  if (!game.theft) updateEntities();
 }

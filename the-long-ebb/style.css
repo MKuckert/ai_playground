@@ -255,7 +255,8 @@ button:focus-visible {
   fill: #8dff6a;
   filter: drop-shadow(0 0 1.5px #4dff3a);
 }
-.ab [data-b="bombs"]::before {
+.ab [data-b="bombs"]::before,
+.ab .loose.bombs::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -266,7 +267,8 @@ button:focus-visible {
     inset 0 3px 0 var(--button-light),
     0 3px 0 var(--button-edge);
 }
-.ab [data-b="bombs"] {
+.ab [data-b="bombs"],
+.ab .loose.bombs {
   background: none;
   box-shadow: none;
 }
@@ -281,7 +283,8 @@ button:focus-visible {
 .ab [data-b="bombs"].on canvas {
   transform: translateY(3px);
 }
-.ab [data-b="bombs"] canvas {
+.ab [data-b="bombs"] canvas,
+.ab .loose.bombs canvas {
   position: relative;
   z-index: 2;
 }

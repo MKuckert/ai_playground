@@ -37,7 +37,8 @@ run(async openPage => {
       const [rx, ry] = roomAt(fx, fy, MAPS[map]);
       const s = T.newQuest();
       const at = { map, rx, ry, x: (fx - rx) * 192 + x, y: (fy - ry) * 160 + y, tide };
-      Object.assign(s, { cp: at });
+      // The sea's thefts would stop Wren mid-step; crossing.js covers them.
+      Object.assign(s, { cp: at, flags: { taken: 5 } });
       T.resume(s);
       tick(2);
     };

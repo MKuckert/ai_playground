@@ -14,23 +14,34 @@ const WIDTH_LIMITS = [
   [120, ['Copy (no free file)', 'Delete file {n}?', 'Yes, delete it', 'No, keep it', 'Save files']],
   [20, ['Yes']],
   [21, ['No']],
-  [94, ['Washed out', 'The End']],
+  [94, ['Washed out']],
+  [160, ['Continue a Tidebell file?']],
+  [120, ['Start without one']],
+  [60, ['* finished']],
+  // The banner under the top edge, with its frame.
+  [
+    178,
+    [
+      'The sea took your shells.',
+      'The sea took the puffers.',
+      'The sea took the feather.',
+      'The sea took the spare hearts.',
+      'The sea took the sword.',
+    ],
+  ],
   [186, ['Unfinished']],
   [
     188,
     [
       'Press a button to try again',
-      'The sea breathed to a bell.',
-      'Then, one night, no bell.',
-      'And the sea held its breath.',
-      'And the sea breathed out.',
-      'Low water. High water. Low.',
-      '{m} min, {h} hearts, {d} falls',
+      'The sea breathes to a bell again.',
+      'But each ebb goes out further.',
+      'One morning, there was a road.',
     ],
   ],
 ];
-const LONGEST_VALUES = { n: 6, m: 120, h: 12, d: 10 };
-const MAP_HINT = /^(Follow the posts|Find a way|Something red)/;
+const LONGEST_VALUES = { n: 6 };
+const MAP_HINT = /^(Follow the posts|Find Ma|Follow Ma|Ma took|Ask Elder|Ma is not back)/;
 
 const withoutComments = code => code.replace(/(^|\s)\/\/.*$/gm, '').replace(/\/\*.*?\*\//gs, '');
 
@@ -70,7 +81,7 @@ function checkFit(lang) {
   for (const n of placeNames)
     check(textWidth(`${tr(n)} C4`) + textWidth('99:59') <= 162, `${lang}: map heading too wide: ${n}`);
   const hints = sentences.filter(s => MAP_HINT.test(s));
-  check(hints.length === 3, `found ${hints.length} of 3 map hints`);
+  check(hints.length === 6, `found ${hints.length} of 6 map hints`);
   for (const s of hints)
     check(wrapText(tr(s), DIALOG_WIDTH).length <= 4, `${lang}: map hint over 4 lines: ${s}`);
 }
@@ -139,7 +150,7 @@ run(async openPage => {
   await key('KeyX');
   await key('Escape');
   check(
-    await p.evaluate(() => ebb.game.dialog.pages[0].join(' ').startsWith('Murrow Isle. Morning')),
+    await p.evaluate(() => ebb.game.dialog.pages[0].join(' ').startsWith('Morning on Murrow Isle')),
     'open dialogue not translated',
   );
   await p.evaluate(() => ebb.setPref('lang', 'de'));

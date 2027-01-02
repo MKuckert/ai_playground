@@ -10,6 +10,17 @@ const PALETTES: Record<string, Record<string, string>> = {
   kid: { k: INK, h: '#d8602c', s: '#ffd9b0', c: '#38a878', b: '#ffd9b0' },
   fisher: { k: INK, h: '#3a5ab0', s: '#c98a5c', c: '#e8e0d0', b: '#4a2e2a' },
   shop: { k: INK, h: '#4a2e5a', s: '#a86a48', c: '#f0a030', b: '#a86a48' },
+  warden: {
+    k: INK,
+    h: '#28509c',
+    s: '#ffd0a0',
+    g: '#d8e4f4',
+    c: '#6a7a4a',
+    f: '#c06a8a',
+    y: '#ffe45c',
+    m: '#9aa6d0',
+  },
+  scarf: { k: INK, t: '#8a5638', l: '#f0bc80', r: '#ea4b35', d: '#a8283a' },
   tree: { d: '#17513f', m: '#2f9a4e', l: '#8edb5a', k: INK, t: '#a5683a' },
   palm: { d: '#17513f', m: '#35a85a', l: '#a6e868', k: '#4a2a30', t: '#c98a50', o: '#8a5638' },
   item: {
@@ -77,6 +88,18 @@ const PIXELS = {
   guard: [
     'guard',
     '....kkkk ...kggll ..kgggll ..kggggg ..kgkkkk ..kgkekk ..kgkkkk .kkkgggg klgkkkkk kggkglgg kggkgggg .kkkkkkk ...kgggg ...kggkk ..kgggk. ..kkkkk.',
+  ],
+  warden: [
+    'warden',
+    '................ .....kkkk....... ....khhhhk...... ...khhhhhhk..... ..kkkkkkkkkk.... ...kskssksk..... ...kssssssk..... ..kggsggsggk.... .kcggggggggck... kccggggggggcckk. kcccggggggcckmmk ksccccggcccskyyk .kcccccccccckyyk .kccccccccckkmmk ..kkkk..kkkk.... .kfffk..kfffk...',
+  ],
+  scarf: [
+    'scarf',
+    '................ .....kkkk....... .....kllk....... ....kkttkkkk.... ....krrrrrrrkk.. ....kddrrrrrrrk. ....kkttkkkrrrrk .....kttk..kkrrk .....kttk....kdk .....kltk.....k. .....kttk....... .....kttk....... .....kltk....... .....kttk....... ....kkttkk...... ...kkkkkkkk.....',
+  ],
+  scarf2: [
+    'scarf',
+    '................ .....kkkk....... .....kllk....kk. ....kkttkkkkkrrk ....krrrrrrrrrrk ....kddrrrrrrdk. ....kkttkkkkkk.. .....kttk....... .....kttk....... .....kltk....... .....kttk....... .....kttk....... .....kltk....... .....kttk....... ....kkttkk...... ...kkkkkkkk.....',
   ],
   npc: [
     'kid',

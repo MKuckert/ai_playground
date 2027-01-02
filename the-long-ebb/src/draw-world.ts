@@ -1,5 +1,6 @@
 import { camera } from './camera.ts';
 import { ctx, drawBox, drawSprite, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
+import { drawTheft } from './causeway.ts';
 import { drawEntity } from './draw-entity.ts';
 import { drawPlayer } from './draw-player.ts';
 import { textWidth } from './font.ts';
@@ -7,7 +8,7 @@ import { ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
 import { tr } from './lang.ts';
 import { drawTile } from './paint-tiles.ts';
 import { ROOM_NAME_TICKS } from './rooms.ts';
-import { INK } from './sprites.ts';
+import { INK, type SpriteName } from './sprites.ts';
 import { game, player } from './state.ts';
 import { currentMap, currentRoom, isPlateDown, roomHas, roomSize, shuttersOpen, tileAt } from './tiles.ts';
 import type { Entity, Particle, Room, Slide, Wave } from './types.ts';
@@ -30,6 +31,7 @@ export function drawWorld() {
   for (const s of game.shots) drawSprite('bubble', s.x - 4, s.y - 4, { flip: (game.tick >> 3) % 2 === 1 });
   for (const p of game.particles) drawParticle(p);
   if (game.wave) drawWave(game.wave);
+  if (game.theft) drawTheft(game.theft, x, y);
   ctx.restore();
   if (game.roomNameTicks > 0 && !game.dialog) drawRoomName();
 }
@@ -102,9 +104,19 @@ function strokeCircle(x: number, y: number, radius: number, width: number, color
   ctx.stroke();
 }
 
+// Something the sea carries off, bobbing on its own ripple.
+function drawAfloat(sprite: SpriteName, x: number, y: number) {
+  const bob = Math.round(Math.sin(game.tick * 0.15) * 1.5);
+  fillRect(Math.round(x) - 1, Math.round(y) + 14, 18, 2, '#7cc0fa');
+  fillRect(Math.round(x) + 2, Math.round(y) + 16, 12, 1, '#e2f8ff');
+  drawSprite(sprite, x, y + bob);
+}
+
 function drawParticle(p: Particle) {
   if (p.ring) strokeCircle(p.x, p.y, (15 - p.life) * 2.2, 3, p.life % 2 ? '#fff' : '#ffe45c');
-  else fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size, p.color);
+  else if (p.sprite) {
+    if (p.life > 30 || p.life % 6 < 3) drawAfloat(p.sprite, p.x, p.y);
+  } else fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size, p.color);
 }
 
 function drawWave({ x, y, radius }: Wave) {

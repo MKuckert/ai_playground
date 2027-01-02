@@ -23,7 +23,7 @@ export const placeName = (at: Checkpoint = { ...game.quest, x: player.x, y: play
   return `${name} ${COLUMN_LETTERS[rx]}${ry + 1}`;
 };
 
-export const playTime = (quest = game.quest) => {
+export const playTime = (quest: { time: number } = game.quest) => {
   const minutes = Math.floor(quest.time / TICKS_PER_MINUTE);
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 };

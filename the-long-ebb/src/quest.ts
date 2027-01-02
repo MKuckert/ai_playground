@@ -25,6 +25,8 @@ export interface Quest extends Checkpoint {
   sword: number;
   items: Item[];
   keys: Record<DungeonId, number>;
+  // Rows at the top of the causeway that the sea has closed over.
+  flood: number;
   boss: number;
   flags: Record<string, number>;
   mod: Changes;
@@ -48,11 +50,12 @@ export const newQuest = (): Quest => ({
   tide: 0,
   hp: 6,
   max: 6,
-  shells: 0,
+  shells: 20,
   bombs: 5,
   sword: 1,
   items: ['bell', 'bombs', 'feather'],
   keys: { sluice: 0 },
+  flood: 0,
   boss: 0,
   flags: {},
   mod: {},

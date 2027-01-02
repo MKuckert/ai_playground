@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["tidebell/**", "tools/**", "*.json", "!**/_site", "!package-lock.json"]
+    "includes": ["tidebell/**", "the-long-ebb/**", "tools/**", "*.json", "!**/_site", "!package-lock.json"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -33,6 +33,12 @@
       "includes": ["tidebell/test/**"],
       "javascript": {
         "globals": ["tidebell", "B"]
+      }
+    },
+    {
+      "includes": ["the-long-ebb/test/**"],
+      "javascript": {
+        "globals": ["ebb", "bot", "hush", "works", "arena", "outdoors"]
       }
     }
   ]

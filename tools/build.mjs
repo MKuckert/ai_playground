@@ -11,10 +11,11 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { basename, extname, join, resolve } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
-const out = join(root, '_site');
+const outputArgument = process.argv[2];
+const out = resolve(outputArgument ?? join(root, '_site'));
 const SKIP = new Set(['node_modules', 'test', 'project.json', 'package.json', 'tsconfig.json', 'README.md']);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -59,8 +60,10 @@ function publishUnderVersionedNames(dir, names) {
   writeFileSync(page, html);
 }
 
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out);
+if (outputArgument === undefined) rmSync(out, { recursive: true, force: true });
+else if (outputArgument === '' || (existsSync(out) && readdirSync(out).length))
+  throw new Error(`the output folder must be new or empty: "${outputArgument}"`);
+mkdirSync(out, { recursive: true });
 for (const p of projects) {
   for (const key of ['title', 'description'])
     if (!p[key]) throw new Error(`${p.dir}/project.json needs "${key}"`);
@@ -79,6 +82,7 @@ for (const p of projects) {
 }
 
 const bands = projects
+  .filter(p => !p.hidden)
   .map(
     p => `<a class="band" href="${esc(encodeURIComponent(p.dir))}/" style="background:${esc(p.background ?? '#fff')};color:${esc(p.text ?? '#14213a')}">
   <div><h2>${esc(p.title)}</h2><p>${esc(p.description)}</p><b style="background:${esc(p.text ?? '#14213a')};color:${esc(p.background ?? '#fff')}">${esc(p.action ?? 'Open')}</b></div>

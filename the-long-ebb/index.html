@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tidebell 2: The Long Ebb</title>
+<meta name="claude:search" content="The Long Ebb is the unfinished successor of Tidebell, a top-down action adventure game inspired by classic handheld adventures. The player crosses a drowned causeway to a town behind a sea wall, and rings a bell to raise or lower the tide. Pixel art in a yellow handheld with touch pad and one button per item; also plays with a keyboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="description" content="An unfinished pixel-art adventure: the sea goes out further every time. Plays on phones and keyboards.">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="guts" aria-hidden="true" hidden></canvas>
+<main>
+  <div class="glass"><div id="bay"><canvas id="screen" width="192" height="176" role="img" data-l="The Long Ebb game screen" aria-label="The Long Ebb game screen"></canvas></div></div>
+  <div id="pad" role="group" data-l="Direction pad" aria-label="Direction pad"><i class="h"></i><i class="v"></i><i class="c"></i><b data-b="up"></b><b data-b="down"></b><b data-b="left"></b><b data-b="right"></b></div>
+  <div class="ab"><button type="button" data-b="bombs" hidden><svg viewBox="-66 -66 132 132" aria-hidden="true"><circle r="66"/></svg><canvas width="16" height="16"></canvas></button><button type="button" data-b="A" data-l="Talk, open or swing sword" aria-label="Talk, open or swing sword"><canvas width="16" height="16"></canvas></button><button type="button" data-b="bell" data-l="Ring the bell" aria-label="Ring the bell" hidden><canvas width="16" height="16"></canvas></button><button type="button" data-b="feather" data-l="Hop" aria-label="Hop" hidden><canvas width="16" height="16"></canvas></button></div>
+  <div class="bar"><button type="button" data-b="start" data-t="Map">Map</button><button type="button" data-b="settings" id="settings" data-t="Settings">Settings</button></div>
+  <div class="keys"><span data-t="Arrows or WASD to move. X is the hand and sword, Z the bell, C the puffers, V the feather. Enter opens the map, Esc the settings."></span></div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

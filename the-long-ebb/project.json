@@ -1,0 +1,9 @@
+{
+  "title": "The Long Ebb",
+  "description": "The successor of Tidebell: the sea goes out further every time. Unfinished.",
+  "action": "Play The Long Ebb",
+  "hidden": true,
+  "versioned": ["js", "style.css"],
+  "background": "#ffd02e",
+  "text": "#1b1233"
+}

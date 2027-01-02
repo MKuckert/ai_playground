@@ -1,0 +1,10 @@
+{
+  "name": "Tidebell 2: The Long Ebb",
+  "short_name": "Tidebell 2",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#ffd02e",
+  "theme_color": "#1b1233",
+  "icons": [{ "src": "icon.png", "sizes": "192x192", "type": "image/png" }]
+}

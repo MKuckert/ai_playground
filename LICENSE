@@ -8,7 +8,8 @@ full text follows.
 
 Exception: third-party files keep their own licenses. At present these
 are fonts under the SIL Open Font License 1.1: Pixelify Sans in tidebell/fonts
-(see tidebell/fonts/OFL.txt), Chango and Nunito in clay-critters/fonts (see
+(see tidebell/fonts/OFL.txt) and the-long-ebb/fonts (see
+the-long-ebb/fonts/OFL.txt), Chango and Nunito in clay-critters/fonts (see
 clay-critters/fonts/OFL-Chango.txt and clay-critters/fonts/OFL-Nunito.txt), and
 Lilita One and Nunito in pug-pile/fonts (see pug-pile/fonts/OFL-lilita-one.txt
 and pug-pile/fonts/OFL-nunito.txt).

@@ -3,7 +3,7 @@ import type { SongName } from './songs.ts';
 import type { SpriteName } from './sprites.ts';
 import type { Direction, Foe, Person, Rect } from './types.ts';
 
-export type Theme = 'over' | 'house' | 'cave' | 'hollow' | 'belfry';
+export type Theme = 'over' | 'town' | 'house' | 'hush' | 'cave' | 'hollow' | 'belfry';
 
 export interface IslandMap {
   theme: Theme;
@@ -14,6 +14,8 @@ export interface IslandMap {
   h: number;
   // Fields that make up one scrolling room.
   joined?: Rect[];
+  // Fields that are painted unlike the rest of the map.
+  themes?: Partial<Record<`${number},${number}`, Theme>>;
   rooms: Partial<Record<`${number},${number}`, string[]>>;
 }
 
@@ -61,13 +63,29 @@ const ALL_MAPS = {
   },
   south: {
     theme: 'over',
-    song: 'over',
+    song: 'hush',
     name: 'Hush',
     w: 5,
     h: 5,
+    themes: { '0,1': 'town', '1,1': 'town', '2,1': 'town', '3,1': 'town', '2,2': 'town' },
     rooms: {
       '2,0': room(
         `QQQQQggQQQQQ QQQQQ::QQQQQ R...,::....R R.,..::..,.R R..b.::.*..R R.*..::....R R...S::....R R,...::...,R R....::....R RRRRR::RRRRR`,
+      ),
+      '2,1': room(
+        `QQQQQ::QQQQQ Qrrr.::.rrrQ Qhdw.::.wdhQ Q.:.f::f.:.Q :::::::::::: :::::::::::: Q...::::...Q Q.n.f::f.n.Q Q.*..::..*.Q QQQQQ::QQQQQ`,
+      ),
+      '1,1': room(
+        `QQQQQbbQQQQQ Q...Q.:.rrrQ Q...Q.:.wdhQ Q...Q.:..:.Q ::::.::::::: ::::Q:OO:::: Q...Q.OO...Q Q...Q......Q Q.*.Q...*..Q QQQQQbbQQQQQ`,
+      ),
+      '0,1': room(
+        `RRRRRRRRRRRR RRDRRRRRRRRR R.:.RRWWRRRR R.:QRR~~RR.R R....~~~~::: R.,Q.~~~~::: RRRRR~~~~..R RRRRRW~~W..R RRRRRWWWWRRR RRRRRRRRRRRR`,
+      ),
+      '3,1': room(
+        `QQQQQbbQQQQQ Qrrr.::.rrrQ Qhdw.::.wdhQ Q.:..::..:.Q :::::::::::b :::::::::::b QQoQQ::QQ.QQ Q...Q::....Q Q.,.Q::.*..Q QQQQQbbQQQQQ`,
+      ),
+      '2,2': room(
+        `QQQQQ::QQQQQ Q....::....Q Q.QQQooQQQ.Q Q.Q......Q.Q b.Q.O..O.Q.b b.o.O..O.o.b Q.Q......Q.Q Q.QQQooQQQ.Q Q,...::...,Q QQQQQbbQQQQQ`,
       ),
     },
   },
@@ -92,6 +110,42 @@ const ALL_MAPS = {
     rooms: {
       '0,0': room(
         `############ #qqq....qqq# #..........# #..........# #...uuuu...# #...uuuu...# #..........# #..........# #t........t# #####EE#####`,
+      ),
+    },
+  },
+  warden: {
+    theme: 'hush',
+    song: 'hush',
+    name: "The Warden's House",
+    w: 1,
+    h: 1,
+    rooms: {
+      '0,0': room(
+        `############ #qq.......e# #.........e# #n.........# #...uuuu...# #...uuuu...# #.tt.......# #..........# #n........n# #####EE#####`,
+      ),
+    },
+  },
+  inn: {
+    theme: 'hush',
+    song: 'hush',
+    name: 'The Hushed Kettle',
+    w: 1,
+    h: 1,
+    rooms: {
+      '0,0': room(
+        `############ #qqqq.....e# #.......n.e# #tttt......# #..........# #.....uu...# #.tt..uu.tt# #..........# #n.........# #####EE#####`,
+      ),
+    },
+  },
+  ropery: {
+    theme: 'hush',
+    song: 'hush',
+    name: 'The Ropery',
+    w: 1,
+    h: 1,
+    rooms: {
+      '0,0': room(
+        `############ #nn.n..n.nn# #..........# #q........q# #q..uuuu..q# #q..uuuu..q# #..........# #.tt....n..# #.......nn.# #####EE#####`,
       ),
     },
   },
@@ -125,6 +179,9 @@ export const isOutdoor = (map: MapId) => MAPS[map].theme === 'over';
 export const DOORS: Record<string, MapId> = {
   'north:3,2': 'elder',
   'north:8,2': 'home',
+  'south:26,12': 'warden',
+  'south:33,12': 'inn',
+  'south:21,12': 'ropery',
 };
 
 type Exit = [map: MapId, rx: number, ry: number, x: number, y: number, dir: Direction];
@@ -159,9 +216,34 @@ export const SPAWN: Partial<Record<`${MapId}:${number},${number}`, Spawn[]>> = {
   'south:2,0': [['npc', 8, 5, 'warden']],
   'home:0,0': [['npc', 8, 2, 'note']],
   'elder:0,0': [['npc', 5, 2, 'elder']],
+  'south:2,1': [
+    ['npc', 3, 6, 'pim'],
+    ['npc', 8, 6, 'dumpling'],
+  ],
+  'south:1,1': [['listener', 4, 4]],
+  'south:0,1': [
+    ['listener', 3, 4],
+    ['chest', 9, 7, 'shells20'],
+  ],
+  'south:3,1': [
+    ['listener', 8, 7],
+    ['chest', 2, 8, 'shells20'],
+  ],
+  'south:2,2': [
+    ['listener', 4, 3],
+    ['listener', 7, 6],
+    ['chest', 5, 5, 'shells50'],
+  ],
+  'warden:0,0': [['npc', 5, 2, 'warden']],
+  'inn:0,0': [['npc', 2, 2, 'keeper']],
+  'ropery:0,0': [['npc', 5, 2, 'caster']],
 };
 
+// Texts of signs, and of doors that are shut.
 export const SIGNS: Record<string, string> = {
+  'south:2,11': 'The sluice door is shut.',
+  'south:38,12': 'The shop is shut. A card in the window says: "Later."',
+  'south:45,12': 'No hammering. Somebody is expected.',
   'north:10,5': 'Murrow village. South: the beach. Below, in fresh chalk: "AND A ROAD!"',
   'south:28,6': 'Welcome to Hush. Please keep your voice down.',
 };

@@ -74,6 +74,14 @@ export const SONGS = {
     'B4/2 D5/2 G5/2 | F#5/2 E5/4 | E5/2 C5/2 G4/2 | A4/6 | B4/2 D5/2 B4/2 | G4/2 E4/4 | C5/2 B4/2 A4/2 | G4/6',
     { soft: true },
   ),
+  // Town where nobody makes a sound: a few notes, far apart.
+  hush: song(
+    420,
+    8,
+    'Am F C G Am F Dm Em',
+    'E5/3 -/5 | -/4 C5/4 | -/2 G4/3 -/3 | -/8 | A4/3 -/5 | -/4 F4/4 | -/2 D5/2 -/4 | B4/4 -/4',
+    { soft: true },
+  ),
   cave: song(190, 8, 'Am F Am E', 'A4/3 E4/5 | -/2 F4/2 E4/4 | A4/3 C5/3 B4/2 | G#4/8', { soft: true }),
   dungeon: song(
     165,

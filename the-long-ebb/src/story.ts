@@ -27,17 +27,57 @@ const PEOPLE: Record<Person, () => void> = {
       'Forty years I have fished here. This morning my boat was parked in a field.',
       'The field is the sea floor.',
     ]),
-  warden: greet,
+  warden: () => (game.quest.map === 'warden' ? warden() : greet()),
   shop: () => say('Welcome! Step up to the counter and use the hand on the thing you want.'),
+  pim: () =>
+    whisper('You rang it. Mama says. I am not to look at you.', [
+      'Shh. I am at five. You can hop too, if you land like snow.',
+      'If you land like a person, they come.',
+    ]),
+  dumpling: () =>
+    whisper('So you are the bell one. I have no bread for you. Well. Half.', [
+      'I knead. I never knock. One good knock on a loaf and we have company.',
+      'Your ma ate standing up. Quietly. I liked her.',
+    ]),
+  keeper: () =>
+    whisper('I had a quiet house until somebody rang. I will whisper this once.', [
+      'Welcome to the Hushed Kettle. The kettle has not sung in years.',
+      'We take it off before it gets ideas.',
+    ]),
+  caster: () =>
+    whisper('Bell child. I can hear what you did. So can they.', [
+      'I cast bells, once. Listen. A Listener runs to a bell. Straight to it, whatever lies between.',
+      'And a pit does not care who falls in.',
+    ]),
 };
+
+// Those who know who rang open with that.
+function whisper(blame: string, pages: string[]) {
+  say(game.quest.flags.blamed ? [blame, ...pages] : pages);
+}
+
+function warden() {
+  say([
+    'Home. Here I can whisper at full volume.',
+    'Your ma walked to the Sluiceworks, west of town. To mend the belts that hold the sea back.',
+    'She did not come back.',
+  ]);
+}
+
+// The warden minds the gate for the first talk, and is at home ever after.
+export const isAway = (person: Person) =>
+  person === 'warden' && (game.quest.map === 'warden') !== !!game.quest.flags.warden;
 
 export function greet() {
   const pages = [
     'Psst! Not a sound in here, child. I am Hark. I mind the gate.',
     'Nobody in Hush makes a noise, on account of the Listeners.',
     'They cannot see a thing. They hear all of it.',
+    'Your ma? She walked to the Sluiceworks, west of town, to mend the belts that hold the sea back.',
+    'She did not come back.',
   ];
   if (game.quest.flags.blamed) pages.push('And I know who hung that bell back. Oh, I do. Thank you SO much.');
+  game.quest.flags.warden = 1;
   say(pages);
 }
 
@@ -53,6 +93,7 @@ function northObjective() {
 
 export function objective() {
   if (game.quest.map === 'causeway') return 'Follow the posts south.';
-  if (game.quest.map === 'south') return 'Find Ma. She came to help at the sea wall.';
-  return northObjective();
+  if (['home', 'elder', 'north'].includes(game.quest.map)) return northObjective();
+  if (game.quest.flags.warden) return 'Find Ma at the Sluiceworks, west of the town.';
+  return 'Find Ma. She came to help at the sea wall.';
 }

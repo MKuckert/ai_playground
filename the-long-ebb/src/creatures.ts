@@ -1,6 +1,7 @@
 import { hurtPlayer } from './combat.ts';
 import { moveFoe, shoot } from './foe-moves.ts';
 import { DIR, overlap } from './grid.ts';
+import { updateListener } from './listener.ts';
 import { game, player } from './state.ts';
 import type {
   Bat,
@@ -16,11 +17,12 @@ import type {
   Target,
 } from './types.ts';
 
-const START: { [T in Foe['type']]: Partial<FoeState> & Pick<OfType<Foe, T>, 'phase' | 'hp'> } = {
+const START: { [T in Foe['type']]: Partial<OfType<Foe, T>> & Pick<OfType<Foe, T>, 'phase' | 'hp'> } = {
   slime: { hp: 1, phase: 'rest' },
   crab: { hp: 2, phase: 'rest' },
   bat: { hp: 1, phase: 'hang' },
   guard: { hp: 4, phase: 'patrol' },
+  listener: { hp: 2, phase: 'listen', goal: [0, 0], home: [0, 0], pause: 0, twitch: 0, stuck: 0 },
 };
 
 type StartState = Partial<FoeState> & Pick<FoeState, 'x' | 'y' | 'timer'>;
@@ -140,6 +142,7 @@ const BEHAVIOR: Handlers<Foe, [Target]> = {
   crab,
   bat,
   guard,
+  listener: updateListener,
 };
 
 export function updateFoe(e: Foe) {
@@ -160,7 +163,7 @@ export function updateFoe(e: Foe) {
 }
 
 function touchPlayer(e: Foe) {
-  if (e.dead || e.z >= 9 || player.z >= 7) return;
+  if (e.dead || e.phase === 'fall' || e.z >= 9 || player.z >= 7) return;
   const inset = 3;
   if (overlap(player.x + 4, player.y + 5, 8, 9, e.x + inset, e.y + inset, e.w - inset * 2, e.h - inset * 2))
     hurtPlayer(e.type === 'guard' ? 2 : 1, e.x + e.w / 2, e.y + e.h / 2);

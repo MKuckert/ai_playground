@@ -1,3 +1,4 @@
+import { bot } from './support/bot.js';
 import { check, run, screenshot } from './support/harness.js';
 
 // A rich, finished Tidebell game, one that is merely garbage, and an unrelated key.
@@ -12,114 +13,6 @@ const RICH = JSON.stringify({
   time: 3600 * 95,
 });
 const OTHERS = { 'tidebell-save-3': '{"v":', 'tidebell-settings': '{"slot":1}' };
-
-// Installs a bot in the page that only presses buttons.
-const bot = p =>
-  p.evaluate(async () => {
-    const { isSolid, roomSize, roomTile, isObstacle } = await import('/js/tiles.js');
-    const { objective } = await import('/js/story.js');
-    window.requestAnimationFrame = () => 0;
-    const T = ebb;
-    const tick = (n = 1) => {
-      for (let i = 0; i < n; i++) {
-        T.update();
-        T.input.hit = {};
-      }
-      T.draw();
-    };
-    const hold = (button, on) => T.press(button, on, 'bot');
-    const tap = (button, wait = 1) => {
-      hold(button, true);
-      tick(1);
-      hold(button, false);
-      tick(wait);
-    };
-    const release = () => {
-      for (const b of ['up', 'down', 'left', 'right']) hold(b, false);
-    };
-    const steer = (x, y) => {
-      hold('left', T.player.x - x > 0.7);
-      hold('right', x - T.player.x > 0.7);
-      hold('up', T.player.y - y > 0.7);
-      hold('down', y - T.player.y > 0.7);
-    };
-    const free = (tx, ty) =>
-      !isSolid(roomTile(tx, ty)) &&
-      !T.game.entities.some(e => isObstacle(e) && e.x === tx * 16 && e.y === ty * 16);
-    const here = () => [Math.floor((T.player.x + 8) / 16), Math.floor((T.player.y + 12) / 16)];
-    // The shortest way over free tiles, without the tile Wren stands on.
-    const path = (gx, gy) => {
-      const { cols, rows } = roomSize();
-      const start = here();
-      const from = new Map([[`${start}`, null]]);
-      const queue = [start];
-      for (const [x, y] of queue) {
-        if (x === gx && y === gy) {
-          const way = [];
-          for (let at = [x, y]; from.get(`${at}`); at = from.get(`${at}`)) way.unshift(at);
-          return way;
-        }
-        for (const [nx, ny] of [
-          [x, y + 1],
-          [x - 1, y],
-          [x + 1, y],
-          [x, y - 1],
-        ])
-          if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && !from.has(`${nx},${ny}`) && free(nx, ny)) {
-            from.set(`${nx},${ny}`, [x, y]);
-            queue.push([nx, ny]);
-          }
-      }
-      return null;
-    };
-    // Walks to a tile; stops early when `stop` says so, or when the room or a dialog takes over.
-    const walk = (gx, gy, stop = () => false) => {
-      const map = T.game.quest.map;
-      for (let i = 0; i < 4000; i++) {
-        if (stop() || T.game.dialog || T.game.quest.map !== map || T.game.fade || T.game.mode !== 'play')
-          break;
-        if (T.game.theft) {
-          release();
-          tick();
-          continue;
-        }
-        const way = path(gx, gy);
-        if (!way) break;
-        const [tx, ty] = way[0] ?? [gx, gy];
-        const [x, y] = [tx * 16, ty * 16 - 3];
-        if (!way.length && Math.abs(T.player.x - x) < 1.3 && Math.abs(T.player.y - y) < 1.3) break;
-        steer(x, y);
-        tick();
-      }
-      release();
-      tick();
-    };
-    const face = button => {
-      hold(button, true);
-      tick(6);
-      hold(button, false);
-      tick();
-    };
-    // Reads the open dialog to its end and gives back what it said.
-    const read = () => {
-      const said = [];
-      for (let i = 0; i < 60 && T.game.dialog; i++) {
-        const d = T.game.dialog;
-        const text = [d.text].flat().join(' ');
-        if (!said.includes(text)) said.push(text);
-        tap('A', 2);
-      }
-      return said.join(' ');
-    };
-    const wait = () => {
-      for (let i = 0; i < 300 && (T.game.fade || T.game.theft || T.game.slide); i++) tick();
-    };
-    const belongings = () => {
-      const { items, max, hp, shells, bombs, sword, flood, flags, tide } = T.game.quest;
-      return { items: [...items], max, hp, shells, bombs, sword, flood, tide, flags: { ...flags } };
-    };
-    window.bot = { tick, tap, hold, walk, face, read, wait, here, free, path, belongings, objective };
-  });
 
 const REMAINS = { items: ['bell'], max: 6, shells: 0, bombs: 0, sword: 0 };
 const remains = have =>
@@ -457,14 +350,14 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   check(warden.includes('hung that bell') === rich, say('blame at the gate is wrong'));
   check((await hint()).startsWith('Find Ma'), say('objective in Hush'));
   check((await talkTo(7, 5, 'right')).includes('Not a sound'), say('cannot talk to the warden'));
-  const stays = await ev(() => {
+  const below = await ev(() => {
     bot.walk(5, 9);
     bot.hold('down', true);
     bot.tick(60);
     bot.hold('down', false);
     return [ebb.game.quest.map, ebb.game.quest.ry, bot.belongings().sword].join();
   });
-  check(stays === 'south,0,0', say(`left the first room of Hush: ${stays}`));
+  check(below === 'south,1,0', say(`no way from the gate into Hush: ${below}`));
   check((await buttons()) === 'A,bell', say(`buttons in Hush: ${await buttons()}`));
   await untouched();
 }

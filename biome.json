@@ -38,7 +38,7 @@
     {
       "includes": ["the-long-ebb/test/**"],
       "javascript": {
-        "globals": ["ebb"]
+        "globals": ["ebb", "bot", "hush"]
       }
     }
   ]

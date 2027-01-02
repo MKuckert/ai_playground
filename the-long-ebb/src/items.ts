@@ -4,6 +4,7 @@ import { hitFoe, hurtPlayer, kill } from './combat.ts';
 import { say } from './dialog.ts';
 import { blastRing, burst, vibrate } from './effects.ts';
 import { DIR, TILE } from './grid.ts';
+import { hear } from './listener.ts';
 import { cutBush } from './loot.ts';
 import { saveQuest } from './save.ts';
 import type { SpriteName } from './sprites.ts';
@@ -90,10 +91,15 @@ export function updateWave(wave: Wave) {
       burst(e.x + 8, e.y + 8, '#7cc0fa', 12);
     }
   }
+  hear(wave.x, wave.y);
 }
 
-const drowns = (e: Foe) =>
-  e.type !== 'bat' && isSolid(roomTile(Math.floor((e.x + 8) / TILE), Math.floor((e.y + 10) / TILE)), true);
+function drowns(e: Foe) {
+  if (e.type === 'bat' || e.phase === 'fall') return false;
+  // A Listener goes under with one foot in the water: it could not move with a wall around that foot.
+  if (e.type === 'listener') return anyTile(e.x + 2, e.y + 5, e.w - 4, e.h - 7, tile => isSolid(tile));
+  return isSolid(roomTile(Math.floor((e.x + 8) / TILE), Math.floor((e.y + 10) / TILE)), true);
+}
 
 export function explode(puffer: Bomb) {
   const x = puffer.x + 8;
@@ -106,6 +112,7 @@ export function explode(puffer: Bomb) {
   burst(x, y, '#ff7a3c', 14, 2);
   burst(x, y, '#fff', 10, 1.6);
   blastRing(x, y);
+  hear(x, y);
   for (const e of [...game.entities])
     if (e.foe && Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) < BLAST_RADIUS + e.w / 2)
       hitFoe(e, 3, x, y, 'bomb');

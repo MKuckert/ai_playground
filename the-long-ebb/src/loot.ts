@@ -1,6 +1,7 @@
 import { Sound } from './audio.ts';
 import { burst } from './effects.ts';
 import { TILE } from './grid.ts';
+import { hear } from './listener.ts';
 import { game } from './state.ts';
 import { clearUntilLeaving } from './tiles.ts';
 import type { Drop } from './types.ts';
@@ -8,6 +9,7 @@ import type { Drop } from './types.ts';
 export function cutBush(tx: number, ty: number) {
   clearUntilLeaving(tx, ty);
   Sound.fx('cut');
+  hear(tx * TILE + 8, ty * TILE + 8);
   burst(tx * TILE + 8, ty * TILE + 8, '#2f9a4e', 8);
   burst(tx * TILE + 8, ty * TILE + 8, '#8edb5a', 5);
   if (Math.random() < 0.6) dropLoot(tx * TILE, ty * TILE);

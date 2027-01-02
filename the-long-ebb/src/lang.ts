@@ -146,6 +146,41 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     'Ask Elder Odd next door about that road.': 'Frag den Ältesten Odd nebenan nach dem Weg.',
     'Ma is not back. Look around at home.': 'Ma ist nicht zurück. Sieh dich zu Hause um.',
     'Follow the posts south.': 'Folge den Pfosten nach Süden.',
+    "The Warden's House": 'Haus des Wächters',
+    'The Hushed Kettle': 'Zum stillen Kessel',
+    'The Ropery': 'Die Seilerei',
+    'The sluice door is shut.': 'Das Schleusentor ist zu.',
+    'The shop is shut. A card in the window says: "Later."':
+      'Der Laden ist zu. Im Fenster ein Schild: "Später."',
+    'No hammering. Somebody is expected.': 'Nicht hämmern. Wir erwarten jemanden.',
+    'Your ma? She walked to the Sluiceworks, west of town, to mend the belts that hold the sea back.':
+      'Deine Ma? Sie ist zum Schleusenwerk, westlich der Stadt. Die Bänder flicken, die das Meer zurückhalten.',
+    'She did not come back.': 'Sie ist nicht zurückgekommen.',
+    'Home. Here I can whisper at full volume.': 'Daheim. Hier darf ich in voller Lautstärke flüstern.',
+    'Your ma walked to the Sluiceworks, west of town. To mend the belts that hold the sea back.':
+      'Deine Ma ist zum Schleusenwerk, westlich der Stadt. Die Bänder flicken, die das Meer zurückhalten.',
+    'You rang it. Mama says. I am not to look at you.':
+      'Du warst das mit der Glocke. Sagt Mama. Ich darf dich nicht angucken.',
+    'Shh. I am at five. You can hop too, if you land like snow.':
+      'Psst. Ich bin bei fünf. Du darfst mithüpfen, wenn du landest wie Schnee.',
+    'If you land like a person, they come.': 'Landest du wie ein Mensch, kommen sie.',
+    'So you are the bell one. I have no bread for you. Well. Half.':
+      'Du bist also das Glockenkind. Für dich hab ich kein Brot. Na gut. Ein halbes.',
+    'I knead. I never knock. One good knock on a loaf and we have company.':
+      'Ich knete. Ich klopfe nie. Einmal aufs Brot geklopft, und wir haben Besuch.',
+    'Your ma ate standing up. Quietly. I liked her.':
+      'Deine Ma hat im Stehen gegessen. Leise. Ich mochte sie.',
+    'I had a quiet house until somebody rang. I will whisper this once.':
+      'Mein Haus war still, bis jemand geläutet hat. Ich flüstere es nur einmal.',
+    'Welcome to the Hushed Kettle. The kettle has not sung in years.':
+      'Willkommen im stillen Kessel. Gepfiffen hat der seit Jahren nicht.',
+    'We take it off before it gets ideas.': 'Wir nehmen ihn vorher vom Herd, ehe er auf Ideen kommt.',
+    'Bell child. I can hear what you did. So can they.':
+      'Glockenkind. Ich höre, was du getan hast. Die auch.',
+    'I cast bells, once. Listen. A Listener runs to a bell. Straight to it, whatever lies between.':
+      'Ich habe mal Glocken gegossen. Hör zu. Ein Lauscher rennt zur Glocke. Schnurstracks, egal was dazwischen liegt.',
+    'And a pit does not care who falls in.': 'Und einer Grube ist es gleich, wer hineinfällt.',
+    'Find Ma at the Sluiceworks, west of the town.': 'Finde Ma beim Schleusenwerk, westlich der Stadt.',
   },
 };
 

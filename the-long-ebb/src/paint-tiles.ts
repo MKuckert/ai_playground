@@ -1,4 +1,5 @@
 import type { Put } from './canvas.ts';
+import { ROOM_COLS, ROOM_ROWS } from './grid.ts';
 import { drawFloor, INDOOR_TILES } from './indoor-tiles.ts';
 import { ISLAND_TILES } from './island-tiles.ts';
 import { INK } from './sprites.ts';
@@ -10,15 +11,33 @@ import {
   type Random,
   stamp,
   type ThemeColors,
+  type TilePainters,
   type TileToDraw,
 } from './tile-kit.ts';
-import type { Tile } from './tiles.ts';
+import { isOneOf, type Tile } from './tiles.ts';
+import { TOWN_TILES } from './town-tiles.ts';
 import type { Theme } from './world.ts';
 
 const NO_COLORS = { floor: '', floorShade: '', top: '', wall: '', wallShade: '', edge: '' };
 
+const TILESETS: Partial<Record<Theme, TilePainters[]>> = {
+  over: [ISLAND_TILES],
+  town: [TOWN_TILES, ISLAND_TILES],
+};
+
+export type Roof = () => void;
+
 const THEMES: Record<Theme, ThemeColors> = {
-  over: NO_COLORS,
+  over: { ...NO_COLORS, wall: '#8c98cc', wallShade: '#4c4a88', edge: '#dce6ff' },
+  town: { ...NO_COLORS, wall: '#7688ac', wallShade: '#465478', edge: '#c8d4ee' },
+  hush: {
+    floor: '#a3a68c',
+    floorShade: '#8a8d76',
+    top: '#33233c',
+    wall: '#8e4a62',
+    wallShade: '#63304a',
+    edge: '#d8a05c',
+  },
   house: {
     floor: '#e0a868',
     floorShade: '#c48a50',
@@ -53,18 +72,21 @@ const THEMES: Record<Theme, ThemeColors> = {
   },
 };
 
-export function drawTile(placed: TileToDraw) {
+// Gives back the roof of a low hole, to be painted later.
+export function drawTile(placed: TileToDraw): Roof | undefined {
   const { tile, x, y, at, left, top, tide, map } = placed;
+  const theme = map.themes?.[`${Math.floor(x / ROOM_COLS)},${Math.floor(y / ROOM_ROWS)}`] ?? map.theme;
   const t: PlacedTile = {
     ...placed,
-    theme: map.theme,
-    colors: THEMES[map.theme],
+    theme,
+    colors: THEMES[theme],
     put: brushAt(left, top),
     north: at(x, y - 1),
     south: at(x, y + 1),
     west: at(x - 1, y),
     east: at(x + 1, y),
   };
+  if (tile === 'o') return drawLowHole(t);
   if (isWet(tile, tide)) drawWater(t);
   else if (tile === '~') drawFlats(t);
   else if (tile === 'O') drawPit(t);
@@ -72,7 +94,36 @@ export function drawTile(placed: TileToDraw) {
 }
 
 const tilePainter = ({ tile, theme }: PlacedTile) =>
-  (theme === 'over' && ISLAND_TILES[tile]) || INDOOR_TILES[tile] || drawFloor;
+  TILESETS[theme]?.find(set => set[tile])?.[tile] ?? INDOOR_TILES[tile] ?? drawFloor;
+
+// A gap at the foot of a wall: the passage is painted now, the wall above it over whoever is in it.
+function drawLowHole({ put, colors, north, south }: PlacedTile): Roof {
+  const { wall, wallShade, edge } = colors;
+  const crossesSideways = isOneOf('#XQRo', north) && isOneOf('#XQRo', south);
+  fill(put, '#54495e');
+  if (crossesSideways) {
+    put(0, 12, 16, 4, wall);
+    put(0, 12, 16, 1, edge);
+    put(0, 15, 16, 1, INK);
+  } else {
+    put(0, 0, 3, 16, wall);
+    put(13, 0, 3, 16, wall);
+    put(3, 0, 1, 16, INK);
+    put(12, 0, 1, 16, INK);
+  }
+  return () => {
+    // Across a wall that runs up and down, the roof reaches higher, so that no hat sticks out over it.
+    const top = crossesSideways ? -4 : 0;
+    put(0, top, 16, 9 - top, wall);
+    if (!crossesSideways) put(0, 0, 16, 2, edge);
+    put(0, 7, 16, 1, wallShade);
+    put(0, 8, 16, 1, INK);
+    // Teeth of the arch.
+    for (const x of [0, 13]) put(x, 9, 3, 2, wallShade);
+    if (crossesSideways) put(7, 2, 1, 5, wallShade);
+    else for (const x of [4, 11]) put(x, 2, 1, 5, wallShade);
+  };
+}
 
 const isWet = (tile: Tile, tide: number) =>
   tile === 'W' || tile === '=' || tile === 'i' || (tile === '~' && !!tide);
@@ -186,14 +237,16 @@ function drawFlats(t: PlacedTile) {
 
 function drawPit(t: PlacedTile) {
   const { put, north, south, west, east } = t;
-  const island = t.theme === 'over';
+  const island = t.theme === 'over' || t.theme === 'town';
   const inset = (neighbour: Tile) => (neighbour === 'O' ? 0 : 1);
-  if (island) fill(put, COLORS.rockDark);
+  if (island) fill(put, t.theme === 'town' ? t.colors.wallShade : COLORS.rockDark);
   else drawFloor(t);
   const w = 16 - inset(west) - inset(east);
   const h = 16 - inset(north) - inset(south);
   put(inset(west), inset(north), w, h, COLORS.pit);
   if (north === 'O') return;
-  put(1, 1, 14, 3, island ? COLORS.rockShade : t.colors.wallShade);
-  put(2, 4, 12, 1, INK);
+  // The far side of the pit, without a seam between neighboring tiles.
+  const [from, to] = [inset(west), 16 - inset(east)];
+  put(from, 1, to - from, 3, t.theme === 'over' ? COLORS.rockShade : t.colors.wallShade);
+  put(from + (west === 'O' ? 0 : 1), 4, w - (west === 'O' ? 0 : 1) - (east === 'O' ? 0 : 1), 1, INK);
 }

@@ -1,9 +1,10 @@
 import { ctx, drawShadow, drawSprite, drawText, fillRect, GOLD } from './canvas.ts';
 import { textWidth } from './font.ts';
+import { FALL_TICKS } from './listener.ts';
 import { GOODS } from './shop.ts';
 import { INK, SPRITES, type SpriteName } from './sprites.ts';
 import { game } from './state.ts';
-import type { Bomb, Entity, Foe, Handler, Handlers, Npc } from './types.ts';
+import type { Bomb, Entity, Foe, Handler, Handlers, Listener, Npc } from './types.ts';
 
 const isHit = (e: Foe) => e.safe > 0 && e.safe % 6 > 2;
 
@@ -24,6 +25,8 @@ const DRAW: Handlers<Entity> = {
   npc(e) {
     if (e.kind === 'note') drawNote(e);
     else if (e.kind === 'scarf') drawScarf(e);
+    else if (e.kind === 'pim') drawHopscotch(e);
+    else if (e.kind === 'dumpling') drawBaker(e);
     else drawSprite(e.kind, e.x, e.y - (e.kind === 'shop' ? 0 : slowStep()));
   },
   good(e) {
@@ -61,7 +64,53 @@ const DRAW: Handlers<Entity> = {
       flip: e.dir === 'L',
       white: isHit(e),
     }),
+  listener: drawListener,
 };
+
+function drawListener(e: Listener) {
+  if (e.phase === 'fall') {
+    const size = Math.max(1, Math.floor((16 * e.timer) / FALL_TICKS));
+    const [x, y] = [Math.round(e.x + 8 - size / 2), Math.round(e.y + 10 - size / 2)];
+    ctx.drawImage(SPRITES.listener.normal, x, y, size, size);
+    return;
+  }
+  drawShadow(e.x + 8, e.y + 15, 12);
+  const turns = e.phase === 'search' ? e.pause > 0 : e.phase === 'listen' && (game.tick + e.x) % 240 < 60;
+  const walks = e.phase !== 'listen' && !e.twitch && !turns;
+  const lift = e.twitch ? 2 : walks ? step() : 0;
+  drawSprite(turns && !e.twitch ? 'listenerSide' : 'listener', e.x, e.y - lift, {
+    flip: (game.tick >> 4) % 2 === 1,
+    white: isHit(e),
+  });
+  if (!e.twitch) return;
+  fillRect(e.x + 5, e.y - 12, 6, 10, INK);
+  fillRect(e.x + 7, e.y - 11, 2, 5, '#ffe45c');
+  fillRect(e.x + 7, e.y - 5, 2, 2, '#ffe45c');
+}
+
+// Pim hops without a sound over squares of chalk.
+function drawHopscotch({ x, y }: Npc) {
+  for (const [dx, dy] of [
+    [2, 11],
+    [8, 11],
+    [5, 5],
+  ])
+    fillRect(x + dx, y + dy, 6, 5, '#ffffffb0');
+  const beat = game.tick % 90;
+  const hop = beat < 20 ? Math.round(Math.sin((beat / 20) * Math.PI) * 5) : 0;
+  drawShadow(x + 8, y + 15, 8);
+  drawSprite('pim', x, y - hop - 1);
+}
+
+// Dumpling kneads the dough and never knocks it.
+function drawBaker({ x, y }: Npc) {
+  const press = slowStep();
+  drawSprite('dumpling', x, y - 3 + press);
+  fillRect(x + 1, y + 10, 14, 6, INK);
+  fillRect(x + 2, y + 11, 12, 2, '#d8985c');
+  fillRect(x + 2, y + 13, 12, 2, '#8a5638');
+  fillRect(x + 4 - press, y + 8 + press, 8 + press * 2, 3 - press, '#fff3d0');
+}
 
 function drawNote({ x, y }: Npc) {
   fillRect(x + 4, y + 3, 9, 7, INK);

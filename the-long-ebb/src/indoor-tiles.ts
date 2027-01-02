@@ -1,3 +1,4 @@
+import type { Put } from './canvas.ts';
 import { ROOM_COLS, ROOM_ROWS } from './grid.ts';
 import { INK } from './sprites.ts';
 import { fill, type PlacedTile, stamp, type TilePainters } from './tile-kit.ts';
@@ -18,6 +19,14 @@ export function drawFloor(t: PlacedTile) {
       put(0, 15, 16, 1, colors.floorShade);
       put(odd ? 4 : 11, 0, 1, 7, colors.floorShade);
       put(odd ? 12 : 3, 8, 1, 7, colors.floorShade);
+    } else if (theme === 'hush') {
+      // Felt, stitched together in squares.
+      for (let i = 1; i < 16; i += 3) {
+        put(i, 15, 2, 1, colors.floorShade);
+        put(15, i, 1, 2, colors.floorShade);
+      }
+      put(odd ? 4 : 9, 5, 2, 1, colors.floorShade);
+      put(odd ? 11 : 3, 10, 1, 1, colors.floorShade);
     } else if (theme === 'cave') {
       put(3, 4, 3, 1, colors.floorShade);
       put(10, 11, 2, 1, colors.floorShade);
@@ -41,6 +50,16 @@ function drawWall(t: PlacedTile) {
 function drawWallFace({ put, colors, theme, x }: PlacedTile) {
   fill(put, colors.wall);
   put(0, 0, 16, 2, colors.edge);
+  if (theme === 'hush') {
+    // Curtains on a brass rod, so that no wall gives an echo.
+    for (let i = 1; i < 16; i += 5) {
+      put(i, 2, 2, 12, colors.wallShade);
+      put(i + 2, 3, 1, 10, '#b06880');
+    }
+    put(0, 14, 16, 1, colors.wallShade);
+    put(0, 15, 16, 1, INK);
+    return;
+  }
   if (theme === 'house') {
     put(0, 12, 16, 4, colors.wallShade);
     put(0, 15, 16, 1, INK);
@@ -92,9 +111,26 @@ function drawCrackedWall(t: PlacedTile) {
   put(5, 2, 1, 4, colors.edge);
 }
 
+// A bell with cloth stuffed into its mouth.
+function paintStuffedBell(put: Put) {
+  put(6, 1, 4, 3, INK);
+  put(4, 3, 8, 2, INK);
+  put(3, 5, 10, 6, INK);
+  put(1, 11, 14, 3, INK);
+  put(5, 4, 6, 1, '#e0a040');
+  put(4, 5, 8, 6, '#e0a040');
+  put(2, 12, 12, 1, '#c07c28');
+  put(5, 5, 2, 5, '#ffd880');
+  put(4, 13, 8, 3, INK);
+  put(5, 13, 6, 2, '#f3f0ff');
+  put(6, 15, 2, 1, '#f3f0ff');
+  put(8, 13, 1, 2, '#8c98cc');
+}
+
 function drawStatue(t: PlacedTile) {
   const { theme, colors } = t;
   drawFloor(t);
+  if (theme === 'hush') return stamp(t, 'stuffed', paintStuffedBell);
   stamp(t, `statue${theme}`, put => {
     put(2, 1, 12, 15, INK);
     put(3, 2, 10, 9, colors.wall);

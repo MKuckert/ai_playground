@@ -6,7 +6,7 @@ import { drawPlayer } from './draw-player.ts';
 import { textWidth } from './font.ts';
 import { ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
 import { tr } from './lang.ts';
-import { drawTile } from './paint-tiles.ts';
+import { drawTile, type Roof } from './paint-tiles.ts';
 import { ROOM_NAME_TICKS } from './rooms.ts';
 import { INK, type SpriteName } from './sprites.ts';
 import { game, player } from './state.ts';
@@ -21,13 +21,18 @@ export function drawWorld() {
   ctx.rect(0, 0, SCREEN_W, ROOM_H);
   ctx.clip();
   const [x, y] = camera();
-  if (game.slide) drawSlidingRooms(game.slide, x, y);
+  let roofs: Roof[];
+  if (game.slide) roofs = drawSlidingRooms(game.slide, x, y);
   else {
     if (game.shake) ctx.translate(game.shake % 4 < 2 ? 1 : -1, game.shake % 3 ? 0 : 1);
-    drawRoom(currentRoom(), -x, -y);
+    roofs = drawRoom(currentRoom(), -x, -y);
   }
   ctx.translate(-x, -y);
   drawBodies();
+  // Over whoever crawls through below.
+  ctx.translate(x, y);
+  for (const roof of roofs) roof();
+  ctx.translate(-x, -y);
   for (const s of game.shots) drawSprite('bubble', s.x - 4, s.y - 4, { flip: (game.tick >> 3) % 2 === 1 });
   for (const p of game.particles) drawParticle(p);
   if (game.wave) drawWave(game.wave);
@@ -40,14 +45,18 @@ export function drawWorld() {
 function drawSlidingRooms({ oldRoom }: Slide, x: number, y: number) {
   fillRect(0, 0, SCREEN_W, ROOM_H, INK);
   const { rx, ry } = game.quest;
-  drawRoom(oldRoom, (oldRoom.rx - rx) * SCREEN_W - x, (oldRoom.ry - ry) * ROOM_H - y);
-  drawRoom(currentRoom(), -x, -y);
+  return [
+    ...drawRoom(oldRoom, (oldRoom.rx - rx) * SCREEN_W - x, (oldRoom.ry - ry) * ROOM_H - y),
+    ...drawRoom(currentRoom(), -x, -y),
+  ];
 }
 
 const onScreen = (left: number, top: number) =>
   left > -TILE && top > -TILE && left < SCREEN_W + TILE && top < ROOM_H + TILE;
 
+// Draws the floor of a room and gives back what has to be painted over the bodies in it.
 function drawRoom(room: Room, left: number, top: number) {
+  const roofs: Roof[] = [];
   const map = currentMap();
   const frame = Math.floor(game.tick / 22) % 3;
   const open = roomHas('C', room) && shuttersOpen(room);
@@ -60,7 +69,7 @@ function drawRoom(room: Room, left: number, top: number) {
       const x = room.rx * ROOM_COLS + tx;
       const y = room.ry * ROOM_ROWS + ty;
       const tile = at(x, y) || '#';
-      drawTile({
+      const roof = drawTile({
         tile,
         x,
         y,
@@ -72,7 +81,9 @@ function drawRoom(room: Room, left: number, top: number) {
         tide: tideAt(tx, ty),
         open: tile === '_' ? plateDown : open,
       });
+      if (roof) roofs.push(roof);
     }
+  return roofs;
 }
 
 function tideAt(tx: number, ty: number) {

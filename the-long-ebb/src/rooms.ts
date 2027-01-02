@@ -6,6 +6,7 @@ import { TILE } from './grid.ts';
 import type { Quest } from './quest.ts';
 import { saveQuest } from './save.ts';
 import { calmPlayer, game, placePlayer, player } from './state.ts';
+import { isAway } from './story.ts';
 import {
   anyTile,
   clearUntilLeaving,
@@ -76,8 +77,9 @@ function spawned(): Entity[] {
     const timer = Math.floor(30 + Math.random() * 50);
     const at = { x: tx * TILE, y: ty * TILE };
     if (spawn[0] === 'chest') entities.push(chest(at, `ch:${roomKey()}:${tx},${ty}`, spawn[3], spawn[4]));
-    else if (spawn[0] === 'npc') entities.push({ type: 'npc', ...at, kind: spawn[3] });
-    else if (spawn[0] === 'good') {
+    else if (spawn[0] === 'npc') {
+      if (!isAway(spawn[3])) entities.push({ type: 'npc', ...at, kind: spawn[3] });
+    } else if (spawn[0] === 'good') {
       if (!(spawn[3] === 'vessel' && game.quest.flags.shopVessel))
         entities.push({ type: 'good', ...at, kind: spawn[3] });
     } else if (creatureAppears(spawn[0], tx, ty)) entities.push(newCreature(spawn[0], { ...at, timer }));

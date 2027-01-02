@@ -10,7 +10,18 @@ export type Rect = [x: number, y: number, w: number, h: number];
 export type Direction = 'U' | 'D' | 'L' | 'R';
 export type Direction8 = Direction | 'UR' | 'UL' | 'DL' | 'DR';
 
-export type Person = 'note' | 'scarf' | 'elder' | 'kid' | 'fisher' | 'warden' | 'shop';
+export type Person =
+  | 'note'
+  | 'scarf'
+  | 'elder'
+  | 'kid'
+  | 'fisher'
+  | 'warden'
+  | 'shop'
+  | 'pim'
+  | 'dumpling'
+  | 'keeper'
+  | 'caster';
 
 export type Button = 'up' | 'down' | 'left' | 'right' | 'A' | 'B' | 'start' | 'settings' | Item;
 
@@ -100,7 +111,18 @@ export interface Guard extends FoeState {
   phase: 'patrol' | 'dazed';
 }
 
-export type Foe = Slime | Crab | Bat | Guard;
+// Blind: walks to the last sound it heard, then feels around for a while.
+export interface Listener extends FoeState {
+  type: 'listener';
+  phase: 'listen' | 'walk' | 'search' | 'fall';
+  goal: Point;
+  home: Point;
+  pause: number;
+  twitch: number;
+  stuck: number;
+}
+
+export type Foe = Slime | Crab | Bat | Guard | Listener;
 export type Entity = Npc | Good | Chest | Block | Bomb | Drop | Foe;
 
 export type OfType<E extends Entity, T extends E['type']> = Extract<E, { type: T }>;

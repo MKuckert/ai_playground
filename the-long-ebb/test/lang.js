@@ -81,7 +81,7 @@ function checkFit(lang) {
   for (const n of placeNames)
     check(textWidth(`${tr(n)} C4`) + textWidth('99:59') <= 162, `${lang}: map heading too wide: ${n}`);
   const hints = sentences.filter(s => MAP_HINT.test(s));
-  check(hints.length === 6, `found ${hints.length} of 6 map hints`);
+  check(hints.length === 7, `found ${hints.length} of 7 map hints`);
   for (const s of hints)
     check(wrapText(tr(s), DIALOG_WIDTH).length <= 4, `${lang}: map hint over 4 lines: ${s}`);
 }

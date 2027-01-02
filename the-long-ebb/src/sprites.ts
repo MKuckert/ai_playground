@@ -6,6 +6,11 @@ const PALETTES: Record<string, Record<string, string>> = {
   crab: { k: INK, r: '#ea4b35', w: '#fff', o: '#ffa45c' },
   bat: { k: INK, p: '#7a56c8', y: '#ffe45c', w: '#fff' },
   guard: { k: INK, g: '#5f8fc4', l: '#cfe9ff', e: '#ff5a48' },
+  listener: { k: INK, g: '#b9a6d8', p: '#f7a8c0', l: '#efe6ff' },
+  pim: { k: INK, h: '#a8487c', s: '#ffd9b0', c: '#e8a03c', b: '#ffd9b0' },
+  dumpling: { k: INK, h: '#f3f0ff', s: '#e8b088', c: '#d8e0f0', b: '#e8b088' },
+  keeper: { k: INK, h: '#3c2c48', s: '#c98a5c', c: '#4f8a9c', b: '#c98a5c' },
+  caster: { k: INK, h: '#9aa6d0', s: '#e8c0a0', c: '#6a4c44', b: '#d8e4f4' },
   elder: { k: INK, h: '#f3f0ff', s: '#ffd0a0', c: '#7848a8', b: '#f3f0ff' },
   kid: { k: INK, h: '#d8602c', s: '#ffd9b0', c: '#38a878', b: '#ffd9b0' },
   fisher: { k: INK, h: '#3a5ab0', s: '#c98a5c', c: '#e8e0d0', b: '#4a2e2a' },
@@ -88,6 +93,14 @@ const PIXELS = {
   guard: [
     'guard',
     '....kkkk ...kggll ..kgggll ..kggggg ..kgkkkk ..kgkekk ..kgkkkk .kkkgggg klgkkkkk kggkglgg kggkgggg .kkkkkkk ...kgggg ...kggkk ..kgggk. ..kkkkk.',
+  ],
+  listener: [
+    'listener',
+    'kkk..... kpgk.... kppgk... kpppgk.. .kppgkkk .kkpgggg ..kkgggg ..kggggl ..kgkkgg ..kggggg ..kggggk ...kgggg ...kglll ..kgglll ..kggkkk ..kkk...',
+  ],
+  listenerSide: [
+    'listener',
+    'kkk..........kkk kpgk........kgpk kppgk......kgppk kpppgk....kgpppk .kppgkkkkkkgppk. .kkpggggggggpkk. ..kkggggggggkk.. ..kgglllgggggk.. ..kkkggggkkggk.. ..kggggggggggk.. ..kggkkggggggk.. ...kggggggggk... ...kgllllgggk... ..kggllllllggk.. ..kggkkkkkkggk.. ..kkk......kkk..',
   ],
   warden: [
     'warden',
@@ -189,7 +202,7 @@ interface Sprite {
   whitenedFlipped: HTMLCanvasElement;
 }
 
-const PEOPLE = ['elder', 'kid', 'fisher', 'shop'] as const;
+const PEOPLE = ['elder', 'kid', 'fisher', 'shop', 'pim', 'dumpling', 'keeper', 'caster'] as const;
 
 export type SpriteName = keyof typeof PIXELS | (typeof PEOPLE)[number];
 

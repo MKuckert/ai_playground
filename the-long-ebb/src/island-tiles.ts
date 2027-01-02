@@ -11,6 +11,7 @@ import {
   type TilePainters,
 } from './tile-kit.ts';
 import { isOneOf, type Tile } from './tiles.ts';
+import { paintCobbles } from './town-tiles.ts';
 import type { Rect } from './types.ts';
 
 const isGrassy = (tile: Tile) => isOneOf('.,*bTfX', tile);
@@ -112,6 +113,7 @@ function paintLamp(put: Put) {
 }
 
 function drawGround(t: PlacedTile) {
+  if (t.theme === 'town') return stamp(t, 'cobbles', paintCobbles);
   const sandy = t.west === 's' || t.east === 's' || t.tile === 'P';
   if (sandy) stamp(t, 'sand', paintSand);
   else stamp(t, 'grass', paintGrass);

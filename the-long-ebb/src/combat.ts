@@ -1,6 +1,7 @@
 import { Sound } from './audio.ts';
 import { burst, vibrate } from './effects.ts';
 import { DIR, overlap } from './grid.ts';
+import { hear } from './listener.ts';
 import { cutBush, dropLoot } from './loot.ts';
 import { game, player } from './state.ts';
 import { anyTile } from './tiles.ts';
@@ -9,6 +10,7 @@ import type { Foe, Player, Point } from './types.ts';
 const DEATH_COLORS: Partial<Record<Foe['type'], string>> = {
   slime: '#3fb6a8',
   crab: '#ea4b35',
+  listener: '#b9a6d8',
 };
 
 const center = (e: Foe): Point => [e.x + e.w / 2, e.y + e.h / 2];
@@ -36,11 +38,13 @@ export function hurtPlayer(damage: number, fromX: number, fromY: number) {
 }
 
 export function hitFoe(e: Foe, damage: number, fromX: number, fromY: number, weapon: 'sword' | 'bomb') {
-  if (e.safe > 0 || e.dead || e.hp <= 0) return;
+  if (e.safe > 0 || e.dead || e.hp <= 0 || e.phase === 'fall') return;
   const [x, y] = center(e);
   const angle = Math.atan2(y - fromY, x - fromX);
+  if (weapon === 'sword') hear(x, y);
   if (weapon === 'sword' && guardBlocks(e, angle)) return;
-  e.hp -= damage;
+  // A Listener is all ears and no armor.
+  e.hp -= e.type === 'listener' ? e.hp : damage;
   e.safe = 20;
   push(e, angle, 3);
   game.hitStop = 3;
@@ -79,6 +83,7 @@ export function strike(x: number, y: number, damage: number) {
     if (overlap(x, y, 16, 16, s.x, s.y, 8, 8)) {
       s.dead = true;
       burst(s.x + 4, s.y + 4, '#7cc0fa', 5);
+      hear(s.x + 4, s.y + 4);
     }
   anyTile(x + 3, y + 3, 10, 10, (tile, tx, ty) => {
     if (tile === 'b') cutBush(tx, ty);

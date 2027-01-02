@@ -4,6 +4,7 @@ import { updateFoe } from './creatures.ts';
 import { burst } from './effects.ts';
 import { DIR8, overlap, TILE } from './grid.ts';
 import { addPuffers, addShells, explode } from './items.ts';
+import { hear } from './listener.ts';
 import { saveQuest } from './save.ts';
 import { game, player } from './state.ts';
 import { swordDirection } from './sword.ts';
@@ -91,10 +92,12 @@ function updateShot(s: Shot) {
   if (anyTile(s.x + 2, s.y + 2, 4, 4, stopsShot)) {
     s.dead = true;
     burst(s.x + 4, s.y + 4, '#7cc0fa', 4);
+    hear(s.x + 4, s.y + 4);
   }
   if (s.dead || player.z >= 8 || !overlap(player.x + 4, player.y + 4, 8, 10, s.x + 1, s.y + 1, 6, 6)) return;
   s.dead = true;
   hurtPlayer(1, s.x + 4, s.y + 4);
+  hear(s.x + 4, s.y + 4);
 }
 
 const foesLeft = () => game.entities.some(e => e.foe);

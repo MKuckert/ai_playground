@@ -3,6 +3,7 @@ import { camera, cameraFor } from './camera.ts';
 import { ROOM_H, SCREEN_W } from './canvas.ts';
 import { arriveInHush } from './causeway.ts';
 import { hurtPlayer } from './combat.ts';
+import { say } from './dialog.ts';
 import { clamp, DIR, overlap, TILE } from './grid.ts';
 import { interact, unlockDoor } from './interact.ts';
 import { ITEMS, useItem } from './items.ts';
@@ -27,7 +28,7 @@ import {
   toIsland,
 } from './tiles.ts';
 import type { Block, Direction, Point } from './types.ts';
-import { DOORS, EXITS, MAPS } from './world.ts';
+import { DOORS, EXITS, MAPS, SIGNS } from './world.ts';
 
 const VILLAGE_SQUARE: Quest['ret'] & {} = ['north', 0, 0, 88, 79];
 
@@ -155,7 +156,7 @@ function hasRoomFor(block: Block, tx: number, ty: number) {
   const tile = roomTile(tx, ty);
   const { cols, rows } = roomSize();
   const onRim = tx <= 0 || tx >= cols - 1 || ty <= 0 || ty >= rows - 1;
-  if (isSolid(tile) || isOneOf('OCE', tile) || onRim) return false;
+  if (isSolid(tile) || isOneOf('OCEo', tile) || onRim) return false;
   return !game.entities.some(
     e =>
       e !== block &&
@@ -182,7 +183,14 @@ function useDoorway() {
   const { quest } = game;
   const [tx, ty] = tileUnderfoot();
   const tile = roomTile(tx, ty);
-  const interior = isOneOf('Dd', tile) && !player.z && DOORS[`${quest.map}:${toIsland(tx, ty)}`];
+  const door = isOneOf('Dd', tile) && !player.z && (`${quest.map}:${toIsland(tx, ty)}` as const);
+  if (door && !DOORS[door] && SIGNS[door]) {
+    // Shut: Wren reads why, back on the doorstep.
+    player.y = ty * TILE + 5;
+    say(SIGNS[door]);
+    return true;
+  }
+  const interior = door && DOORS[door];
   if (interior) {
     const { w, h } = MAPS[interior];
     quest.ret = [quest.map, quest.rx, quest.ry, tx * TILE, (ty + 1) * TILE - 1];

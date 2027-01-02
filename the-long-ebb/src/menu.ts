@@ -27,7 +27,7 @@ const ITEM_NAMES: Record<Item, string> = { bell: 'Tidebell', bombs: 'Puffers', f
 const MAP_COLORS: Record<string, string> = {
   'W=': '#3f86ea',
   TbP: '#2f9a4e',
-  RBQDg: '#a06a55',
+  RBQDgo: '#a06a55',
   ':s': '#fbe6a8',
   rhwd: '#ea5a48',
 };

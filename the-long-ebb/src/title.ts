@@ -39,8 +39,8 @@ export function tapTitle(y: number) {
 export function drawTitle() {
   drawSea(game.tick, 'dusk');
   const bob = Math.sin(game.tick * 0.04) * 1.5;
-  for (const [i, word] of ['The Long', 'Ebb'].entries())
-    drawOutlined(word, centered(word, 3), Math.floor(10 + i * 27 + bob), GOLD, 3);
+  drawOutlined('Tidebell 2', centered('Tidebell 2', 3), Math.floor(10 + bob), GOLD, 3);
+  drawOutlined('The Long Ebb', centered('The Long Ebb', 2), Math.floor(40 + bob), '#fff', 2);
   const unfinished = tr('Unfinished');
   drawOutlined(unfinished, centered(unfinished), 68);
   drawBeach();

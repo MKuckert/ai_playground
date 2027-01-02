@@ -1,0 +1,941 @@
+PROTOTYPE, throwaway: five rooms with the Listener, a blind enemy lured by the bell.
+
+Question: is it fun to beat or dodge an enemy without a sword, only by luring it with the
+Tidebell into a pit, along a belt, and across the flats? The fourth room has two of them, kept apart
+by low holes that only Wren fits through, and the fifth adds a crab whose bubbles it hears. Part of the ideas in issue #8.
+Never merge this into Tidebell.
+
+Made for commit 3087b66 of main, newer than this branch. Run it from the repository root:
+
+  git show origin/prototypes/tidebell-2:prototypes/listener.patch > /tmp/listener.patch
+  git checkout 3087b66
+  git apply /tmp/listener.patch
+  npm start            # then open http://localhost:8080/tidebell/
+
+Undo it with: git apply -R /tmp/listener.patch
+
+The rooms, the belts and the Listener are in tidebell/src/listener.ts. It replaces the normal
+game, saves nothing, and breaks Tidebell's own tests.
+
+diff --git a/tidebell/index.html b/tidebell/index.html
+index b6d6b45..7024a09 100644
+--- a/tidebell/index.html
++++ b/tidebell/index.html
+@@ -2,13 +2,10 @@
+ <html lang="en">
+ <head>
+ <meta charset="utf-8">
+-<title>Tidebell</title>
+-<meta name="claude:search" content="Tidebell is a top-down action adventure game inspired by classic handheld adventures. The player walks an island screen by screen, fights with a sword, solves block and key puzzles in two dungeons, and rings a bell to raise or lower the tide. Pixel art in a yellow handheld with touch pad and one button per item; also plays with a keyboard.">
++<title>Listener prototype</title>
++<meta name="claude:search" content="A throwaway game prototype: five rooms of a pixel-art action adventure without a sword. A blind enemy with big ears walks to the last sound it heard, and the player lures it with a bell into pits, onto belts and across tidal flats. Shown in a yellow handheld with touch pad; also plays with a keyboard.">
+ <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+ <meta name="description" content="A small pixel-art island adventure. Ring the bell, move the sea. Plays on phones and keyboards.">
+-<link rel="icon" href="icon.png">
+-<link rel="apple-touch-icon" href="icon.png">
+-<link rel="manifest" href="manifest.webmanifest">
+ <meta name="theme-color" content="#1b1233">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="mobile-web-app-capable" content="yes">
+@@ -17,11 +14,11 @@
+ <body>
+ <canvas id="guts" aria-hidden="true" hidden></canvas>
+ <main>
+-  <div class="glass"><div id="bay"><canvas id="screen" width="160" height="144" role="img" data-l="Tidebell game screen" aria-label="Tidebell game screen"></canvas></div></div>
++  <div class="glass"><div id="bay"><canvas id="screen" width="192" height="176" role="img" data-l="Tidebell game screen" aria-label="Tidebell game screen"></canvas></div></div>
+   <div id="pad" role="group" data-l="Direction pad" aria-label="Direction pad"><i class="h"></i><i class="v"></i><i class="c"></i><b data-b="up"></b><b data-b="down"></b><b data-b="left"></b><b data-b="right"></b></div>
+   <div class="ab"><button type="button" data-b="bombs" hidden><svg viewBox="-66 -66 132 132" aria-hidden="true"><circle r="66"/></svg><canvas width="16" height="16"></canvas></button><button type="button" data-b="A" data-l="Talk, open or swing sword" aria-label="Talk, open or swing sword"><canvas width="16" height="16"></canvas></button><button type="button" data-b="bell" data-l="Ring the bell" aria-label="Ring the bell" hidden><canvas width="16" height="16"></canvas></button><button type="button" data-b="feather" data-l="Hop" aria-label="Hop" hidden><canvas width="16" height="16"></canvas></button></div>
+-  <div class="bar"><button type="button" data-b="start" data-t="Map">Map</button><button type="button" data-b="settings" id="settings" data-t="Settings">Settings</button></div>
+-  <div class="keys"><span data-t="Arrows or WASD to move. X is the hand and sword, Z the bell, C the puffers, V the feather. Enter opens the map, Esc the settings."></span></div>
++  <div class="bar"><button type="button" id="next">Next room</button><button type="button" id="again">Restart</button></div>
++  <div class="keys"><span>Arrows or WASD to move, Z rings the bell, X closes messages.</span></div>
+ </main>
+ <script type="module" src="js/main.js"></script>
+ </body>
+diff --git a/tidebell/src/canvas.ts b/tidebell/src/canvas.ts
+index d523b79..724c66d 100644
+--- a/tidebell/src/canvas.ts
++++ b/tidebell/src/canvas.ts
+@@ -2,10 +2,10 @@ import { paintText, textWidth } from './font.ts';
+ import { context2d, INK, SPRITES, type SpriteName } from './sprites.ts';
+ import type { Rect } from './types.ts';
+ 
+-export const SCREEN_W = 160;
+-export const SCREEN_H = 144;
+-export const ROOM_H = 128;
+-export const TEXT_WIDTH = 140;
++export const SCREEN_W = 192;
++export const SCREEN_H = 176;
++export const ROOM_H = 160;
++export const TEXT_WIDTH = 172;
+ export const GOLD = '#ffd02e';
+ 
+ const OUTLINE = [
+diff --git a/tidebell/src/creatures.ts b/tidebell/src/creatures.ts
+index cb1c63a..93b8e7f 100644
+--- a/tidebell/src/creatures.ts
++++ b/tidebell/src/creatures.ts
+@@ -4,6 +4,7 @@ import { hurtPlayer } from './combat.ts';
+ import { burst } from './effects.ts';
+ import { moveFoe, shoot } from './foe-moves.ts';
+ import { DIR, overlap } from './grid.ts';
++import { updateListener } from './listener.ts';
+ import { game, player } from './state.ts';
+ import type {
+   Bat,
+@@ -26,6 +27,7 @@ const START: { [T in Foe['type']]: Partial<FoeState> & Pick<OfType<Foe, T>, 'pha
+   crab: { hp: 2, phase: 'rest' },
+   bat: { hp: 1, phase: 'hang' },
+   guard: { hp: 4, phase: 'patrol' },
++  listener: { hp: 1, phase: 'listen' },
+   boss: { hp: 16, phase: 'wake', w: 40, h: 34, x: 60, y: 16 },
+ };
+ 
+@@ -38,6 +40,11 @@ export function newCreature(type: Foe['type'], state: StartState) {
+     angle: 0,
+     heading: 1,
+     stunProof: 0,
++    goal: [0, 0],
++    home: [0, 0],
++    pause: 0,
++    twitch: 0,
++    stuck: 0,
+     vx: 0,
+     vy: 0,
+     vz: 0,
+@@ -159,6 +166,7 @@ const BEHAVIOR: Handlers<Foe, [Target]> = {
+   bat,
+   guard,
+   boss: updateBoss,
++  listener: updateListener,
+ };
+ 
+ export function updateFoe(e: Foe) {
+@@ -179,7 +187,8 @@ export function updateFoe(e: Foe) {
+ }
+ 
+ function touchPlayer(e: Foe) {
+-  if (e.phase === 'stun' || e.phase === 'die' || e.dead || e.z >= 9 || player.z >= 7) return;
++  if (e.phase === 'stun' || e.phase === 'fall' || e.phase === 'die' || e.dead || e.z >= 9 || player.z >= 7)
++    return;
+   const inset = e.type === 'boss' ? 7 : e.type === 'mother' ? 6 : 3;
+   if (overlap(player.x + 4, player.y + 5, 8, 9, e.x + inset, e.y + inset, e.w - inset * 2, e.h - inset * 2))
+     hurtPlayer(e.type === 'boss' || e.type === 'guard' ? 2 : 1, e.x + e.w / 2, e.y + e.h / 2);
+diff --git a/tidebell/src/dialog.ts b/tidebell/src/dialog.ts
+index cc6061b..2a42601 100644
+--- a/tidebell/src/dialog.ts
++++ b/tidebell/src/dialog.ts
+@@ -1,5 +1,5 @@
+ import { Sound } from './audio.ts';
+-import { drawBox, drawText, fillRect, GOLD, TEXT_WIDTH } from './canvas.ts';
++import { drawBox, drawText, fillRect, GOLD, ROOM_H, SCREEN_W, TEXT_WIDTH } from './canvas.ts';
+ import { wrapText } from './font.ts';
+ import { tr } from './lang.ts';
+ import { game, ignoreHeldButton, input, player } from './state.ts';
+@@ -32,7 +32,7 @@ function openDialog({ text, vars, onClose, onYes }: Pick<Dialog, 'text' | 'vars'
+     onClose,
+     onYes,
+     yes: true,
+-    atTop: player.y > 66 && game.mode === 'play',
++    atTop: player.y > 80 && game.mode === 'play',
+     showsButton: false,
+   };
+   player.charge = 0;
+@@ -78,8 +78,8 @@ export function updateDialog(d: Dialog) {
+ }
+ 
+ export function drawDialog(d: Dialog) {
+-  const y = d.atTop ? 4 : 84;
+-  drawBox(4, y, 152, 40);
++  const y = d.atTop ? 4 : ROOM_H - 44;
++  drawBox(4, y, SCREEN_W - 8, 40);
+   let left = Math.floor(d.letters);
+   d.pages[d.page].forEach((line, i) => {
+     drawText(line.slice(0, Math.max(0, left)), 10, y + 6 + i * 10);
+@@ -88,9 +88,9 @@ export function drawDialog(d: Dialog) {
+   if (!isComplete(d)) return;
+   if (asksNow(d)) drawAnswers(d, y + (d.atTop ? 38 : -18));
+   else if (game.tick % 40 < 26) {
+-    fillRect(146, y + 33, 5, 1, '#fff');
+-    fillRect(147, y + 34, 3, 1, '#fff');
+-    fillRect(148, y + 35, 1, 1, '#fff');
++    fillRect(SCREEN_W - 14, y + 33, 5, 1, '#fff');
++    fillRect(SCREEN_W - 13, y + 34, 3, 1, '#fff');
++    fillRect(SCREEN_W - 12, y + 35, 1, 1, '#fff');
+   }
+ }
+ 
+diff --git a/tidebell/src/draw-entity.ts b/tidebell/src/draw-entity.ts
+index 3aa73f8..9ed8d2e 100644
+--- a/tidebell/src/draw-entity.ts
++++ b/tidebell/src/draw-entity.ts
+@@ -1,6 +1,7 @@
+ import { loadedShot } from './boss.ts';
+ import { ctx, drawShadow, drawSprite, drawText, fillRect, GOLD } from './canvas.ts';
+ import { textWidth } from './font.ts';
++import { drawListener } from './listener.ts';
+ import { GOODS } from './shop.ts';
+ import { BOSS_SPRITES, INK, SPRITES, type SpriteName } from './sprites.ts';
+ import { game } from './state.ts';
+@@ -68,6 +69,7 @@ const DRAW: Handlers<Entity> = {
+       flip: e.dir === 'L',
+       white: isHit(e),
+     }),
++  listener: drawListener,
+   boss(e) {
+     drawShadow(e.x + 20, e.y + 33, 34);
+     ctx.drawImage(bossImage(e), Math.round(e.x + bossShiver(e)), Math.round(e.y));
+diff --git a/tidebell/src/draw-world.ts b/tidebell/src/draw-world.ts
+index 5ec8ea6..197dc4a 100644
+--- a/tidebell/src/draw-world.ts
++++ b/tidebell/src/draw-world.ts
+@@ -4,6 +4,7 @@ import { drawPlayer } from './draw-player.ts';
+ import { textWidth } from './font.ts';
+ import { ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
+ import { tr } from './lang.ts';
++import { drawHoles, drawRoomMarks } from './listener.ts';
+ import { drawLighthouse, drawTile } from './paint-tiles.ts';
+ import { ROOM_NAME_TICKS } from './rooms.ts';
+ import { game, player } from './state.ts';
+@@ -21,8 +22,10 @@ export function drawWorld() {
+   else {
+     if (game.shake) ctx.translate(game.shake % 4 < 2 ? 1 : -1, game.shake % 3 ? 0 : 1);
+     drawRoom(currentRoom(), 0, 0);
++    drawRoomMarks();
+   }
+   drawBodies();
++  drawHoles();
+   for (const s of game.shots) drawSprite('bubble', s.x - 4, s.y - 4, { flip: (game.tick >> 3) % 2 === 1 });
+   for (const p of game.particles) drawParticle(p);
+   if (game.wave) drawWave(game.wave);
+diff --git a/tidebell/src/entities.ts b/tidebell/src/entities.ts
+index a53d3b1..af130dd 100644
+--- a/tidebell/src/entities.ts
++++ b/tidebell/src/entities.ts
+@@ -5,6 +5,7 @@ import { updateFoe } from './creatures.ts';
+ import { burst } from './effects.ts';
+ import { DIR8, overlap, TILE } from './grid.ts';
+ import { addPuffers, addShells, explode } from './items.ts';
++import { hear } from './listener.ts';
+ import { saveQuest } from './save.ts';
+ import { game, player } from './state.ts';
+ import { swordDirection } from './sword.ts';
+@@ -90,10 +91,13 @@ function updateShot(s: Shot) {
+   if (anyTile(s.x + 2, s.y + 2, 4, 4, stopsShot)) {
+     s.dead = true;
+     burst(s.x + 4, s.y + 4, '#7cc0fa', 4);
++    Sound.fx('clink');
++    hear(s.x + 4, s.y + 4);
+   }
+   if (s.dead || player.z >= 8 || !overlap(player.x + 4, player.y + 4, 8, 10, s.x + 1, s.y + 1, 6, 6)) return;
+   s.dead = true;
+   hurtPlayer(1, s.x + 4, s.y + 4);
++  hear(s.x + 4, s.y + 4);
+ }
+ 
+ const foesLeft = () => game.entities.some(e => e.foe);
+diff --git a/tidebell/src/foe-moves.ts b/tidebell/src/foe-moves.ts
+index 3d58bf6..30ad42e 100644
+--- a/tidebell/src/foe-moves.ts
++++ b/tidebell/src/foe-moves.ts
+@@ -1,15 +1,18 @@
+ import { Sound } from './audio.ts';
++import { ROOM_H, SCREEN_W } from './canvas.ts';
+ import { overlap } from './grid.ts';
++import { tooLowForEars } from './listener.ts';
+ import { game } from './state.ts';
+ import { anyTile, isSolid } from './tiles.ts';
+ import type { Foe } from './types.ts';
+ 
+ function foeFits(e: Foe, x: number, y: number) {
+-  if (x < 8 || y < 8 || x + e.w > 152 || y + e.h > 122) return false;
++  if (x < 8 || y < 8 || x + e.w > SCREEN_W - 8 || y + e.h > ROOM_H - 6) return false;
+   if (e.type === 'bat') return true;
++  if (e.type === 'listener' && tooLowForEars(x, y)) return false;
+   const inset = e.w > 16 ? 4 : 2;
+   return (
+-    !anyTile(x + inset, y + 5, e.w - inset * 2, e.h - 7, tile => isSolid(tile, true)) &&
++    !anyTile(x + inset, y + 5, e.w - inset * 2, e.h - 7, tile => isSolid(tile, e.type !== 'listener')) &&
+     !game.entities.some(b => b.type === 'block' && overlap(x + 2, y + 4, 12, 11, b.x, b.y, 16, 16))
+   );
+ }
+diff --git a/tidebell/src/grid.ts b/tidebell/src/grid.ts
+index d715551..2abb193 100644
+--- a/tidebell/src/grid.ts
++++ b/tidebell/src/grid.ts
+@@ -2,8 +2,8 @@ import type { Direction, Direction8, Point } from './types.ts';
+ 
+ export const TILE = 16;
+ 
+-export const ROOM_COLS = 10;
+-export const ROOM_ROWS = 8;
++export const ROOM_COLS = 12;
++export const ROOM_ROWS = 10;
+ 
+ export const DIR: Record<Direction, Point> = { D: [0, 1], U: [0, -1], L: [-1, 0], R: [1, 0] };
+ 
+diff --git a/tidebell/src/hud.ts b/tidebell/src/hud.ts
+index 554c8a4..490abe1 100644
+--- a/tidebell/src/hud.ts
++++ b/tidebell/src/hud.ts
+@@ -1,10 +1,10 @@
+-import { dimScreen, drawIcon, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
++import { dimScreen, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
+ import { CASES } from './case.ts';
++import { status } from './listener.ts';
+ import { prefs } from './save.ts';
+ import { INK } from './sprites.ts';
+ import { game } from './state.ts';
+ import type { Rect } from './types.ts';
+-import { isDungeon } from './world.ts';
+ 
+ const HEARTS_PER_ROW = 7;
+ const RED = '#ef3b4a';
+@@ -42,19 +42,14 @@ export function drawButtonPlate() {
+ }
+ 
+ export function drawHud() {
+-  const { shells, keys, map, max } = game.quest;
++  const { max } = game.quest;
+   fillRect(0, ROOM_H, SCREEN_W, 16, GOLD);
+   fillRect(0, ROOM_H, SCREEN_W, 1, INK);
+-  drawIcon('shell', 4, ROOM_H + 3, [3, 4, 10, 11]);
+-  drawText(String(shells), 16, ROOM_H + 5, INK);
+-  if (isDungeon(map)) {
+-    drawIcon('key', 42, ROOM_H + 1, [4, 1, 8, 14]);
+-    drawText(String(keys[map]), 51, ROOM_H + 5, INK);
+-  }
++  drawText(status(), 4, ROOM_H + 5, INK);
+   const top = ROOM_H + (max > HEARTS_PER_ROW * 2 ? 1 : 4);
+   for (let i = 0; i < max / 2; i++)
+     drawHeart(
+-      103 + (i % HEARTS_PER_ROW) * 8,
++      SCREEN_W - 57 + (i % HEARTS_PER_ROW) * 8,
+       top + Math.floor(i / HEARTS_PER_ROW) * 8,
+       game.quest.hp - i * 2,
+     );
+diff --git a/tidebell/src/input.ts b/tidebell/src/input.ts
+index 713b163..7dfbd07 100644
+--- a/tidebell/src/input.ts
++++ b/tidebell/src/input.ts
+@@ -55,7 +55,7 @@ export function press(button: Button, down: boolean, source: string) {
+   document.querySelector(`[data-b="${button}"]`)?.classList.toggle('on', input.held[button]);
+ }
+ 
+-function releaseAll() {
++export function releaseAll() {
+   for (const [button, held] of Object.entries(sourcesHolding)) {
+     held.clear();
+     press(button as Button, false, '');
+diff --git a/tidebell/src/items.ts b/tidebell/src/items.ts
+index 0881061..ead2422 100644
+--- a/tidebell/src/items.ts
++++ b/tidebell/src/items.ts
+@@ -3,6 +3,7 @@ import { hitFoe, hurtPlayer, kill, stun } from './combat.ts';
+ import { say } from './dialog.ts';
+ import { blastRing, burst, vibrate } from './effects.ts';
+ import { DIR, TILE } from './grid.ts';
++import { hearBell } from './listener.ts';
+ import { cutBush } from './loot.ts';
+ import { saveQuest } from './save.ts';
+ import type { SpriteName } from './sprites.ts';
+@@ -79,7 +80,7 @@ export const useItem = (item: Item) => USE[item]();
+ 
+ export function updateWave(wave: Wave) {
+   wave.radius += 4.2;
+-  if (wave.radius <= 215) return;
++  if (wave.radius <= 255) return;
+   game.quest.tide = 1 - wave.oldTide;
+   game.wave = null;
+   game.heldUp = null;
+@@ -91,10 +92,12 @@ export function updateWave(wave: Wave) {
+       burst(e.x + 8, e.y + 8, '#7cc0fa', 12);
+     }
+   }
++  hearBell(wave.x, wave.y);
+ }
+ 
+ const drowns = (e: Foe) =>
+   e.type !== 'bat' &&
++  e.phase !== 'fall' &&
+   e.type !== 'mother' &&
+   isSolid(roomTile(Math.floor((e.x + 8) / TILE), Math.floor((e.y + 10) / TILE)), true);
+ 
+diff --git a/tidebell/src/listener.ts b/tidebell/src/listener.ts
+new file mode 100644
+index 0000000..8c589b9
+--- /dev/null
++++ b/tidebell/src/listener.ts
+@@ -0,0 +1,247 @@
++// PROTOTYPE, throwaway. Question: is luring a blind enemy with the bell fun without a sword?
++import { Sound } from './audio.ts';
++import { ctx, drawShadow, drawSprite, fillRect } from './canvas.ts';
++import { newCreature } from './creatures.ts';
++import { say } from './dialog.ts';
++import { burst, vibrate } from './effects.ts';
++import { startFade } from './fade.ts';
++import { moveFoe } from './foe-moves.ts';
++import { TILE } from './grid.ts';
++import { releaseAll } from './input.ts';
++import { step } from './player.ts';
++import { newQuest } from './quest.ts';
++import { resume } from './rooms.ts';
++import { SPRITES } from './sprites.ts';
++import { game, player } from './state.ts';
++import { roomTile } from './tiles.ts';
++import type { Listener, Point } from './types.ts';
++import { MAPS } from './world.ts';
++
++const WALK_SPEED = 1;
++const BELT_SPEED = 0.6;
++const FALL_TICKS = 40;
++const SEARCH_TICKS = 360;
++const SEARCH_SPEED = 0.45;
++const SEARCH_REACH = 26;
++const GIVES_UP_AFTER = 60;
++const TWITCH_TICKS = 24;
++
++// ^ hole that only Wren fits through   # wall   . floor   O pit   ~ flats   < > belts   L Listener   C crab   S start   G goal
++export const ROOMS = [
++  {
++    tide: 0,
++    hint: [
++      'Something sits in the doorway. No eyes at all. But what ears!',
++      'You have no sword. Only your bell.',
++    ],
++    rows: `############ #.....#..G.# #.....#....# #.....##L### #..........# #..OO......# #..OO......# #..........# #.....S....# ############`,
++  },
++  {
++    tide: 0,
++    hint: 'The belts carry everyone. Wren, and others.',
++    rows: `############ #.....#.G..# #.....#....# ########L### #OO<<<<<<<<# #OO<<<<<<<<# ####..###### #..........# #......S...# ############`,
++  },
++  {
++    tide: 1,
++    hint: 'The sea is in. The bell turns the tide, and ears hear it from far away.',
++    rows: `############ #....G.....# #####L###### #..........# #~~~~~~~~~~# #~~~~~~~~~~# #~~~~~~~~~~# #..........# #..S.......# ############`,
++  },
++  {
++    tide: 1,
++    hint: ['Two of them, and both hear every ring.', 'Wren fits through the low holes. Those ears do not.'],
++    rows: `############ #....#...G.# #....####L## #...L^.....# #....#~~~~~# #.OO.#~~~~~# #....#.....# #^########## #....S.....# ############`,
++  },
++  {
++    tide: 0,
++    hint: ['A crab! And someone who listens in.', 'Mind where its bubbles burst.'],
++    rows: `############ #....#..G..# #....####L## #..........# #..OO..C...# #..OO......# #.......n..# #..n.......# #.....S....# ############`,
++  },
++].map(r => ({ ...r, rows: r.rows.split(' ') }));
++
++export const proto = { room: 0, rings: 0, falls: 0 };
++
++const rows = () => ROOMS[proto.room].rows;
++const mark = (tx: number, ty: number) => rows()[ty]?.[tx] ?? '#';
++const markAt = (x: number, y: number) => mark(Math.floor(x / TILE), Math.floor(y / TILE));
++
++export const status = () => `Room ${proto.room + 1}/${ROOMS.length}   Rings ${proto.rings}`;
++
++const beltAt = (x: number, y: number) => ({ '<': -1, '>': 1 })[markAt(x, y)] ?? 0;
++
++export const listeners = () =>
++  rows().flatMap((row, ty) =>
++    [...row].flatMap((tile, tx) =>
++      tile === 'L' || tile === 'C'
++        ? [newCreature(tile === 'L' ? 'listener' : 'crab', { x: tx * TILE, y: ty * TILE, timer: 60 })]
++        : [],
++    ),
++  );
++
++export function hearBell(x: number, y: number) {
++  proto.rings++;
++  hear(x, y);
++}
++
++export function hear(x: number, y: number) {
++  for (const e of game.entities)
++    if (e.type === 'listener' && !e.dead && e.phase !== 'fall')
++      Object.assign(e, { phase: 'walk', goal: [x - 8, y - 8], timer: 0, twitch: TWITCH_TICKS, stuck: 0 });
++}
++
++const nextPoint = ([x, y]: Point): Point => {
++  const angle = Math.random() * Math.PI * 2;
++  const reach = SEARCH_REACH * (0.5 + Math.random() / 2);
++  return [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach];
++};
++
++const startSearch = (e: Listener) =>
++  Object.assign(e, { phase: 'search', home: [e.x, e.y], goal: [e.x, e.y], timer: SEARCH_TICKS, pause: 25 });
++
++// Feels its way around the sound. It never walks into danger by itself, only when lured.
++function search(e: Listener) {
++  if (e.timer <= 0) e.phase = 'listen';
++  if (e.pause > 0) {
++    e.pause--;
++    return;
++  }
++  const [dx, dy] = [e.goal[0] - e.x, e.goal[1] - e.y];
++  const distance = Math.hypot(dx, dy);
++  const [stepX, stepY] = [dx / (distance || 1), dy / (distance || 1)];
++  const ahead = markAt(e.x + 8 + stepX * 8, e.y + 11 + stepY * 6);
++  const risky = 'O<>~'.includes(ahead) && ahead !== markAt(e.x + 8, e.y + 11);
++  if (distance >= 1 && !risky && moveFoe(e, stepX * SEARCH_SPEED, stepY * SEARCH_SPEED)) return;
++  e.goal = nextPoint(e.home);
++  e.pause = 15 + Math.floor(Math.random() * 30);
++}
++
++export function updateListener(e: Listener) {
++  if (e.phase === 'fall') {
++    if (e.timer <= 0) e.dead = true;
++    return;
++  }
++  const [oldX, oldY] = [e.x, e.y];
++  if (e.twitch > 0) e.twitch--;
++  else if (e.phase === 'walk') {
++    const [dx, dy] = [e.goal[0] - e.x, e.goal[1] - e.y];
++    const distance = Math.hypot(dx, dy);
++    if (distance < 1) startSearch(e);
++    else moveFoe(e, (dx / distance) * WALK_SPEED, (dy / distance) * WALK_SPEED);
++    e.stuck = Math.hypot(e.x - oldX, e.y - oldY) < 0.05 ? e.stuck + 1 : 0;
++    if (e.stuck > GIVES_UP_AFTER) startSearch(e);
++  } else if (e.phase === 'search') search(e);
++  moveFoe(e, beltAt(e.x + 8, e.y + 11) * BELT_SPEED, 0);
++  if (roomTile(Math.floor((e.x + 8) / TILE), Math.floor((e.y + 11) / TILE)) !== 'O') return;
++  Object.assign(e, { phase: 'fall', timer: FALL_TICKS });
++  Sound.fx('fall');
++}
++
++export function updateRoom() {
++  const [x, y] = [player.x + 8, player.y + 11.5];
++  if (!player.fall) step(beltAt(x, y) * BELT_SPEED, 0);
++  if (markAt(x, y) === 'G' && !game.fade) finishRoom();
++}
++
++function finishRoom() {
++  Sound.fx('secret');
++  vibrate(30);
++  burst(player.x + 8, player.y + 8, '#ffe45c', 16);
++  const last = proto.room === ROOMS.length - 1;
++  const { rings } = proto;
++  startFade(() => {
++    proto.room = last ? 0 : proto.room + 1;
++    loadRoom();
++    if (last) say([`That was the last room, with ${rings} rings. Thank you!`, 'Now from the start again.']);
++  });
++}
++
++export function loadRoom() {
++  releaseAll();
++  const { tide, hint } = ROOMS[proto.room];
++  MAPS.wreck.rooms['0,0'] = rows().map(row => row.replace(/[<>LCSG^]/g, '.'));
++  const ty = rows().findIndex(row => row.includes('S'));
++  const at = { x: rows()[ty].indexOf('S') * TILE, y: ty * TILE - 3, tide };
++  proto.rings = 0;
++  resume({ ...newQuest(), items: ['bell'], cp: { map: 'wreck', rx: 0, ry: 0, ...at } });
++  game.roomNameTicks = 0;
++  say(hint);
++}
++
++export function startRooms() {
++  loadRoom();
++  const onTap = (id: string, act: () => void) =>
++    document.getElementById(id)?.addEventListener('click', e => {
++      (e.currentTarget as HTMLElement).blur();
++      if (game.fade) return;
++      Sound.unlock();
++      act();
++      loadRoom();
++    });
++  onTap('next', () => {
++    proto.room = (proto.room + 1) % ROOMS.length;
++  });
++  onTap('again', () => {});
++}
++
++export function drawListener(e: Listener) {
++  if (e.phase === 'fall') {
++    const size = Math.max(1, Math.floor((16 * e.timer) / FALL_TICKS));
++    const [x, y] = [Math.round(e.x + 8 - size / 2), Math.round(e.y + 10 - size / 2)];
++    ctx.drawImage(SPRITES.listener.normal, x, y, size, size);
++    return;
++  }
++  drawShadow(e.x + 8, e.y + 15, 10);
++  const turns = e.phase === 'search' ? e.pause > 0 : e.phase === 'listen' && (game.tick + e.x) % 240 < 60;
++  const walks = e.phase !== 'listen' && !e.twitch && !turns;
++  const lift = e.twitch ? 2 : walks ? (game.tick >> 3) % 2 : 0;
++  drawSprite(turns && !e.twitch ? 'listenerSide' : 'listener', e.x, e.y - lift, {
++    flip: (game.tick >> 4) % 2 === 1,
++  });
++  if (!e.twitch) return;
++  fillRect(e.x + 6, e.y - 11, 4, 8, '#1b1233');
++  fillRect(e.x + 7, e.y - 10, 2, 4, '#ffe45c');
++  fillRect(e.x + 7, e.y - 5, 2, 1, '#ffe45c');
++}
++
++function drawBelt(left: number, top: number, way: number) {
++  fillRect(left, top, 16, 16, '#1b1233');
++  fillRect(left, top + 2, 16, 12, '#4b5876');
++  const shift = Math.floor(game.tick * BELT_SPEED) % 8;
++  for (const start of [-8, 0, 8])
++    for (const i of [0, 1, 2, 3]) {
++      const along = start + shift + 5 - i;
++      if (along < 0 || along > 15) continue;
++      const x = left + (way > 0 ? along : 15 - along);
++      fillRect(x, top + 7 - i, 1, 1, '#ffd02e');
++      fillRect(x, top + 8 + i, 1, 1, '#ffd02e');
++    }
++}
++
++export const tooLowForEars = (x: number, y: number) =>
++  [2, 13].some(dx => [5, 13].some(dy => markAt(x + dx, y + dy) === '^'));
++
++// Drawn over Wren, who crawls through below.
++export function drawHoles() {
++  rows().forEach((row, ty) => {
++    [...row].forEach((tile, tx) => {
++      if (tile !== '^') return;
++      const [left, top] = [tx * TILE, ty * TILE];
++      fillRect(left, top - 2, 16, 9, '#1b1233');
++      fillRect(left, top - 1, 16, 6, '#3f8f6b');
++      fillRect(left, top - 1, 16, 1, '#a6e868');
++      fillRect(left + 5, top + 1, 1, 4, '#1b1233');
++      fillRect(left + 11, top + 1, 1, 4, '#1b1233');
++    });
++  });
++}
++
++export function drawRoomMarks() {
++  rows().forEach((row, ty) => {
++    [...row].forEach((tile, tx) => {
++      const [left, top] = [tx * TILE, ty * TILE];
++      if (tile === '<' || tile === '>') drawBelt(left, top, tile === '<' ? -1 : 1);
++      if (tile !== 'G') return;
++      fillRect(left + 2, top + 2, 12, 12, '#ffe45c55');
++      drawSprite('bosskey', left, top - 1 + Math.round(Math.sin(game.tick * 0.08) * 1.5));
++    });
++  });
++}
+diff --git a/tidebell/src/main.ts b/tidebell/src/main.ts
+index 1ca9632..85fbd11 100644
+--- a/tidebell/src/main.ts
++++ b/tidebell/src/main.ts
+@@ -1,9 +1,9 @@
+-import { Sound } from './audio.ts';
+ import { placeShownButton } from './buttons.ts';
+ import { canvas, SCREEN_H, SCREEN_W } from './canvas.ts';
+ import { CASES, paintCase } from './case.ts';
+ import { draw } from './draw.ts';
+ import { listen } from './input.ts';
++import { startRooms } from './listener.ts';
+ import { prefs } from './save.ts';
+ import { applyPrefs } from './settings.ts';
+ import { input } from './state.ts';
+@@ -53,5 +53,5 @@ applyPrefs();
+ listen();
+ new ResizeObserver(fitScreen).observe(bay);
+ fitScreen();
+-Sound.play('title');
++startRooms();
+ requestAnimationFrame(runFrame);
+diff --git a/tidebell/src/player.ts b/tidebell/src/player.ts
+index 4aa625a..a558169 100644
+--- a/tidebell/src/player.ts
++++ b/tidebell/src/player.ts
+@@ -1,6 +1,5 @@
+ import { Sound } from './audio.ts';
+ import { ROOM_H, SCREEN_W } from './canvas.ts';
+-import { hurtPlayer } from './combat.ts';
+ import { clamp, DIR, overlap, TILE } from './grid.ts';
+ import { interact, unlockDoor } from './interact.ts';
+ import { ITEMS, useItem } from './items.ts';
+@@ -45,7 +44,7 @@ function climbOut() {
+   [player.x, player.y] = player.entry;
+   player.safe = 0;
+   if (playerBlocked(player.x, player.y)) turnTide();
+-  hurtPlayer(1, player.x + 8, player.y + 8);
++  game.quest.deaths++;
+   player.pushX = player.pushY = 0;
+ }
+ 
+@@ -63,7 +62,7 @@ function useButtons() {
+   }
+ }
+ 
+-function step(dx: number, dy: number) {
++export function step(dx: number, dy: number) {
+   const [signX, signY] = [Math.sign(dx), Math.sign(dy)];
+   for (let left = Math.abs(dx + dy); left > 0; left--) {
+     const length = Math.min(1, left);
+@@ -102,8 +101,8 @@ function move() {
+ function bePushed() {
+   const { pushX, pushY } = player;
+   if (Math.abs(pushX) + Math.abs(pushY) <= 0.3) return false;
+-  if (player.x + pushX > -3 && player.x + pushX < 147) step(pushX, 0);
+-  if (player.y + pushY > -6 && player.y + pushY < 115) step(0, pushY);
++  if (player.x + pushX > -3 && player.x + pushX < SCREEN_W - 13) step(pushX, 0);
++  if (player.y + pushY > -6 && player.y + pushY < ROOM_H - 13) step(0, pushY);
+   player.pushX *= 0.8;
+   player.pushY *= 0.8;
+   return player.safe > 56;
+@@ -193,18 +192,21 @@ function closeShuttersBehindPlayer() {
+ }
+ 
+ function leaveRoom() {
+-  const nx = player.x < -4 ? -1 : player.x > 148 ? 1 : 0;
+-  const ny = player.y < -7 ? -1 : player.y > 116 ? 1 : 0;
++  const nx = player.x < -4 ? -1 : player.x > SCREEN_W - 12 ? 1 : 0;
++  const ny = player.y < -7 ? -1 : player.y > ROOM_H - 12 ? 1 : 0;
+   if (!nx && !ny) return;
+   const { rx, ry } = game.quest;
+   if (!roomRows(rx + nx, ry + ny)) {
+-    player.x = clamp(player.x, -3, 147);
+-    player.y = clamp(player.y, -6, 115);
++    player.x = clamp(player.x, -3, SCREEN_W - 13);
++    player.y = clamp(player.y, -6, ROOM_H - 13);
+     return;
+   }
+   const oldRoom = currentRoom();
+   const from: Point = [player.x - nx * SCREEN_W, player.y - ny * ROOM_H];
+-  const to: Point = [nx ? (nx > 0 ? 1 : 143) : player.x, ny ? (ny > 0 ? -5 : 112) : player.y];
++  const to: Point = [
++    nx ? (nx > 0 ? 1 : SCREEN_W - 17) : player.x,
++    ny ? (ny > 0 ? -5 : ROOM_H - 16) : player.y,
++  ];
+   enterRoom(rx + nx, ry + ny);
+   clearBushesAt(...to);
+   game.particles = [];
+diff --git a/tidebell/src/rooms.ts b/tidebell/src/rooms.ts
+index 3bea300..beaabe3 100644
+--- a/tidebell/src/rooms.ts
++++ b/tidebell/src/rooms.ts
+@@ -3,6 +3,7 @@ import { landButton } from './buttons.ts';
+ import { newCreature } from './creatures.ts';
+ import { startFade } from './fade.ts';
+ import { TILE } from './grid.ts';
++import { listeners } from './listener.ts';
+ import type { Quest } from './quest.ts';
+ import { saveQuest } from './save.ts';
+ import { calmPlayer, game, placePlayer, player } from './state.ts';
+@@ -47,7 +48,7 @@ export function enterRoom(rx: number, ry: number) {
+   Object.assign(quest, { rx, ry });
+   Object.assign(game, { shots: [], roomChanges: {}, shuttersMayClose: false });
+   if (quest.map === 'over') quest.seen[`${rx},${ry}`] = 1;
+-  game.entities = [...spawned(), ...pushBlocks()];
++  game.entities = [...spawned(), ...pushBlocks(), ...listeners()];
+   const bossFight = game.entities.some(e => e.type === 'boss' || e.type === 'mother');
+   Sound.play(bossFight ? 'boss' : currentMap().song);
+ }
+diff --git a/tidebell/src/save.ts b/tidebell/src/save.ts
+index cc1a4da..c199c7d 100644
+--- a/tidebell/src/save.ts
++++ b/tidebell/src/save.ts
+@@ -8,29 +8,10 @@ const PREFS_KEY = 'tidebell-settings';
+ const BACKUP_KEY = 'tidebell-backup-';
+ const FILE_COUNT = 6;
+ 
+-// Browsers may block storage, for example in private mode.
+-function readText(key: string) {
+-  try {
+-    return localStorage.getItem(key);
+-  } catch {
+-    return null;
+-  }
+-}
+-
+-function writeText(key: string, text: string) {
+-  try {
+-    localStorage.setItem(key, text);
+-    return true;
+-  } catch {
+-    return false;
+-  }
+-}
+-
+-function removeText(key: string) {
+-  try {
+-    localStorage.removeItem(key);
+-  } catch {}
+-}
++// PROTOTYPE: nothing is stored.
++const readText = (_key: string): string | null => null;
++const writeText = (_key: string, _text: string) => true;
++const removeText = (_key: string) => {};
+ 
+ function parseOr<T>(fallback: T, parse: () => T) {
+   try {
+diff --git a/tidebell/src/sprites.ts b/tidebell/src/sprites.ts
+index 8b311d3..a8fd31a 100644
+--- a/tidebell/src/sprites.ts
++++ b/tidebell/src/sprites.ts
+@@ -9,6 +9,7 @@ const PALETTES: Record<string, Record<string, string>> = {
+   crab: { k: INK, r: '#ea4b35', w: '#fff', o: '#ffa45c' },
+   bat: { k: INK, p: '#7a56c8', y: '#ffe45c', w: '#fff' },
+   guard: { k: INK, g: '#5f8fc4', l: '#cfe9ff', e: '#ff5a48' },
++  listener: { k: INK, g: '#b9a6d8', p: '#f7a8c0', l: '#efe6ff' },
+   elder: { k: INK, h: '#f3f0ff', s: '#ffd0a0', c: '#7848a8', b: '#f3f0ff' },
+   kid: { k: INK, h: '#d8602c', s: '#ffd9b0', c: '#38a878', b: '#ffd9b0' },
+   fisher: { k: INK, h: '#3a5ab0', s: '#c98a5c', c: '#e8e0d0', b: '#4a2e2a' },
+@@ -82,6 +83,14 @@ const PIXELS = {
+     'guard',
+     '....kkkk ...kggll ..kgggll ..kggggg ..kgkkkk ..kgkekk ..kgkkkk .kkkgggg klgkkkkk kggkglgg kggkgggg .kkkkkkk ...kgggg ...kggkk ..kgggk. ..kkkkk.',
+   ],
++  listener: [
++    'listener',
++    'kkk..... kpgk.... kppgk... kpppgk.. .kppgkkk .kkpgggg ..kkgggg ..kggggl ..kgkkgg ..kggggg ..kggggk ...kgggg ...kglll ..kgglll ..kggkkk ..kkk...',
++  ],
++  listenerSide: [
++    'listener',
++    'kkk..........kkk kpgk........kgpk kppgk......kgppk kpppgk....kgpppk .kppgkkkkkkgppk. .kkpggggggggpkk. ..kkggggggggkk.. ..kgglllgggggk.. ..kkkggggkkggk.. ..kggggggggggk.. ..kggkkggggggk.. ...kggggggggk... ...kgllllgggk... ..kggllllllggk.. ..kggkkkkkkggk.. ..kkk......kkk..',
++  ],
+   npc: [
+     'kid',
+     '.....kkk ...kkhhh ..khhhhh ..khhhhh ..khhsss ..khssss ..khskss ..kkskss ...kssss ...kkbbb ..kccbbb .kccccbb .kskcccc ..kkcccc ...kcccc ...kkkkk',
+diff --git a/tidebell/src/test-handle.ts b/tidebell/src/test-handle.ts
+index 1b09da2..61e25b2 100644
+--- a/tidebell/src/test-handle.ts
++++ b/tidebell/src/test-handle.ts
+@@ -1,6 +1,7 @@
+ import { draw } from './draw.ts';
+ import { rowMiddle } from './draw-settings.ts';
+ import { press } from './input.ts';
++import * as listenerModule from './listener.ts';
+ import { playTime } from './places.ts';
+ import { newQuest } from './quest.ts';
+ import { resume, warp } from './rooms.ts';
+@@ -33,3 +34,6 @@ const handle = {
+ };
+ 
+ Object.assign(window, { tidebell: handle });
++
++// PROTOTYPE: for the bot that plays every room .
++Object.assign(window, { proto: { ...listenerModule } });
+diff --git a/tidebell/src/types.ts b/tidebell/src/types.ts
+index 5d6c6dd..e1dcb57 100644
+--- a/tidebell/src/types.ts
++++ b/tidebell/src/types.ts
+@@ -113,7 +113,17 @@ export interface Boss extends FoeState {
+   stunProof: number;
+ }
+ 
+-export type Foe = Slime | Mother | Crab | Bat | Guard | Boss;
++export interface Listener extends FoeState {
++  type: 'listener';
++  phase: 'listen' | 'walk' | 'search' | 'fall';
++  home: Point;
++  pause: number;
++  goal: Point;
++  twitch: number;
++  stuck: number;
++}
++
++export type Foe = Slime | Mother | Crab | Bat | Guard | Boss | Listener;
+ export type Entity = Npc | Good | Chest | Block | Bomb | Drop | Foe;
+ 
+ export type OfType<E extends Entity, T extends E['type']> = Extract<E, { type: T }>;
+diff --git a/tidebell/src/update.ts b/tidebell/src/update.ts
+index 12d0433..007384a 100644
+--- a/tidebell/src/update.ts
++++ b/tidebell/src/update.ts
+@@ -1,4 +1,3 @@
+-import { Sound } from './audio.ts';
+ import { updateDialog } from './dialog.ts';
+ import { updateParticles } from './effects.ts';
+ import { updateEnding } from './ending.ts';
+@@ -7,11 +6,12 @@ import { updateFade } from './fade.ts';
+ import { updateGameOver } from './game-over.ts';
+ import { updateIntro } from './intro.ts';
+ import { updateWave } from './items.ts';
+-import { openMenu, updateMenu } from './menu.ts';
++import { updateRoom } from './listener.ts';
++import { updateMenu } from './menu.ts';
+ import { updatePlayer } from './player.ts';
+ import { updateSlide } from './rooms.ts';
+-import { openSettings, updateSettings } from './settings.ts';
+-import { closeSettings, game, input } from './state.ts';
++import { updateSettings } from './settings.ts';
++import { game } from './state.ts';
+ import { updateTitle } from './title.ts';
+ 
+ const MODES = {
+@@ -24,12 +24,6 @@ const MODES = {
+ };
+ 
+ export function update() {
+-  if (input.hit.settings && !game.fade) {
+-    if (game.settings) closeSettings();
+-    else openSettings('main');
+-    Sound.fx('ok');
+-    return;
+-  }
+   if (game.settings) return updateSettings(game.settings);
+   game.tick++;
+   if (game.shake > 0) game.shake--;
+@@ -44,12 +38,13 @@ function updatePlay() {
+   if (game.dialog) return updateDialog(game.dialog);
+   if (game.wave) return updateWave(game.wave);
+   if (game.slide) return updateSlide(game.slide);
+-  if (input.hit.start) return openMenu();
+   if (game.hitStop > 0) {
+     game.hitStop--;
+     return;
+   }
+   updatePlayer();
+   const interrupted = game.dialog || game.wave || game.slide || game.fade || game.mode !== 'play';
+-  if (!interrupted) updateEntities();
++  if (interrupted) return;
++  updateEntities();
++  updateRoom();
+ }
+diff --git a/tidebell/src/world.ts b/tidebell/src/world.ts
+index 8615d34..1ea3894 100644
+--- a/tidebell/src/world.ts
++++ b/tidebell/src/world.ts
+@@ -20,6 +20,18 @@ type Loot = [sprite: SpriteName, message: string, howToUse?: string];
+ const room = (s: string) => s.trim().split(/\s+/);
+ 
+ const ALL_MAPS = {
++  wreck: {
++    theme: 'hollow',
++    song: 'dungeon',
++    name: 'The Listener',
++    w: 1,
++    h: 1,
++    rooms: {
++      '0,0': room(
++        `############ #..........# #.n......n.# #...OO.....# #..........# #..........# #.....OO...# #.n......n.# #..........# ############`,
++      ),
++    },
++  },
+   over: {
+     theme: 'over',
+     song: 'over',
+diff --git a/tidebell/style.css b/tidebell/style.css
+index 942cfa6..c9c21c5 100644
+--- a/tidebell/style.css
++++ b/tidebell/style.css
+@@ -70,7 +70,7 @@ body {
+ main {
+   height: 100%;
+   display: grid;
+-  grid-template: minmax(0, calc((100vw - 16px) * 0.9 + 22px)) minmax(190px, 1fr) auto / 1fr 1fr;
++  grid-template: minmax(0, calc((100vw - 16px) * 0.9167 + 22px)) minmax(190px, 1fr) auto / 1fr 1fr;
+   grid-template-areas: "bay bay" "pad ab" "bar bar";
+ }
+ .glass {
+@@ -179,7 +179,7 @@ canvas {
+   position: relative;
+   --w: min(44vw, 200px, 32vh);
+   --level-with-pad: calc(0.62 * var(--w));
+-  --space-left: calc(100vh - 90vw - 98px - 1.36 * var(--w));
++  --space-left: calc(100vh - 91.7vw - 98px - 1.36 * var(--w));
+   width: var(--w);
+   aspect-ratio: 0.735;
+   margin: clamp(8px, var(--space-left), var(--level-with-pad)) 0 8px;
+@@ -339,7 +339,7 @@ button:focus-visible {
+ }
+ @media (orientation: landscape) {
+   main {
+-    grid-template: minmax(0, 1fr) auto / minmax(140px, 1fr) minmax(0, calc((100vh - 24px) * 1.16)) minmax(
++    grid-template: minmax(0, 1fr) auto / minmax(140px, 1fr) minmax(0, calc((100vh - 24px) * 1.14)) minmax(
+         140px,
+         1fr
+       );

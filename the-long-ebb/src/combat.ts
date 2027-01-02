@@ -62,7 +62,6 @@ function losePurse() {
 export function hitFoe(e: Foe, damage: number, fromX: number, fromY: number, weapon: 'sword' | 'bomb') {
   if (e.safe > 0 || e.dead || e.hp <= 0 || e.phase === 'fall') return;
   const [x, y] = center(e);
-  // Nothing hurts the Gnawer but its own hunger and a belt.
   if (e.type === 'gnawer') {
     e.safe = 20;
     return Sound.fx('clink');
@@ -70,7 +69,6 @@ export function hitFoe(e: Foe, damage: number, fromX: number, fromY: number, wea
   const angle = Math.atan2(y - fromY, x - fromX);
   if (weapon === 'sword') hear(x, y);
   if (weapon === 'sword' && guardBlocks(e, angle)) return;
-  // A Listener is all ears and no armor.
   e.hp -= e.type === 'listener' ? e.hp : damage;
   e.safe = 20;
   push(e, angle, 3);
@@ -103,7 +101,6 @@ export function kill(e: Foe) {
   if (e.type === 'crab' && e.purse) losePurse();
 }
 
-// A plain swing bursts a shot. The spin sends it back the way it came, twice as fast.
 function strikeShot(s: Shot) {
   if (player.spin) {
     Object.assign(s, { back: true, vx: s.vx * -2, vy: s.vy * -2, life: 160 });
@@ -118,7 +115,6 @@ export function strike(x: number, y: number, damage: number) {
     if (e.foe && overlap(x, y, 16, 16, e.x + 1, e.y + 2 - e.z, e.w - 2, e.h - 3))
       hitFoe(e, damage, player.x + 8, player.y + 8, 'sword');
   for (const s of game.shots) if (!s.back && overlap(x, y, 16, 16, s.x, s.y, 8, 8)) strikeShot(s);
-  // Nothing gets through a kettle.
   for (const e of game.entities)
     if (e.type === 'hermit' && !e.gone && player.swing === 9 && overlap(x, y, 16, 16, e.x, e.y, 16, 16))
       Sound.fx('clink');

@@ -4,7 +4,6 @@ import { context2d, INK, newCanvas } from './sprites.ts';
 
 const HULL = /[kD]/;
 const ROUNDED = 12;
-// How far the ship leans: pixels up for each pixel to the right.
 const LEAN = 0.09;
 const DECK = 30;
 
@@ -13,7 +12,6 @@ const SEAM = '#5a3024';
 
 let picture: HTMLCanvasElement | undefined;
 
-// The wreck is one picture over all its tiles, painted once. Gives back the mast, which is tall.
 export function drawWreck(rows: string[], left: number, top: number) {
   const tiles = rows.flatMap((row, y) => [...row].flatMap((c, x) => (HULL.test(c) ? [[x, y, c]] : [])));
   const xs = tiles.map(([x]) => x as number);
@@ -31,7 +29,6 @@ function paintHull(rows: string[], x0: number, y0: number, w: number, h: number)
   const tileOf = (px: number, py: number) => rows[y0 + Math.floor(py / TILE)]?.[x0 + Math.floor(px / TILE)];
   const solid = (px: number, py: number) =>
     px >= 0 && py >= 0 && px < image.width && py < image.height && HULL.test(tileOf(px, py) ?? '');
-  // Inside the tiles of the hull, with the outer corners cut off.
   const inside = (px: number, py: number) =>
     solid(px, py) &&
     [-1, 1].every(dx =>
@@ -65,15 +62,12 @@ function paintHull(rows: string[], x0: number, y0: number, w: number, h: number)
   return image;
 }
 
-// v is the height along the leaning ship.
 function colorAt(px: number, v: number, height: number) {
   if (v < DECK) {
     if ((v + 1) % 7 === 0 || (px + Math.floor(v / 7) * 11) % 29 === 0) return '#8a5a38';
     return '#d8a868';
   }
-  // The rail between deck and side.
   if (v < DECK + 7) return v < DECK + 2 ? '#f0cc90' : v < DECK + 5 ? '#b87840' : INK;
-  // Below the old water line: weed and barnacles.
   if (v > height - 6) {
     if ((px * 7 + v * 13) % 23 === 0) return '#e8e0d0';
     return v % 3 ? '#2f6a5a' : '#24483f';
@@ -95,7 +89,6 @@ function paintPortholes(put: Brush, width: number) {
   }
 }
 
-// Where the ribs show.
 function paintBreach(put: Brush, x: number, y: number) {
   for (const [dx, dy, w, h] of [
     [3, 0, 20, 18],
@@ -106,7 +99,6 @@ function paintBreach(put: Brush, x: number, y: number) {
   for (const dx of [6, 13, 20]) put(x + dx, y + 2, 2, 15, '#c9904c');
 }
 
-// Planked over and nailed shut.
 function paintDoor(put: Brush, x: number, y: number) {
   put(x, y - 4, 16, 20, INK);
   put(x + 2, y - 2, 12, 18, '#4a2a2c');
@@ -117,7 +109,6 @@ function paintDoor(put: Brush, x: number, y: number) {
   }
 }
 
-// Broken, and leaning with the ship, with what is left of the sail.
 function drawMast(x: number, y: number) {
   for (let i = 0; i < 44; i++) {
     const left = x + Math.floor(i / 4);

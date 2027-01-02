@@ -13,7 +13,6 @@ import { game, ignoreHeldButton, player } from './state.ts';
 import { greet } from './story.ts';
 import type { Theft } from './types.ts';
 
-// The sea starts to close once Wren has come this far, and stays this many rows behind.
 const CLOSES_FROM = 8;
 const ROWS_LEFT_DRY = 3;
 const WAVE_TICKS = 40;
@@ -80,7 +79,6 @@ const THEFTS: Booty[] = [
   },
 ];
 
-// The number of thefts the sea is done with, whether Wren had the thing or not.
 const done = () => game.quest.flags.taken ?? 0;
 
 const feetRow = () => Math.floor((player.y + 12) / TILE);
@@ -101,7 +99,6 @@ function drown(rows: number) {
   game.entities = game.entities.filter(
     e => !(e.foe || e.type === 'drop' || e.type === 'bomb') || Math.floor((e.y + 10) / TILE) >= rows,
   );
-  // A save must never bring Wren back into the water.
   if (Math.floor((player.entry[1] + 8) / TILE) < rows) keepSpot();
 }
 
@@ -144,7 +141,6 @@ function takeNext() {
 
 export function drawTheft({ ticks }: Theft, cameraX: number, cameraY: number) {
   const front = Math.round(ticks * WAVE_SPEED) - WAVE_MARGIN;
-  // Thicker towards the front, thinning out behind it.
   for (const [behind, color] of [
     [56, '#2a5cc440'],
     [30, '#3f86ea70'],
@@ -158,7 +154,6 @@ export function drawTheft({ ticks }: Theft, cameraX: number, cameraY: number) {
   }
 }
 
-// Wren steps out on the far side: the gate falls shut, and whatever the sea left over stays out there.
 export function arriveInHush() {
   const { quest } = game;
   for (const { take } of THEFTS) take(quest);

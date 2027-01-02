@@ -165,7 +165,6 @@ export function updateFoe(e: Foe) {
   if (!wasDazed) touchPlayer(e);
 }
 
-// A foe in one of these states cannot hurt.
 const HARMLESS = ['fall', 'bite', 'drag', 'under', 'climb'];
 
 function touchPlayer(e: Foe) {

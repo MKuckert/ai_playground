@@ -4,7 +4,6 @@ import { game, player } from './state.ts';
 import { roomSize } from './tiles.ts';
 import type { Point } from './types.ts';
 
-// The top left corner of the screen in the current room, with Wren in the middle where the room allows.
 export function cameraFor(x: number, y: number): Point {
   const { cols, rows } = roomSize();
   return [

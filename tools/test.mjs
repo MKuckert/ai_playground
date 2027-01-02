@@ -27,7 +27,6 @@ const run = f =>
     });
   });
 
-// Some tests play in real time. With more scripts than cores they would be starved and fail.
 const codes = [];
 const work = async () => {
   for (let f = files.shift(); f; f = files.shift()) codes.push(await run(f));

@@ -248,7 +248,6 @@ const PEOPLE = [
 
 export type SpriteName = keyof typeof PIXELS | (typeof PEOPLE)[number];
 
-// Filled further down.
 export const SPRITES = {} as Record<SpriteName, Sprite>;
 
 export const context2d = (canvas: HTMLCanvasElement) => canvas.getContext('2d') as CanvasRenderingContext2D;

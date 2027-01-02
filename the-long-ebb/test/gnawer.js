@@ -20,7 +20,6 @@ const pad = p =>
     const element = document.getElementById('pad');
     return {
       gone: [...element.querySelectorAll('b.gone')].map(b => b.dataset.b).join(),
-      // The side and the top of an arm and its strips.
       tape: element.querySelectorAll('rect[fill="#f3ead2"]').length / 2,
     };
   });
@@ -48,7 +47,6 @@ const roomIsDone = (p, room) =>
     return arena.fight(done);
   }, room);
 
-// Fights until the Gnawer is in this phase, and takes a picture.
 async function catchPhase(p, phase, name, ticks = 0) {
   const seen = await p.evaluate(
     ([phase, ticks]) => {
@@ -63,18 +61,15 @@ async function catchPhase(p, phase, name, ticks = 0) {
   await screenshot(p, `4-${name}`);
 }
 
-// A moment of the scene in which it gives an arm back.
 async function catchSpit(p, tick, name) {
   await p.evaluate(tick => {
     arena.fight(() => ebb.game.spit?.ticks >= tick);
     while (ebb.game.fade) bot.tick();
   }, tick);
-  // The arm takes a moment to land on the case.
   await p.waitForTimeout(900);
   await screenshot(p, `4-${name}`);
 }
 
-// Both floors, up the stair into daylight, and what Ma has to say.
 async function beat(openPage, missing) {
   const p = await prepared(openPage);
   const label = `without ${ARM[missing]}`;
@@ -110,7 +105,6 @@ async function beat(openPage, missing) {
   const after = await state(p);
   check(after.arms === 'taped' && after.flags.gnawer === 1, `${label}: ${JSON.stringify(after)}`);
 
-  // All four arms work again, on the pad and on the keys.
   await p.evaluate(() => {
     while (ebb.game.dialog) bot.tap('A', 2);
   });
@@ -136,7 +130,6 @@ async function beat(openPage, missing) {
     await p.mouse.up();
   }
 
-  // The stair: on the far side of the arena, reached without a left.
   const out = await p.evaluate(async () => {
     const { turned } = await import('/js/puzzles.js');
     const { quarters } = await import('/js/arms.js');
@@ -153,7 +146,6 @@ async function beat(openPage, missing) {
   }
 }
 
-// A diagonal on a lost arm still gives the other direction.
 async function diagonals(openPage) {
   const p = await prepared(openPage);
   for (const missing of DIRECTIONS) {
@@ -178,7 +170,6 @@ async function diagonals(openPage) {
   }
 }
 
-// Dying starts the floor over, a pit does not, and the save file has the right pad at every stage.
 async function dying(openPage) {
   const p = await prepared(openPage);
   const saved = () =>
@@ -222,7 +213,6 @@ async function dying(openPage) {
       check(now.rx === room && now.boss === 2, `room ${room}: death ${death} gives ${JSON.stringify(now)}`);
       await checkPad(p, gone, tape, `death in room ${room}`);
     }
-    // Twice dead: the sign has a word.
     const hint = await p.evaluate(() => {
       bot.tick(90);
       return [ebb.game.dialog?.text].flat().join();
@@ -230,7 +220,6 @@ async function dying(openPage) {
     check(hint.includes(HINT), `room ${room}: no hint after two deaths: ${hint}`);
   }
 
-  // Without a hit the hint comes after a while.
   await p.evaluate(() => arena.load(10, 2));
   const waited = await p.evaluate(() => {
     let ticks = 0;
@@ -242,7 +231,6 @@ async function dying(openPage) {
   });
   check(waited[0] > 20 * 60 && waited[1].includes(HINT), `hint after ${waited[0]} ticks: ${waited[1]}`);
 
-  // Closed in the middle of the scene: before the second bite the first floor, after it the second.
   for (const [tick, room, gone, tape] of [
     [120, 10, 'left', 0],
     [160, 11, 'up', 1],
@@ -264,7 +252,6 @@ async function dying(openPage) {
   await checkPad(p, '', 2, 'reload after the fight');
 }
 
-// A minute of nonsense with three arms, and the floor can still be won.
 async function walker(openPage, missing) {
   const p = await prepared(openPage);
   for (const room of [10, 11]) {
@@ -290,7 +277,6 @@ async function walker(openPage, missing) {
           room === 10
             ? () => ebb.game.quest.rx === 11 && !ebb.game.fade && !ebb.game.spit
             : () => !!ebb.game.quest.flags.gnawer && !ebb.game.spit;
-        // Nonsense may have left Wren short of hearts.
         ebb.game.quest.hp = ebb.game.quest.max;
         return arena.fight(done);
       },
@@ -303,10 +289,8 @@ async function walker(openPage, missing) {
   }
 }
 
-// Wren as they come up the stair.
 const outside = (p, flags = {}) =>
   p.evaluate(flags => {
-    // Whatever was still fading belongs to the game before.
     ebb.game.fade = null;
     ebb.resume({
       ...ebb.newQuest(),
@@ -353,7 +337,6 @@ async function talk(openPage) {
   check(!(await p.locator('.ab [data-b=A]').isHidden()), 'no hand button');
   check(await p.evaluate(() => ebb.game.shownButton === null), 'the button did not land');
 
-  // Closed halfway: the sword is not handed over twice.
   await outside(p);
   const again = await p.evaluate(() => {
     ebb.resume({ ...ebb.game.quest, sword: 1 });
@@ -363,7 +346,6 @@ async function talk(openPage) {
   const second = again && (await talkToMa(p));
   check(!second.includes('sea sword') && second.includes('tide is breath'), `said twice: ${second}`);
 
-  // The sluice door stays shut, the smithy is open with Ma in it, and Hush has heard.
   const doors = await p.evaluate(() => {
     const go = (rx, ry, x, y) => {
       ebb.resume({ ...ebb.game.quest, cp: { map: 'south', rx, ry, x, y, tide: 0 } });
@@ -403,7 +385,6 @@ async function talk(openPage) {
   });
   for (const line of hush) check(/ma|she/i.test(line) && !line.includes('rang'), `Hush says: ${line}`);
 
-  // Before the fight the smithy is shut.
   await outside(p, { gnawer: 0 });
   const shut = await p.evaluate(() => {
     ebb.resume({ ...ebb.game.quest, cp: { map: 'south', rx: 3, ry: 1, x: 144, y: 45, tide: 0 } });
@@ -416,7 +397,6 @@ async function talk(openPage) {
   check(shut[0] === 'south' && shut[1].includes('No hammering'), `smithy before: ${shut}`);
 }
 
-// The spin sends a shot back at whoever stands behind it; a plain swing bursts it.
 async function sword(openPage) {
   const p = await prepared(openPage);
   await outside(p, { ma: 1 });
@@ -467,7 +447,6 @@ async function sword(openPage) {
   });
   check(!plain.shots && plain.hp === 6, `a plain swing: ${JSON.stringify(plain)}`);
 
-  // No blade hurts the Gnawer.
   await p.evaluate(() => arena.load(10, 0, { sword: 1 }));
   const hp = await p.evaluate(async () => {
     const { hitFoe } = await import('/js/combat.js');
@@ -477,7 +456,6 @@ async function sword(openPage) {
   check(hp === 2, `the sword takes the Gnawer down to ${hp}`);
 }
 
-// One and two taped arms, on the clear case and held sideways.
 async function pads(openPage) {
   for (const [name, size] of [
     ['portrait', undefined],

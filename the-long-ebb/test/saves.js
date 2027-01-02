@@ -46,7 +46,6 @@ for (const slot of [2, 3, 4]) writeFile(slot, newQuest());
 check(freeSlot() === null, `a locked file counts as free: ${freeSlot()}`);
 check(!('the-long-ebb-backup-1' in stored), 'backup of a save that loads');
 
-// Tidebell saves are only read, and whatever stands in them comes out within bounds.
 const { questFrom, tidebellFiles } = await import('../src/tidebell-saves.ts');
 const old = fields => JSON.stringify({ v: 2, ...fields });
 Object.assign(stored, {

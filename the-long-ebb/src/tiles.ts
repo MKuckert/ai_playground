@@ -5,7 +5,6 @@ import { game, player } from './state.ts';
 import type { Entity, Point, Rect, Room, RoomPlace } from './types.ts';
 import { type IslandMap, MAPS } from './world.ts';
 
-// undefined: outside the island.
 export type Tile = string | undefined;
 
 const SOLID = 'TPRWrhwSfnNQBXKZbq#teiglaFk';
@@ -26,15 +25,12 @@ export const currentRoom = (): Room => ({
   shuttersMayClose: game.shuttersMayClose,
 });
 
-// The rooms of the Sluiceworks are turned to match the missing arm.
 export const roomRows = (rx: number, ry: number) => {
   if (game.quest.map !== 'sluice') return currentMap().rooms[`${rx},${ry}`];
-  // The second arena gets its stair once the Gnawer is beaten; the first never has one.
   const stair = rx !== 10 && (rx !== SECOND_ARENA || !!game.quest.flags.gnawer);
   return ry ? undefined : sluiceRows(rx, quarters(rx), stair);
 };
 
-// The fields of the room around a field: one of them, or the joined ones.
 export const roomAt = (rx: number, ry: number, map: IslandMap = currentMap()): Rect =>
   map.joined?.find(([x, y, w, h]) => rx >= x && ry >= y && rx < x + w && ry < y + h) ?? [rx, ry, 1, 1];
 
@@ -74,7 +70,6 @@ function drawnTile(x: number, y: number): string | undefined {
   return row?.at(x % ROOM_COLS);
 }
 
-// Nothing opens the way back: the sea is over whatever was there.
 const isDrowned = (x: number, y: number) =>
   game.quest.map === 'causeway' && y >= 0 && y < game.quest.flood && x >= 0 && x < ROOM_COLS;
 

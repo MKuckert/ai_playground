@@ -8,7 +8,6 @@ const WALK_TICKS = 90 * 60;
 const DIRECTIONS = [0, 1, 2, 3];
 const ARM = ['left', 'up', 'right', 'down'];
 
-// Every table: its goals can be reached, and from nowhere is there no way to one.
 for (const [name, rows] of Object.entries(PUZZLES))
   for (const goal of ['G', 'V']) {
     if (!rows.join('').includes(goal)) continue;
@@ -24,7 +23,6 @@ async function prepared(openPage) {
   return p;
 }
 
-// All the way from the first room down to the Gnawer's floor, stair by stair.
 async function climbDown(openPage, quarter) {
   const p = await prepared(openPage);
   await p.evaluate(quarter => works.load(0, quarter), quarter);
@@ -69,7 +67,6 @@ async function climbDown(openPage, quarter) {
   return p.evaluate(() => works.count);
 }
 
-// A long while of nonsense in every room, and afterwards it can still be finished.
 async function disturb(openPage, quarter) {
   const p = await prepared(openPage);
   for (const [n, name] of Object.keys(PUZZLES).slice(0, 10).entries()) {
@@ -86,7 +83,6 @@ async function disturb(openPage, quarter) {
   return p.evaluate(() => works.count);
 }
 
-// The keyboard loses the arm too, menus still work without it, and the pad goes with the save file.
 async function keys(openPage) {
   const p = await prepared(openPage);
   const key = async k => {
@@ -117,7 +113,6 @@ async function keys(openPage) {
   for (const quarter of DIRECTIONS) {
     const lost = ARM[quarter];
     await p.evaluate(quarter => works.load(0, quarter), quarter);
-    // Somewhere with room on every side.
     await p.evaluate(() => {
       ebb.game.entities = [];
       ebb.draw();
@@ -130,7 +125,6 @@ async function keys(openPage) {
     check(!(await touchPad(lost)), `the pad still has ${lost}`);
     check(await touchPad(ARM[(quarter + 2) % 4]), `the pad lost more than ${lost}`);
 
-    // Settings: the list wraps, and A cycles what left and right would.
     await key('Escape');
     const rows = () => p.evaluate(() => ({ row: ebb.game.settings.row, n: ebb.settingsRows().length }));
     const { n } = await rows();
@@ -155,7 +149,6 @@ async function keys(openPage) {
     await key('KeyX');
     await key('Escape');
 
-    // A question is answered with any direction.
     await p.evaluate(async () => {
       const { ask } = await import('/js/dialog.js');
       ask('Really?', () => {});
@@ -166,7 +159,6 @@ async function keys(openPage) {
     await p.evaluate(() => bot.tap('A', 2));
   }
 
-  // Save files switch the pad; the title shows a whole one.
   const file = async (arms, missing) => {
     await p.evaluate(
       ([arms, missing]) => {
@@ -195,7 +187,6 @@ async function keys(openPage) {
   check(!(await pad()).broken, 'the title shows a bitten pad');
 }
 
-// In through the sluice door: two steps, the Gnawer, and the arm is gone for good.
 async function door(openPage) {
   const p = await prepared(openPage);
   await p.evaluate(() => {

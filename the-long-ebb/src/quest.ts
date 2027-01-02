@@ -3,8 +3,6 @@ import type { Item } from './items.ts';
 import type { Changes } from './types.ts';
 import type { DungeonId, MapId } from './world.ts';
 
-// The first entry turns version 1 into 2, and so on: append one to change what saves mean.
-// New fields need none, they start with their value from newQuest.
 const UPGRADES: ((quest: Quest) => void)[] = [];
 const SAVE_VERSION = UPGRADES.length + 1;
 
@@ -24,14 +22,11 @@ export interface Quest extends Checkpoint {
   shells: number;
   bombs: number;
   sword: number;
-  // 1 while Wren carries the shop's cushion.
   cushion: number;
   items: Item[];
   keys: Record<DungeonId, number>;
-  // Rows at the top of the causeway that the sea has closed over.
   flood: number;
   boss: number;
-  // Which arm of the pad was bitten off first (see arms.ts), drawn once. null until then.
   missing: number | null;
   arms: ArmState;
   flags: Record<string, number>;
@@ -43,7 +38,6 @@ export interface Quest extends Checkpoint {
   cp?: Checkpoint;
 }
 
-// A save as an earlier version wrote it: fields may be missing.
 type StoredQuest = Partial<Quest> & Pick<Quest, 'v'>;
 
 export const newQuest = (): Quest => ({

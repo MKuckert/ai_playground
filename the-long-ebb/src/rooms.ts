@@ -100,12 +100,10 @@ function chest(at: At, id: string, item: Find, condition?: 'clear'): Chest {
   return { type: 'chest', ...at, id, item, open, hidden: condition === 'clear' && !isCleared() && !open };
 }
 
-// While Ma has her say before the sluice door, nothing creeps up on her.
 const maWaits = () => SPAWN[roomKey()]?.some(s => s[0] === 'npc' && s[3] === 'ma') && !isAway('ma');
 
 function creatureAppears(type: Foe['type'], tx: number, ty: number) {
   if ((isCleared() && isIndoors()) || maWaits()) return false;
-  // Without a sword the causeway belongs to the sea alone.
   if (game.quest.map === 'causeway' && !game.quest.sword) return false;
   return type === 'bat' || !isSolid(roomTile(tx, ty), true);
 }

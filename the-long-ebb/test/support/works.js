@@ -1,5 +1,3 @@
-// Installs the bot for the belt rooms in the page, as window.works. It needs bot.js.
-// It reads where things are and follows the solver's plan with button presses.
 export const solverBot = p =>
   p.evaluate(async () => {
     const { solve } = await import('/test/support/solver.js');
@@ -22,7 +20,6 @@ export const solverBot = p =>
     const busy = () => T.game.fade || T.player.fall || T.game.wave || hermits().some(e => e.moving || e.gone);
     const settle = () => {
       bot.tap('A', 0);
-      // A kettle on a belt rests for a tick on every tile, so calm has to last a moment.
       for (let i = 0, calm = 0; i < 900 && calm < 3; i++) {
         calm = busy() || T.game.dialog ? 0 : calm + 1;
         if (T.game.dialog) bot.tap('A', 1);
@@ -31,7 +28,6 @@ export const solverBot = p =>
     };
     const state = () => {
       const [x, y] = toTable(here());
-      // A Hermit that is out for a stroll will be hidden by the time it matters.
       const shells = hermits().map(e =>
         toTable(e.hidden || e.pushed ? tile(e) : [e.home[0] / 16, e.home[1] / 16]),
       );
@@ -55,7 +51,6 @@ export const solverBot = p =>
       tick();
     };
 
-    // One step of the plan: the arm of the drawn table, turned with the room.
     const press = name => {
       const arm = ARM[(ARM.indexOf(name) + q()) % 4];
       const [dx, dy] = STEP[arm];
@@ -77,7 +72,6 @@ export const solverBot = p =>
         }
         const arrived = here()[axis] === [gx, gy][axis];
         const past = (feet()[axis] - center) * (dx + dy) >= -0.5;
-        // As far as the middle of the tile: a belt against Wren would take a bare step straight back.
         if (arrived && (past || T.tileAt(quest().rx * 12 + gx, gy) === 'G')) break;
         if ((feet()[axis] - center) * (dx + dy) > 8) break;
       }
@@ -88,7 +82,6 @@ export const solverBot = p =>
       for (let i = 0; i < 80 && `${here()}` === from && !T.game.fade && !T.player.fall; i++) tick();
     };
 
-    // Follows the plan until the room is left or the chest is open.
     const follow = goal => {
       const n = quest().rx;
       const rows = PUZZLES[ROOM_ORDER[n]];
@@ -97,7 +90,6 @@ export const solverBot = p =>
       for (let moves = 0; moves < 300; moves++) {
         settle();
         if (goal === 'G' ? quest().rx > n : chest().open) return true;
-        // A Listener is lured from the start, where every fall brings Wren back to.
         if (listeners().length && `${here()}` === `${start(n)}`) lure();
         const key = JSON.stringify(Object.values(state()));
         if (!solved.plan.has(key)) {
@@ -115,7 +107,6 @@ export const solverBot = p =>
     };
 
     const listeners = () => T.game.entities.filter(e => e.type === 'listener' && !e.dead);
-    // Rings from the start: the belts must take the Listener into the pit.
     const lure = () => {
       for (let i = 0; i < 20; i++) tick();
       bot.tap('bell');
@@ -127,7 +118,6 @@ export const solverBot = p =>
       return fell && !listeners().length;
     };
 
-    // Lets the Hermits stroll with Wren out of sight, and gives back where they got to.
     const stroll = () => {
       const seen = new Set();
       const { x, y } = T.player;
@@ -144,7 +134,6 @@ export const solverBot = p =>
       return [...seen].map(s => s.split(/[:,]/).map(Number));
     };
 
-    // Random buttons, never the lost arm.
     const haunt = ticks => {
       let seed = 97 + quest().rx * 13 + q();
       Math.random = () => {
@@ -160,7 +149,6 @@ export const solverBot = p =>
         quest().hp = quest().max;
         T.update();
         T.input.hit = {};
-        // The stair would take the walker away: back to the start of this room instead.
         if (T.game.fade) {
           T.game.fade = null;
           T.resume({ ...quest(), cp });

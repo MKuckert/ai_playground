@@ -2,8 +2,6 @@ import { ARMS, firstArm, secondArm } from './arms.ts';
 import { armIsBack } from './spit.ts';
 import { game } from './state.ts';
 
-// The pad on the case once something has had a bite of it. Drawn for the left arm in a box
-// of 100 x 100, and turned for the others.
 const BITE_EDGE = 'L37 41Q43 39 44 45Q50 48 45 52Q47 58 39 58Q40 63 34 62';
 const BITTEN_CENTER = 'M33 33H67V67H33V62Q40 63 39 58Q47 58 45 52Q50 48 44 45Q43 39 37 41L33 38Z';
 const LOOSE_ARM = `M34 34V38${BITE_EDGE}V66H13Q7 66 7 60V40Q7 34 13 34Z`;
@@ -14,7 +12,6 @@ const HOLE =
 const strip = (x: number, y: number, turn: number) =>
   `<g transform="rotate(${turn} ${x} ${y})"><rect x="${x - 9}" y="${y - 4}" width="18" height="8" fill="#f3ead2"/><path d="M${x - 8.5} ${y - 4}v8M${x + 8.5} ${y - 4}v8" stroke="#bfae82" stroke-dasharray="1.5 1.5"/></g>`;
 const TAPE = `<path d="M34 38${BITE_EDGE}" fill="none" stroke="#f3ead2" stroke-width="1.5"/>${strip(34, 43, -14)}${strip(35, 58, 9)}`;
-// Put back, but not quite straight.
 const CROOKED = 'rotate(-6 36 50)';
 
 const turn = (arm: number, shape: string) => `<g transform="rotate(${arm * 90} 50 50)">${shape}</g>`;
@@ -31,7 +28,6 @@ function padArms() {
 
 type PadArms = NonNullable<ReturnType<typeof padArms>>;
 
-// returns: the arm that has just flown back onto the case.
 function picture({ lost, taped }: PadArms, falls: boolean, returns: number | null) {
   const flying = (arm: number, shape: string) => (arm === returns ? `<g class="back">${shape}</g>` : shape);
   const shape = [0, 1, 2, 3]
@@ -48,7 +44,6 @@ function picture({ lost, taped }: PadArms, falls: boolean, returns: number | nul
 let painted = '';
 let shown: PadArms | null = null;
 
-// falls: the bitten arm drops off the case.
 export function paintPad(falls = false) {
   const state = padArms();
   const key = JSON.stringify(state);

@@ -1,7 +1,6 @@
 import { newQuest } from './quest.ts';
 import type { Direction, Game, Input, Player, Works } from './types.ts';
 
-// The spitting statues' rhythm.
 export const SPIT_EVERY = 100;
 
 export const newWorks = (): Works => ({

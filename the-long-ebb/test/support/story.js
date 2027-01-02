@@ -1,4 +1,3 @@
-// Ma's talk before the sluice door, read with button presses. Needs bot.js; gives back what was said.
 export const talkToMa = p =>
   p.evaluate(() => {
     const T = ebb;

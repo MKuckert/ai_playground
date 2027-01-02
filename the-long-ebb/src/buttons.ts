@@ -116,7 +116,6 @@ export function showButton(name: ButtonOnCase) {
   );
 }
 
-// The reverse of landing: a button the sea takes pops off the housing and falls out of the page.
 export function dropButton(name: ButtonOnCase) {
   const button = itemButton(name);
   if (button.hidden || reducedMotion.matches) return;

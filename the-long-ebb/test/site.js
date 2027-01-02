@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { check, run } from './support/harness.js';
 
 const ROOT = join(import.meta.dirname, '../..');
-// Tidebell's test builds into _site at the same time.
 const site = mkdtempSync(join(tmpdir(), 'the-long-ebb-site-'));
 
 execFileSync(process.execPath, [join(ROOT, 'tools/build.mjs'), site]);

@@ -9,7 +9,6 @@ import { drawSea, drawShore, HORIZON } from './sea.ts';
 import { INK } from './sprites.ts';
 import { game, pressedAny } from './state.ts';
 
-// The sea goes out a bit further at each toll.
 const TOLLS = [50, 170, 290];
 const MORNING_AT = 400;
 const SCARF_AT = 480;
@@ -18,11 +17,9 @@ const OVER_AT = 720;
 const STONE = '#2c2a5c';
 const STONE_LIT = '#4a4a8c';
 const SILL_Y = 72;
-// The headland and the belfry are drawn for a screen of 160 x 144 and moved to the middle of this one.
 const SCENE_X = (SCREEN_W - 160) / 2;
 const SCENE_Y = HORIZON - 76;
 
-// The causeway, from the beach towards the horizon, and rocks beside it: x, y, size and the ebb that bares them.
 const STONES = Array.from({ length: 11 }, (_, i) => {
   const far = i / 10;
   const x = Math.round(46 + 42 * far + Math.sin(far * 5) * 9 * (1 - far));
@@ -61,10 +58,8 @@ const progress = (ticks: number, from: number, length: number) => {
   return done * done * (3 - 2 * done);
 };
 
-// Runs from 0 to the number of tolls.
 const ebbAt = (ticks: number) => TOLLS.reduce((ebb, toll) => ebb + progress(ticks, toll + 10, 80), 0);
 
-// Draws again on top, as far faded in as given.
 function faded(alpha: number, draw: () => void) {
   if (alpha <= 0) return;
   ctx.globalAlpha = alpha;
@@ -105,7 +100,6 @@ function bellSway(ticks: number) {
   return sinceToll < 0 ? 0 : Math.sin(sinceToll * 0.16) * 4 * Math.max(0, 1 - sinceToll / 110);
 }
 
-// A flat stone that comes up out of the water, in a ring of foam.
 function drawRock({ x, y, w, ebb: bared }: (typeof STONES)[number], ebb: number) {
   const up = clamp((ebb - bared) * 3, 0, 1);
   if (!up) return;
@@ -118,7 +112,6 @@ function drawRock({ x, y, w, ebb: bared }: (typeof STONES)[number], ebb: number)
   fillRect(left + 2, y - h, Math.max(1, w - 5), 1, '#c8bcd0');
 }
 
-// The posts along the road, the first one tall and near.
 const FIRST_POST = { x: 30, y: SCREEN_H - 12, h: 34 };
 
 function drawPosts(ebb: number) {

@@ -14,7 +14,6 @@ import {
 import { basename, extname, join, resolve } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
-// Tests build into a folder of their own: the default is wiped on each build.
 const out = resolve(process.argv[2] ?? join(root, '_site'));
 const SKIP = new Set(['node_modules', 'test', 'project.json', 'package.json', 'tsconfig.json', 'README.md']);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

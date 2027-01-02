@@ -10,21 +10,17 @@ import { startSpot } from './sluice.ts';
 import { game, ignoreHeldButton, player } from './state.ts';
 import type { Gnawer, Spit } from './types.ts';
 
-// When the beaten Gnawer does what, in ticks.
 export const GAG = 40;
 export const BACK = 70;
-// In the first arena it then takes the next arm, and the floor gives way.
 export const LUNGE = 130;
 export const BITE = 150;
 export const BREAK = 200;
 export const DROP = 240;
-// In the second it slinks off.
 export const SLINK = 110;
 const GONE = 270;
 
 const REPAIRED = 'NOTICE: Repairs complete. Tape is not covered by the warranty.';
 
-// The first arm is back on the case before the quest knows of the next one.
 export const armIsBack = () => !!game.spit && game.spit.ticks >= BACK;
 
 export function startSpit(e: Gnawer) {
@@ -36,13 +32,11 @@ export function startSpit(e: Gnawer) {
   Sound.fx('over');
 }
 
-// Bites off the next arm. From here on a reload starts in the arena below.
 function biteAgain() {
   const { quest } = game;
   const [x, y] = startSpot(SECOND_ARENA);
   quest.arms = 'second';
   quest.cp = { map: 'sluice', rx: SECOND_ARENA, ry: 0, x, y, tide: quest.tide };
-  // Whatever the finger on the pad was doing, that arm is gone.
   press(ARMS[secondArm()], false, 'pad');
   paintPad(true);
   Sound.fx('boom');

@@ -16,7 +16,6 @@ const SEARCH_REACH = 26;
 const ROOM_TO_BREATHE = 16;
 const NUDGE = 0.25;
 
-// Every noise in a room goes through here. x and y are where it was made.
 export function hear(x: number, y: number) {
   for (const e of game.entities)
     if (e.type === 'listener' && !e.dead && e.phase !== 'fall')
@@ -27,7 +26,6 @@ const underfoot = (e: Listener) => roomTile(Math.floor((e.x + 8) / TILE), Math.f
 
 const isDanger = (tile: Tile) => tile === 'O' || tile === '~';
 
-// A step it takes unprompted: never from safe ground into a pit or onto the flats.
 function feel(e: Listener, dx: number, dy: number) {
   const [x, y, wasIn] = [e.x, e.y, isDanger(underfoot(e))];
   const moved = moveFoe(e, dx, dy);
@@ -58,7 +56,6 @@ function search(e: Listener) {
   e.pause = 15 + Math.floor(Math.random() * 30);
 }
 
-// Straight at the sound, whatever lies between.
 function rush(e: Listener) {
   const [x, y] = [e.x, e.y];
   const [dx, dy] = [e.goal[0] - x, e.goal[1] - y];

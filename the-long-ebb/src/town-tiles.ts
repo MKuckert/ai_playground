@@ -7,7 +7,6 @@ const MORTAR = '#9e998f';
 const STONE = '#b6afa1';
 const STONE_LIGHT = '#beb7a8';
 
-// Rounded stones in staggered rows.
 export function paintCobbles(put: Put, random: Random) {
   fill(put, MORTAR);
   for (let row = 0; row < 4; row++)
@@ -19,7 +18,6 @@ export function paintCobbles(put: Put, random: Random) {
     }
 }
 
-// Hush from outside: a foundry town in grey and blue.
 const drawCobbles = (t: PlacedTile) => stamp(t, `cobbles${(t.x * 3 + t.y) % 4}`, paintCobbles);
 
 const weedy = (key: string, color: string) => (t: PlacedTile) => {
@@ -86,7 +84,6 @@ function drawTownHouse({ put, west, east }: PlacedTile) {
   if (!isOneOf('hwd', east)) put(15, 0, 1, 16, INK);
 }
 
-// Curtains drawn: light behind, no sound out.
 function drawTownWindow(t: PlacedTile) {
   const { put } = t;
   drawTownHouse(t);
@@ -102,11 +99,9 @@ function drawTownDoor(t: PlacedTile) {
   put(3, 2, 10, 14, INK);
   put(4, 3, 8, 13, '#6a4c44');
   put(7, 3, 1, 13, '#4a3030');
-  // The knocker, wrapped in cloth.
   put(9, 8, 3, 3, '#f3f0ff');
 }
 
-// A bell caster with a finger to their lips.
 function drawCaster(t: PlacedTile) {
   drawCobbles(t);
   stamp(t, 'caster', put => {

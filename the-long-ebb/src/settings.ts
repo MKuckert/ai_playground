@@ -26,7 +26,6 @@ import type { Settings, SettingsPage } from './types.ts';
 type Row = 'Language' | 'Sound' | 'Fullscreen' | 'Case' | 'Save files' | 'Delete';
 type RowWithOwnSound =
   'Back' | 'No, keep it' | 'Play' | 'Copy' | 'Copy (no free file)' | 'Yes, delete it' | 'Start without one';
-// A number is a save file: one of Tidebell's on the page that asks for one.
 export type SettingsRow = number | Row | RowWithOwnSound;
 
 const ADJUSTABLE: SettingsRow[] = ['Language', 'Sound', 'Fullscreen', 'Case'];
@@ -101,7 +100,6 @@ export function playFile(slot: number) {
   } else startFile(slot);
 }
 
-// Loads the file in a slot, or starts a new game there, which may go on from a Tidebell file.
 function startFile(slot: number, old?: TidebellFile) {
   if (game.quest && game.mode !== 'title') saveQuest();
   game.settings = null;

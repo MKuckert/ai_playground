@@ -2,7 +2,6 @@ import { bot } from './support/bot.js';
 import { check, run, screenshot } from './support/harness.js';
 import { helpers, toTheWreck } from './support/outdoors.js';
 
-// Wren after Ma's talk, as the story leaves them.
 async function arrive(openPage, [map, rx, ry, x, y], more = {}) {
   const p = await openPage();
   await bot(p);
@@ -17,7 +16,6 @@ async function arrive(openPage, [map, rx, ry, x, y], more = {}) {
   return p;
 }
 
-// Over every tile of the island at both tides, with sword and bell: nothing is out of reach, and no way is one-way.
 async function search(openPage) {
   const p = await openPage();
   const res = await p.evaluate(async () => {
@@ -43,11 +41,9 @@ async function search(openPage) {
         else if (!['0,1', '1,1', '3,1', '2,2'].includes(`${rx},${ry}`)) foes.push([type, ...at]);
       }
     }
-    // Bushes fall to the sword.
     const passable = (x, y, tide) => {
       ebb.game.quest.tide = tide;
       const t = tile(x, y);
-      // A house door leads elsewhere: not a way over the island.
       return !!t && !things.has(`${x},${y}`) && (t === 'b' || (!'Od'.includes(t) && !isSolid(t)));
     };
     const SIDES = [
@@ -58,7 +54,6 @@ async function search(openPage) {
     ];
     const moves = ([x, y, tide]) => {
       const next = SIDES.map(([dx, dy]) => [x + dx, y + dy, tide]).filter(s => passable(...s));
-      // The bell is refused on the flats.
       if (tile(x, y) !== '~' && passable(x, y, 1 - tide)) next.push([x, y, 1 - tide]);
       return next;
     };
@@ -89,12 +84,10 @@ async function search(openPage) {
           bad.push(`field ${fx},${fy} is out of reach`);
     for (const [key, type] of things) {
       const [x, y] = key.split(',').map(Number);
-      // The gull sits in a window.
       if (!beside(x, y)) bad.push(`${type} at ${key} is out of reach`);
     }
     if (!reached(47, 36)) bad.push('the wreck door is out of reach');
 
-    // Across a border of rooms, Wren must not step from dry ground into water or wall.
     const entrances = [];
     for (let y = 0; y < height; y++)
       for (let x = 0; x < width; x++) {
@@ -133,7 +126,6 @@ async function wreck(openPage) {
 
   const crossed = await p.evaluate(() => {
     const chest = id => !!ebb.game.quest.flags[`ch:south:3,2:${id}`];
-    // From the island at the door the flats are cut off at high tide; back down they come.
     outdoors.ring();
     const cut = !bot.path(19, 9);
     outdoors.ring();
@@ -141,7 +133,6 @@ async function wreck(openPage) {
     outdoors.open('up');
     outdoors.walk(18, 26);
     outdoors.open('up');
-    // Ring on the sand by the chest, and again.
     outdoors.ring();
     const high = ebb.game.quest.tide;
     outdoors.ring();
@@ -197,7 +188,6 @@ async function shop(openPage) {
   check(caught.join(' ') === 'play,6,0 over,0,0', `the cushion: ${caught}`);
 }
 
-// The heart out on the moor, and the crab with the purse.
 async function finds(openPage) {
   const p = await arrive(openPage, ['south', 0, 4, 10 * 16, 4 * 16]);
   const res = await p.evaluate(async () => {

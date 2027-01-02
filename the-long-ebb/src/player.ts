@@ -56,7 +56,6 @@ export function updatePlayer() {
 function climbOut() {
   player.fall--;
   if (player.fall) return;
-  // The Gnawer keeps its bruises while Wren climbs out of a pit.
   if (game.quest.map === 'sluice')
     return game.entities.some(e => e.type === 'gnawer') ? backToStart() : restartRoom();
   [player.x, player.y] = player.entry;
@@ -93,7 +92,6 @@ function step(dx: number, dy: number) {
   return true;
 }
 
-// Wren is narrower than a tile. Off the middle of a lane, the wall beside it would stop belts and hits.
 export function pullToLane(most: number) {
   const [x, y] = [player.x + 8, player.y + 11.5];
   const sideways = missingStep()[0];
@@ -103,7 +101,6 @@ export function pullToLane(most: number) {
   else step(pull, 0);
 }
 
-// Carried a little past the end of a belt, or Wren would stop on its edge.
 const CARRY_PAST_END = 7;
 
 function beltUnderfoot() {
@@ -123,7 +120,6 @@ function carry() {
     const [dx, dy] = belt;
     if (!(dx ? step(dx * BELT_SPEED, 0) : step(0, dy * BELT_SPEED))) pullToLane(1);
   }
-  // Over the edge of a pit: all the way in.
   if (tileAtFeet() === 'O') pullToLane(1);
 }
 
@@ -239,7 +235,6 @@ function useDoorway() {
   const tile = roomTile(tx, ty);
   const door = isOneOf('Dd', tile) && !player.z && (`${quest.map}:${toIsland(tx, ty)}` as const);
   if (door && (!DOORS[door] || SHUT[door]?.(quest.flags)) && SIGNS[door]) {
-    // Shut: Wren reads why, back on the doorstep.
     player.y = ty * TILE + 5;
     say(SIGNS[door]);
     return true;
@@ -266,7 +261,6 @@ function closeShuttersBehindPlayer() {
   if (roomHas('C') && !shuttersOpen()) Sound.fx('door');
 }
 
-// Beyond the edge of a map lies nothing to step on, so an exit is taken by pushing against that edge.
 function useExit() {
   const { cols, rows } = roomSize();
   const { x, y } = player;
@@ -303,7 +297,6 @@ function leaveRoom() {
   slideTo(tx, ty, nx, ny);
 }
 
-// Wren walks into the field tx,ty, which belongs to another room.
 function slideTo(tx: number, ty: number, nx: number, ny: number) {
   const oldRoom = currentRoom();
   const [left, top] = roomAt(tx, ty);

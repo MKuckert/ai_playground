@@ -16,13 +16,11 @@ const CHEVRON = '#ffd02e';
 
 const isWall = (tile: Tile) => tile === '#' || tile === undefined;
 
-// Stone with pipes along the side that faces the room.
 function drawWall({ put, colors, north, south, west, east, x, y }: PlacedTile) {
   if (isWall(south)) {
     fill(put, colors.top);
     put(2 + ((x * 5) % 9), 4, 3, 1, colors.wallShade);
     put(3 + ((y * 7) % 8), 11, 2, 1, colors.wallShade);
-    // A stone lip towards whatever is not wall.
     if (!isWall(north)) put(0, 0, 16, 3, colors.edge);
     if (!isWall(west)) put(0, 0, 3, 16, colors.edge);
     if (!isWall(east)) put(13, 0, 3, 16, colors.edge);
@@ -42,7 +40,6 @@ function drawWall({ put, colors, north, south, west, east, x, y }: PlacedTile) {
   put(0, 15, 16, 1, INK);
 }
 
-// Arrows that move the way the belt carries. Drawn for a belt to the right, and turned.
 function drawBelt(t: PlacedTile) {
   const [dx, dy] = beltWay(t.tile) ?? [1, 0];
   const put: Put = (x, y, w, h, color) => {
@@ -79,7 +76,6 @@ function drawPost(t: PlacedTile) {
   });
 }
 
-// A stone head. Its mouth points the way it spits, and glows before it does.
 function drawSpitter(t: PlacedTile) {
   const { put, colors } = t;
   drawFloor(t);
@@ -92,7 +88,6 @@ function drawSpitter(t: PlacedTile) {
   const size = loads ? 6 : 4;
   const color = loads && game.tick % 6 < 3 ? '#fff' : '#5ac8fa';
   put(8 + dx * 5 - size / 2, 8 + dy * 5 - size / 2, size, size, color);
-  // Two eyes, away from the mouth.
   for (const side of [-3, 3]) {
     put(7 - dx * 2 + (dy ? side : 0), 7 - dy * 2 + (dx ? side : 0), 2, 2, '#ffe45c');
   }
@@ -114,7 +109,6 @@ function drawShutter(t: PlacedTile) {
   put(0, 11, 16, 2, BRASS_DARK);
 }
 
-// Iron, raised and rimmed in red until something heavy sits on it.
 function drawPlate(t: PlacedTile) {
   const { put, open } = t;
   drawFloor(t);
@@ -125,7 +119,6 @@ function drawPlate(t: PlacedTile) {
   for (const x of [5, 10]) for (const y of [5, 9]) put(x, y, 1, 1, INK);
 }
 
-// A lever that lies the way the belts currently run: green as built, red turned round.
 function drawSwitch(t: PlacedTile) {
   const { put } = t;
   drawFloor(t);
@@ -141,7 +134,6 @@ function drawSwitch(t: PlacedTile) {
   put(knob + 1, 2, 3, 3, flipped ? '#ff5a48' : '#8dff6a');
 }
 
-// Steps going down into the dark.
 function drawStair(t: PlacedTile) {
   const { put } = t;
   drawFloor(t);

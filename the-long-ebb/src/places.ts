@@ -8,10 +8,8 @@ import { MAPS } from './world.ts';
 
 const TICKS_PER_MINUTE = 60 * 60;
 
-// Hush has five columns, the Sluiceworks a row of twelve fields.
 export const COLUMN_LETTERS = 'ABCDEFGHIJKL';
 
-// The field Wren stands in, which in a joined room is not always the room's first one.
 export const fieldOf = ({ rx, ry, x, y }: Checkpoint): Point => [
   rx + Math.floor((x + TILE / 2) / SCREEN_W),
   ry + Math.floor((y + TILE / 2) / ROOM_H),

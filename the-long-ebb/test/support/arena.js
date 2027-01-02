@@ -1,4 +1,3 @@
-// Installs a bot for the Gnawer's arena in the page. It only presses buttons, and needs bot.js.
 export const arenaBot = p =>
   p.evaluate(async () => {
     const { turned, cellsOf, PUZZLE_LEFT, PUZZLE_TOP } = await import('/js/puzzles.js');
@@ -7,7 +6,6 @@ export const arenaBot = p =>
     const ARM = ['left', 'up', 'right', 'down'];
     const q = () => quarters(T.game.quest.rx);
     const boss = () => T.game.entities.find(e => e.type === 'gnawer');
-    // Everything here is in cells of the table, which is drawn for a missing left.
     const toTable = (x, y) => turned([x - PUZZLE_LEFT, y - PUZZLE_TOP], (4 - q()) % 4);
     const wren = () => {
       const [x, y] = [(T.player.x + 8) / 16 - 0.5, (T.player.y + 11.5) / 16 - 0.5];
@@ -15,7 +13,7 @@ export const arenaBot = p =>
     };
     const beast = e => toTable(e.x / 16, e.y / 16);
     const DIRS = ['L', 'U', 'R', 'D'];
-    const way = e => (DIRS.indexOf(e.dir) - q() + 4) % 4; // 0 against the belts, 2 with them
+    const way = e => (DIRS.indexOf(e.dir) - q() + 4) % 4;
     let held = null;
     const hold = name => {
       const arm = name && ARM[(ARM.indexOf(name) + q()) % 4];
@@ -24,7 +22,6 @@ export const arenaBot = p =>
       if (arm) bot.hold(arm, true);
       held = arm;
     };
-    // Up or down to a row, then right to a column. There is no left.
     const goTo = (col, row) => {
       const [x, y] = wren();
       if (Math.abs(y - row) > 0.1) return y < row ? 'down' : 'up';
@@ -45,12 +42,10 @@ export const arenaBot = p =>
       }
       const onPost = e.phase === 'bite' && bx === 6 && (by === 2 || by === 5);
       if (onPost && !flipped) {
-        // To the lever, and into it.
         if (Math.abs(y - 3) > 0.1) return goTo(0, 3);
         return 'right';
       }
       if (flipped || e.phase === 'drag') return onBeltRow ? goTo(0, offBelt) : null;
-      // Bait: on a belt, before a post. Column 0 of the belt rows is the pit: walk right first.
       const row = by <= 3 ? 2 : 5;
       if (x < 2.9) return Math.abs(y - 3) > 0.1 ? goTo(0, 3) : 'right';
       return goTo(0, row);
@@ -60,7 +55,6 @@ export const arenaBot = p =>
       if (T.game.dialog) bot.tap('A', 1);
       else bot.tick();
     };
-    // Fights until `done`, and gives back what it cost.
     const fight = (done, limit = 60 * 180) => {
       const { deaths } = T.game.quest;
       let lowest = T.game.quest.hp;

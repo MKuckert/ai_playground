@@ -4,10 +4,8 @@ import { game } from './state.ts';
 import { anyTile, isSolid, roomSize, type Tile } from './tiles.ts';
 import type { Foe } from './types.ts';
 
-// Listeners closer than this stand in each other.
 const APART = 13;
 
-// A Listener does not see the pit it is lured to.
 const isWallFor = (e: Foe) => (tile: Tile) => isSolid(tile, e.type !== 'listener' || tile !== 'O');
 
 const crowds = (e: Foe, x: number, y: number) =>

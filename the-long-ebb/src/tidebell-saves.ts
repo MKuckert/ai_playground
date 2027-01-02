@@ -1,11 +1,9 @@
-// Reads the save files of Tidebell, which shares this web origin. Never writes: they are not ours.
 import { clamp } from './grid.ts';
 import type { Item } from './items.ts';
 import type { Quest } from './quest.ts';
 
 const KEY = 'tidebell-save-';
 const FILE_COUNT = 6;
-// Tidebell's names for the items that go on here.
 const KNOWN: Item[] = ['bell', 'bombs', 'feather'];
 
 export interface TidebellFile {
@@ -28,7 +26,6 @@ function readFile(slot: number): TidebellFile | null {
       time: whole(save.time, 0, Number.MAX_SAFE_INTEGER),
       won: !!save.won,
       kit: {
-        // Hearts come in halves of a heart: an even number.
         max: whole(save.max, 6, 16) & ~1,
         shells: whole(save.shells, 0, 999),
         bombs: whole(save.bombs, 0, 10),
@@ -44,7 +41,6 @@ function readFile(slot: number): TidebellFile | null {
 export const tidebellFiles = () =>
   Array.from({ length: FILE_COUNT }, (_, i) => readFile(i + 1)).filter(file => file !== null);
 
-// A new game that goes on from where a Tidebell file left off.
 export function questFrom(quest: Quest, { kit, won }: TidebellFile): Quest {
   const flags: Quest['flags'] = won ? { blamed: 1 } : {};
   return { ...quest, ...kit, hp: kit.max, flags };

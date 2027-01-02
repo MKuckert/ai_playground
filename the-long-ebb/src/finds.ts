@@ -42,7 +42,6 @@ const buttonFor = (find: Find) => {
   return isItem(find) ? find : null;
 };
 
-// then: what happens once all has been said.
 export function give(find: Find, chest?: Chest, then?: () => void) {
   const [sprite, message, howToUse] = LOOT[find];
   TAKE[find](game.quest);

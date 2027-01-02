@@ -42,7 +42,6 @@ export function drawWorld() {
   drawBodies();
   if (game.bite) drawBite(game.bite);
   if (game.spit) drawSpit(game.spit);
-  // Over whoever crawls through below.
   ctx.translate(x, y);
   for (const roof of roofs) roof();
   ctx.translate(-x, -y);
@@ -54,7 +53,6 @@ export function drawWorld() {
   if (game.roomNameTicks > 0 && !game.dialog) drawRoomName();
 }
 
-// A shot on its way back glows.
 function drawShot({ x, y, vx, vy, back }: Shot) {
   if (back) {
     fillRect(Math.round(x + 4 - vx * 2) - 2, Math.round(y + 4 - vy * 2) - 2, 4, 4, '#fff6a8');
@@ -63,7 +61,6 @@ function drawShot({ x, y, vx, vy, back }: Shot) {
   drawSprite('bubble', x - 4, y - 4, { flip: (game.tick >> 3) % 2 === 1, white: back && game.tick % 6 < 3 });
 }
 
-// Both rooms lie at their true places while the camera moves from one to the other.
 function drawSlidingRooms({ oldRoom }: Slide, x: number, y: number) {
   fillRect(0, 0, SCREEN_W, ROOM_H, INK);
   const { rx, ry } = game.quest;
@@ -76,7 +73,6 @@ function drawSlidingRooms({ oldRoom }: Slide, x: number, y: number) {
 const onScreen = (left: number, top: number) =>
   left > -TILE && top > -TILE && left < SCREEN_W + TILE && top < ROOM_H + TILE;
 
-// Draws the floor of a room and gives back what has to be painted over the bodies in it.
 function drawRoom(room: Room, left: number, top: number) {
   const roofs: Roof[] = [];
   const map = currentMap();
@@ -139,7 +135,6 @@ function strokeCircle(x: number, y: number, radius: number, width: number, color
   ctx.stroke();
 }
 
-// Something the sea carries off, bobbing on its own ripple.
 function drawAfloat(sprite: SpriteName, x: number, y: number) {
   const bob = Math.round(Math.sin(game.tick * 0.15) * 1.5);
   fillRect(Math.round(x) - 1, Math.round(y) + 14, 18, 2, '#7cc0fa');

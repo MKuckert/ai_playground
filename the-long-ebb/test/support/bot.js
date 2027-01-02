@@ -1,4 +1,3 @@
-// Installs a bot in the page that only presses buttons.
 export const bot = p =>
   p.evaluate(async () => {
     const { isSolid, roomSize, roomTile, isObstacle } = await import('/js/tiles.js');
@@ -33,7 +32,6 @@ export const bot = p =>
       roomTile(tx, ty) !== 'O' &&
       !T.game.entities.some(e => isObstacle(e) && e.x === tx * 16 && e.y === ty * 16);
     const here = () => [Math.floor((T.player.x + 8) / 16), Math.floor((T.player.y + 12) / 16)];
-    // The shortest way over free tiles, without the tile Wren stands on.
     const path = (gx, gy) => {
       const { cols, rows } = roomSize();
       const start = here();
@@ -58,7 +56,6 @@ export const bot = p =>
       }
       return null;
     };
-    // Walks to a tile; stops early when `stop` says so, or when the room or a dialog takes over.
     const walk = (gx, gy, stop = () => false) => {
       const map = T.game.quest.map;
       for (let i = 0; i < 4000; i++) {
@@ -93,7 +90,6 @@ export const bot = p =>
       hold(button, false);
       tick();
     };
-    // Reads the open dialog to its end and gives back what it said.
     const read = () => {
       const said = [];
       for (let i = 0; i < 60 && T.game.dialog; i++) {

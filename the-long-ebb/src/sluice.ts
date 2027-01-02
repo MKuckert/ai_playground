@@ -11,13 +11,11 @@ const WITH_PIE = [4, 6, 9];
 
 export const startOf = (n: number): Point => cellsOf(n, quarters(n), 'S')[0];
 
-// Where Wren stands on the start of a room.
 export function startSpot(n: number): Point {
   const [tx, ty] = startOf(n);
   return [tx * TILE, ty * TILE - 3];
 }
 
-// Drawn once, and kept with the save.
 export function drawMissing() {
   game.quest.missing ??= Math.floor(Math.random() * ARMS.length);
 }
@@ -36,7 +34,6 @@ export function sluiceEntities(): Entity[] {
     }),
   ];
   if (ROOM_ORDER[rx] === 'gnaw' && !flags.gnawer) {
-    // Where the deaths in the arenas are counted from, for the hint.
     flags['gnaw:deaths'] ??= game.quest.deaths;
     entities.push(newGnawer(inField(GNAWER_LAIR, quarters())));
   }

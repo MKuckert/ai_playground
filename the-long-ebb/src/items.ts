@@ -25,7 +25,6 @@ import type { Bomb, Foe, Wave } from './types.ts';
 export const MAX_PUFFERS = 10;
 const MAX_SHELLS = 999;
 const BLAST_RADIUS = 25;
-// Reaches every corner of the screen, from wherever Wren stands on it.
 const WAVE_REACH = Math.hypot(SCREEN_W, ROOM_H) + 10;
 
 export const ITEMS = ['bell', 'bombs', 'feather'] as const;
@@ -97,9 +96,7 @@ export function updateWave(wave: Wave) {
 }
 
 function drowns(e: Foe) {
-  // The Gnawer wallows in pits: that is no drowning.
   if (e.type === 'bat' || e.type === 'gnawer' || e.phase === 'fall') return false;
-  // A Listener goes under with one foot in the water: it could not move with a wall around that foot.
   if (e.type === 'listener') return anyTile(e.x + 2, e.y + 5, e.w - 4, e.h - 7, tile => isSolid(tile));
   return isSolid(roomTile(Math.floor((e.x + 8) / TILE), Math.floor((e.y + 10) / TILE)), true);
 }

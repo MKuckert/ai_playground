@@ -18,7 +18,6 @@ const WIDTH_LIMITS = [
   [160, ['Continue a Tidebell file?']],
   [120, ['Start without one']],
   [60, ['* finished']],
-  // The banner under the top edge, with its frame.
   [
     178,
     [

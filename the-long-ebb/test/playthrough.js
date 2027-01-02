@@ -6,11 +6,9 @@ import { talkToMa } from './support/story.js';
 import { solverBot } from './support/works.js';
 
 const ARM = ['left', 'up', 'right', 'down'];
-// Set MISSING to repeat a run.
 const missing = Number(process.env.MISSING ?? Math.floor(Math.random() * ARM.length));
 console.log(`MISSING=${missing}: the Gnawer takes ${ARM[missing]} first`);
 
-// One game from the title to the door of the wreck, by pressing buttons.
 run(async openPage => {
   const p = await openPage();
   await bot(p);
@@ -19,7 +17,6 @@ run(async openPage => {
   const at = () => p.evaluate(() => `${ebb.game.quest.map} ${ebb.game.quest.rx},${ebb.game.quest.ry}`);
   const reached = async (where, what) => check((await at()) === where, `${what}: Wren is at ${await at()}`);
 
-  // Walks to a tile and out of the room from there.
   const leave = (tx, ty, button) =>
     p.evaluate(
       ([tx, ty, button]) => {
@@ -57,13 +54,11 @@ run(async openPage => {
   await leave(5, 9, 'down');
   await leave(0, 4, 'left');
   await reached('south 1,1', 'in Hush');
-  // The Listener sits in the only gap: the bell calls it over the pit.
   await p.evaluate(() => {
     bot.walk(8, 7);
     bot.tap('bell');
     const listens = () => ebb.game.entities.some(e => e.type === 'listener');
     for (let i = 0; i < 900 && listens(); i++) bot.tick();
-    // Rings again: the flats next door have to be dry.
     bot.tap('bell');
     for (let i = 0; i < 300 && ebb.game.wave; i++) bot.tick();
   });
@@ -107,7 +102,6 @@ run(async openPage => {
 
   await helpers(p);
   await p.evaluate(() => {
-    // The flats have to be dry again. The Listener is back in its gap, and now there is a sword for it.
     if (ebb.game.quest.tide) outdoors.ring();
     outdoors.walk(11, 4);
     outdoors.push('right');
@@ -118,7 +112,6 @@ run(async openPage => {
       bot.tap('A', 60);
       ebb.game.quest.hp = ebb.game.quest.max;
     }
-    // The pit lies in the straight way: round by the north.
     for (const [x, y] of [
       [5, 3],
       [9, 3],

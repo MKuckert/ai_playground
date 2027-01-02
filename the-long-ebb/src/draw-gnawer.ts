@@ -17,12 +17,10 @@ const TIN_SHADE = '#8d9ab4';
 const EYE = '#ffe45c';
 const RED_EYE = '#ff5a48';
 
-// Rows of a round body 24 wide: how far each is drawn in.
 const ROUND = [8, 5, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3, 5, 8];
 
 interface Look {
   dir: Direction;
-  // How far the mouth is open.
   gape?: number;
   arm?: boolean;
   eyes?: string;
@@ -45,7 +43,6 @@ function body(put: Put, step: number) {
   });
 }
 
-// An eye with its brow. Without teeth it is not angry any more, only sorry.
 function eye(put: Put, dx: number, { eyes = EYE, toothless }: Look) {
   if (toothless) {
     put(dx, 6, 4, 2, TIN);
@@ -59,14 +56,12 @@ function eye(put: Put, dx: number, { eyes = EYE, toothless }: Look) {
   put(dx - 1, 3, 5, 1, INK);
 }
 
-// The arm of the pad, crosswise in its teeth.
 function heldArm(put: Put, dx: number, dy: number) {
   put(dx, dy, 10, 5, GOLD);
   put(dx + 1, dy + 1, 8, 3, INK);
   put(dx + 2, dy + 2, 2, 1, '#b9a6d8');
 }
 
-// Huge, and of tin: they are most of what there is to see of it.
 function teeth(put: Put, from: number, count: number, top: number, gape: number) {
   for (let i = 0; i < count; i++) {
     const dx = from + i * 4;
@@ -79,7 +74,6 @@ function teeth(put: Put, from: number, count: number, top: number, gape: number)
   }
 }
 
-// The mouth from left to right, with the arm between its teeth.
 function mouth(put: Put, from: number, count: number, { gape = 5, arm }: Look) {
   put(from - 1, 8, count * 4 + 1, gape + 8, INK);
   teeth(put, from, count, 9, gape);
@@ -99,7 +93,6 @@ function front(put: Put, look: Look) {
   mouth(put, 4, 4, look);
 }
 
-// Seen from behind: bristles and a stump of a tail, with the teeth peeking over the top.
 function back(put: Put, { arm }: Look) {
   for (const dx of [6, 11, 16]) {
     put(dx - 1, -3, 5, 4, INK);
@@ -110,7 +103,6 @@ function back(put: Put, { arm }: Look) {
   put(11, 17, 2, 6, INK);
 }
 
-// Dark, round and hungry, with tin teeth. x,y: the top left of its 24 x 24.
 function drawBeast(x: number, y: number, look: Look) {
   const put: Put = (dx, dy, w, h, color) =>
     fillRect(x + (look.dir === 'L' ? 24 - dx - w : dx), y + dy, w, h, color);
@@ -120,7 +112,6 @@ function drawBeast(x: number, y: number, look: Look) {
   else side(put, look);
 }
 
-// The first meeting: it runs to the right, through the row Wren stands in.
 export function drawBite(bite: Bite) {
   const x = Math.round(gnawerX(bite));
   if (x <= -30) return;
@@ -132,7 +123,6 @@ export function drawBite(bite: Bite) {
   if (bitten) drawOutlined(tr('CRUNCH!'), Math.min(120, Math.max(8, x - 10)), y - 16, '#fff');
 }
 
-// Shrinks whatever is drawn around its middle.
 function scaled(x: number, y: number, size: number, draw: () => void) {
   ctx.save();
   ctx.translate(x, y);
@@ -142,7 +132,6 @@ function scaled(x: number, y: number, size: number, draw: () => void) {
   ctx.restore();
 }
 
-// Where it is drawn and how it looks, for each thing it is busy with.
 function pose(e: Gnawer) {
   const [dx, dy] = DIR[e.dir];
   let [x, y] = [e.x - 4, e.y - 10];
@@ -154,7 +143,6 @@ function pose(e: Gnawer) {
   } else if (e.phase === 'charge')
     Object.assign(look, { gape: 9, eyes: RED_EYE, step: (game.tick >> 1) % 2 });
   else if (e.phase === 'bite') {
-    // Teeth sunk into it, tugging.
     const tug = (game.tick >> 4) % 2;
     x += dx * (4 - tug);
     y += dy * (4 - tug);
@@ -166,7 +154,6 @@ function pose(e: Gnawer) {
   return { x: Math.round(x), y: Math.round(y), look };
 }
 
-// Marks over its head: about to charge, or seeing stars.
 function moods(e: Gnawer, x: number, y: number) {
   if (e.phase === 'grind' && game.tick % 8 < 6) drawOutlined('!', x + 11, y - 13, RED_EYE);
   if (e.phase === 'charge')
@@ -193,7 +180,6 @@ export function drawBoss(e: Gnawer) {
   moods(e, x, y);
 }
 
-// The arm it spits out, tumbling down to the case.
 function drawFlyingArm(x: number, y: number, done: number) {
   const [camX, camY] = camera();
   const toX = camX + 40;
@@ -209,7 +195,6 @@ function drawFlyingArm(x: number, y: number, done: number) {
   ctx.restore();
 }
 
-// Jagged cracks that spread from the middle of the floor.
 function drawCracks(ticks: number) {
   const [camX, camY] = camera();
   const [x, y] = [camX + 96, camY + 80];
@@ -226,7 +211,6 @@ function drawCracks(ticks: number) {
   }
 }
 
-// It gives the first arm back and takes the next one, and down they both go.
 function drawTaking(ticks: number, x: number, y: number) {
   const lunge = Math.max(0, Math.min(1, (ticks - LUNGE) / (BITE - LUNGE)));
   const recoil = ticks > BITE ? Math.min(1, (ticks - BITE) / 20) : 0;
@@ -248,12 +232,10 @@ function drawTaking(ticks: number, x: number, y: number) {
   );
 }
 
-// Toothless, it creeps to the side of the room and is gone.
 function drawSlinking(ticks: number, x: number, y: number) {
   const done = Math.max(0, Math.min(1, (ticks - SLINK) / 150));
   const left = x + 12 < 96;
   const bx = Math.round(x + ((left ? 22 : 146) - x) * done);
-  // Its tin teeth stay behind.
   if (ticks >= BACK)
     for (const [dx, dy] of [
       [2, 22],

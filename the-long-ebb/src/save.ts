@@ -42,7 +42,6 @@ function parseOr<T>(fallback: T, parse: () => T) {
 
 const lockedSlots = new Set<number>();
 
-// A locked slot holds a save that the game can neither read nor back up, so it must not be written over.
 export const isLocked = (slot: number) => lockedSlots.has(slot);
 
 function readFile(slot: number) {

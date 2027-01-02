@@ -1,5 +1,3 @@
-// Every state Wren can reach in a puzzle room, and the way from each to a goal. The tables are drawn for a
-// missing LEFT. Hermits stand still here and ride a belt in no time.
 const SIZE = 8;
 const STEPS = { up: [0, -1], right: [1, 0], down: [0, 1] };
 const BELTS = { '<': [-1, 0], '>': [1, 0] };
@@ -12,7 +10,6 @@ export function solve(rows, goal = 'G', from = undefined) {
   const [start] = all('S');
   const homes = all('H');
   const first = { x: start[0], y: start[1], flip: 0, open: 0, shells: homes };
-  // A chest is solid; Wren only "stands" on it to open it.
   const wall = (x, y, s) =>
     '#Tn'.includes(at(x, y)) || (at(x, y) === 'V' && goal !== 'V') || (at(x, y) === 'C' && !s.open);
   const shellAt = (x, y, s) => s.shells.findIndex(h => h[0] === x && h[1] === y);
@@ -37,7 +34,7 @@ export function solve(rows, goal = 'G', from = undefined) {
       });
       if (!moved) return s;
     }
-    return s; // a shell going round in circles
+    return s;
   };
   const arrive = (s, x, y) => {
     if (at(x, y) === 'O') return structuredClone(first);
@@ -65,7 +62,7 @@ export function solve(rows, goal = 'G', from = undefined) {
       const to = [x + dx, y + dy];
       if (wall(...to, s) || 'CG%SV'.includes(at(...to)) || shellAt(...to, s) >= 0) continue;
       const n = { ...s, shells: s.shells.map((h, j) => (j === i ? to : h)) };
-      out.push([name, settle(n)]); // Wren stays, the shell moves on
+      out.push([name, settle(n)]);
     }
     const b = belt(s.x, s.y, s) ?? (spat(s.x, s.y, s) ? [-1, 0] : null);
     if (b && !wall(s.x + b[0], s.y + b[1], s) && shellAt(s.x + b[0], s.y + b[1], s) < 0)

@@ -59,18 +59,14 @@ export interface Chest extends Thing {
 export interface Hermit extends Thing {
   type: 'hermit';
   home: Point;
-  // Which way it walks its line.
   way: number;
-  // Pixels still to go to the next tile, at this speed.
   moving: number;
   dx: number;
   dy: number;
   speed: number;
   hidden: boolean;
-  // Out of its line for good: it stays in its shell.
   pushed: boolean;
   bell: number;
-  // Ticks until it is back after falling into a pit.
   gone: number;
 }
 
@@ -92,7 +88,6 @@ export interface Drop extends Thing {
   z: number;
   vz: number;
   life: number;
-  // Lies there until Wren is hurt enough to want it.
   pie?: boolean;
 }
 
@@ -124,7 +119,6 @@ export interface Slime extends FoeState {
 export interface Crab extends FoeState {
   type: 'crab';
   phase: 'rest' | 'walk';
-  // Wears Wren's old shell purse.
   purse?: boolean;
 }
 
@@ -139,7 +133,6 @@ export interface Guard extends FoeState {
   phase: 'patrol' | 'dazed';
 }
 
-// Blind: walks to the last sound it heard, then feels around for a while.
 export interface Listener extends FoeState {
   type: 'listener';
   phase: 'listen' | 'walk' | 'search' | 'fall';
@@ -150,12 +143,10 @@ export interface Listener extends FoeState {
   stuck: number;
 }
 
-// The boss. Its hp only goes down when a belt drags it into a pit.
 export interface Gnawer extends FoeState {
   type: 'gnawer';
   phase: 'pace' | 'grind' | 'charge' | 'bite' | 'drag' | 'fall' | 'under' | 'climb';
   goal: Point;
-  // Ticks since the last hit, or since Wren came in.
   patience: number;
 }
 
@@ -164,8 +155,6 @@ export type Entity = Npc | Good | Chest | Block | Bomb | Drop | Hermit | Foe;
 
 export type OfType<E extends Entity, T extends E['type']> = Extract<E, { type: T }>;
 
-// One function for each type of entity. TypeScript cannot link e.type to the function picked with it,
-// so whoever calls one has to cast it to Handler.
 export type Handlers<E extends Entity, Args extends unknown[] = []> = {
   [T in E['type']]: (e: OfType<E, T>, ...args: Args) => void;
 };
@@ -184,13 +173,10 @@ export interface Shot {
   vy: number;
   life: number;
   dead?: boolean;
-  // From a spitting statue: it throws Wren back along its way.
   spat?: boolean;
-  // Struck by a spin: it flies back and hurts foes instead of Wren.
   back?: boolean;
 }
 
-// The state of the works in the current room of the Sluiceworks.
 export interface Works {
   flipped: boolean;
   onSwitch: boolean;
@@ -198,18 +184,15 @@ export interface Works {
   onStair: boolean;
   spit: number;
   walked: number;
-  // Ticks until the lever of the arena springs back.
   spring: number;
   hinted: boolean;
 }
 
-// The Gnawer dashes across the room, through the row Wren stands in.
 export interface Bite {
   ticks: number;
   y: number;
 }
 
-// The Gnawer gives an arm back. x,y: where it came up.
 export interface Spit {
   ticks: number;
   x: number;
@@ -222,7 +205,6 @@ export type Particle = { x: number; y: number; vx: number; vy: number; life: num
   | { ring?: false; sprite?: undefined; color: string; size: number }
 );
 
-// The wave in which the sea takes one of Wren's things, and the tick at which it reaches Wren.
 export interface Theft {
   ticks: number;
   hitAt: number;

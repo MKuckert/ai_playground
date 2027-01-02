@@ -13,9 +13,7 @@ export interface IslandMap {
   dungeon?: true;
   w: number;
   h: number;
-  // Fields that make up one scrolling room.
   joined?: Rect[];
-  // Fields that are painted unlike the rest of the map.
   themes?: Partial<Record<`${number},${number}`, Theme>>;
   rooms: Partial<Record<`${number},${number}`, string[]>>;
 }
@@ -257,7 +255,6 @@ const ALL_MAPS = {
       ),
     },
   },
-  // One room to each field, built from the tables in puzzles.ts.
   sluice: {
     theme: 'sluice',
     song: 'sluice',
@@ -292,7 +289,6 @@ export const DOORS: Record<string, MapId> = {
   'south:38,12': 'stall',
 };
 
-// Doors that the story shuts for good, or only opens later. Their sign says why.
 export const SHUT: Record<string, (flags: Record<string, number>) => boolean> = {
   'south:2,11': flags => !!flags.gnawer,
   'south:45,12': flags => !flags.ma,
@@ -301,7 +297,6 @@ export const SHUT: Record<string, (flags: Record<string, number>) => boolean> = 
 
 type Exit = [map: MapId, rx: number, ry: number, x: number, y: number, dir: Direction];
 
-// Ways off the edge of a map, by the field that is left.
 export const EXITS: Partial<Record<`${MapId}:${number},${number}`, Partial<Record<Direction, Exit>>>> = {
   'north:0,1': { D: ['causeway', 0, 0, 88, 0, 'D'] },
   'causeway:0,3': { D: ['south', 2, 0, 88, 16, 'D'] },
@@ -310,7 +305,6 @@ export const EXITS: Partial<Record<`${MapId}:${number},${number}`, Partial<Recor
 export type Spawn =
   | [type: Foe['type'] | 'hermit', tx: number, ty: number]
   | [type: 'npc', tx: number, ty: number, person: Person]
-  // A crab with something of Wren's on its back.
   | [type: 'purse', tx: number, ty: number]
   | [type: 'good', tx: number, ty: number, ware: Ware]
   | [type: 'chest', tx: number, ty: number, find: Find, condition?: 'clear'];
@@ -401,7 +395,6 @@ export const SPAWN: Partial<Record<`${MapId}:${number},${number}`, Spawn[]>> = {
     ['guard', 8, 7],
     ['chest', 5, 8, 'shells20'],
   ],
-  // The sea floor, one room of 2 x 3 fields.
   'south:3,2': [
     ['crab', 6, 5],
     ['crab', 2, 7],
@@ -455,7 +448,6 @@ export const SPAWN: Partial<Record<`${MapId}:${number},${number}`, Spawn[]>> = {
 const SEALED =
   'A great door in the sea wall, sealed. Warm air comes from the gap. It goes. It comes. Like breath.';
 
-// Texts of signs, and of doors that are shut or lead nowhere yet.
 export const SIGNS: Record<string, Text> = {
   'south:41,1': SEALED,
   'south:42,1': SEALED,

@@ -24,20 +24,17 @@ run(async openPage => {
       T.press(KEY[`${dx},${dy}`], false, 't');
       tick(40);
     };
-    // The field Wren is in, and the position there.
     const here = () => {
       const { rx, ry } = T.game.quest;
       const fx = Math.floor((T.player.x + 8) / 192),
         fy = Math.floor((T.player.y + 8) / 160);
       return { field: `${rx + fx},${ry + fy}`, x: T.player.x - fx * 192, y: T.player.y - fy * 160 };
     };
-    // x and y count from the field, which may lie inside a joined room.
     const load = (map, field, x, y, tide) => {
       const [fx, fy] = field.split(',').map(Number);
       const [rx, ry] = roomAt(fx, fy, MAPS[map]);
       const s = T.newQuest();
       const at = { map, rx, ry, x: (fx - rx) * 192 + x, y: (fy - ry) * 160 + y, tide };
-      // The sea's thefts would stop Wren mid-step; crossing.js covers them.
       Object.assign(s, { cp: at, flags: { taken: 5 } });
       T.resume(s);
       tick(2);
@@ -48,7 +45,6 @@ run(async openPage => {
       [0, 1, 'D'],
       [0, -1, 'U'],
     ];
-    // Walkable places on one side of a field, with what lies beyond in the neighbor.
     const crossings = (a, b, dx, dy, tide) =>
       Array.from({ length: dx ? 10 : 12 }, (_, i) => {
         const ax = dx > 0 ? 11 : dx < 0 ? 0 : i,
@@ -101,7 +97,6 @@ run(async openPage => {
             }
         }
 
-    // The causeway must be walkable from its first post to its far end, without jumping or swimming.
     const rows = Object.values(MAPS.causeway.rooms).flat();
     const seen = new Set(['5,0']);
     for (const key of seen) {

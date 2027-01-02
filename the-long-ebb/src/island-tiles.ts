@@ -48,7 +48,6 @@ const MEADOW: Green = {
   petals: ['#ff6a7a', '#fff'],
 };
 
-// Under the sea wall the grass is grey with salt; out on the moor it is brown, with heather.
 const GREENS: Partial<Record<Theme, Green>> = {
   wall: { grass: '#9fbf8c', shade: '#82a478', dark: '#527860', petals: ['#fff', '#cfe0ff'] },
   moor: { grass: '#b9b56a', shade: '#98974e', dark: '#68703c', petals: ['#b0589c', '#d888c0'] },
@@ -244,7 +243,6 @@ function drawCaveDoor(t: PlacedTile) {
   put(3, 14, 10, 2, COLORS.rockShade);
 }
 
-// Two halves of one great gate, each with its frame on the outer side.
 function drawSeaGate(t: PlacedTile) {
   const { put, east } = t;
   const left = east === t.tile;
@@ -305,7 +303,6 @@ function drawHouseDoor(t: PlacedTile) {
   put(5, 4, 6, 12, '#1c1028');
 }
 
-// The sea wall: great dark blocks, green at the foot.
 function drawSeaWall({ put, x, south }: PlacedTile) {
   fill(put, '#66749a');
   put(0, 0, 16, 2, '#aab8da');
@@ -319,7 +316,6 @@ function drawSeaWall({ put, x, south }: PlacedTile) {
   put(0, 15, 16, 1, INK);
 }
 
-// Sealed, but for the gap in the middle, where something warm comes through.
 function drawSealedDoor(t: PlacedTile) {
   drawSeaGate(t);
   t.put(t.east === 'D' ? 15 : 0, 3, 1, 12, t.frame ? '#ffb46a' : '#c8704a');
@@ -329,7 +325,6 @@ export const SEA_WALL_TILES: TilePainters = { Q: drawSeaWall, D: drawSealedDoor 
 
 export const FOUNDRY_TILES: TilePainters = { D: drawSeaGate };
 
-// A single rock out on the sea floor, where a cliff would look like a lost wall.
 function drawRock(t: PlacedTile) {
   if ([t.north, t.south, t.west, t.east].some(isCliff)) return drawCliff(t);
   stamp(t, 'flat0', paintMud);

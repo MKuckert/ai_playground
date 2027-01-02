@@ -5,7 +5,6 @@ run(async openPage => {
     const p = await openPage({ width: w, height: h, locale });
     const wait = ms => p.waitForTimeout(ms),
       shot = n => screenshot(p, `button-${tag}-${n}`);
-    // No map has chests yet, so each find gets one on the sea gate's floor, with Wren below it.
     await p.evaluate(async () => {
       const { SPAWN } = await import('/js/world.js');
       SPAWN['south:2,0'] = [];

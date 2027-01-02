@@ -12,14 +12,12 @@ import { game, player } from './state.ts';
 import { isSolid, roomTile } from './tiles.ts';
 import type { Direction, Gnawer, Point } from './types.ts';
 
-// Cells of the arena's table: where it waits at first, and where it climbs out again.
 export const GNAWER_LAIR: Point = [3, 6];
 const CLIMB_SPOTS: Point[] = [
   [3, 1],
   [3, 6],
 ];
 
-// Calm, then angry.
 const PACE = [0.7, 1];
 const GRIND = [35, 26];
 const CHARGE = [2.4, 2.9];
@@ -45,10 +43,8 @@ export function newGnawer([tx, ty]: Point) {
 
 const tileOf = (e: Gnawer) => [Math.round(e.x / TILE), Math.round(e.y / TILE)] as const;
 
-// Where Wren is, seen from the middle of its tile.
 const toWren = (e: Gnawer): Point => [player.x - e.x, player.y + 11.5 - (e.y + 8)];
 
-// The way to charge, if Wren is within a lane's width of its row or column.
 function aim(e: Gnawer): Direction | null {
   const [dx, dy] = toWren(e);
   const inRow = Math.abs(dy) < 12;
@@ -59,7 +55,6 @@ function aim(e: Gnawer): Direction | null {
   return null;
 }
 
-// One tile towards Wren. It gets level with the belts first: it likes to charge along them.
 function nextTile(e: Gnawer): Point {
   const at = tileOf(e);
   const diff = toWren(e).map(d => Math.round(d / TILE));
@@ -82,7 +77,6 @@ function pace(e: Gnawer) {
     else e.dir = dy > 0 ? 'D' : 'U';
     return;
   }
-  // Catching its breath.
   if (e.timer > 0) return;
   const way = aim(e);
   if (way) Object.assign(e, { phase: 'grind', dir: way, timer: GRIND[angry(e)] });
@@ -113,7 +107,6 @@ function onPost(e: Gnawer) {
   return roomTile(tx + dx, ty + dy) === 'n';
 }
 
-// Into whatever stopped it, and it does not let go at once.
 function bite(e: Gnawer) {
   const [tx, ty] = tileOf(e);
   Object.assign(e, { x: tx * TILE, y: ty * TILE, phase: 'bite' });
@@ -125,8 +118,6 @@ function bite(e: Gnawer) {
   game.shake = 8;
 }
 
-// It backs away from the posts before it looks for Wren again. In front of them Wren, who lacks the arm to
-// step back with, could not get out of its way twice.
 function letGo(e: Gnawer) {
   const [dx, dy] = missingStep();
   const to: Point = [...tileOf(e)];
@@ -150,7 +141,6 @@ function hang(e: Gnawer) {
   if (e.timer <= 0) letGo(e);
 }
 
-// Backwards along the belt, into the pit at its end.
 function drag(e: Gnawer) {
   const [dx, dy] = DIR[e.dir];
   e.x -= dx * DRAG_SPEED;
@@ -171,7 +161,6 @@ function fall(e: Gnawer) {
   game.shake = 10;
 }
 
-// It comes back up as far from Wren as it can.
 function under(e: Gnawer) {
   if (e.timer > 0) return;
   const far = ([x, y]: Point) => Math.hypot(x * TILE - player.x, y * TILE - player.y);

@@ -7,7 +7,6 @@ export const SCREEN_W = ROOM_COLS * TILE;
 export const ROOM_H = ROOM_ROWS * TILE;
 export const SCREEN_H = ROOM_H + TILE;
 export const TEXT_WIDTH = SCREEN_W - 20;
-// Where a new button shows itself on the screen before it drops into the case.
 export const SHOWN_BUTTON_Y = ROOM_H / 2 - 22;
 export const GOLD = '#ffd02e';
 

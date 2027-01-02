@@ -81,7 +81,6 @@ const PEOPLE: Record<Person, () => void> = {
     ]),
 };
 
-// Once Ma is back, some have something else to say. Gives back whether this was it.
 function after(line: string) {
   if (!game.quest.flags.ma) return false;
   say(line);
@@ -89,7 +88,6 @@ function after(line: string) {
 }
 
 function meetMa() {
-  // The sword is hers already if the file was closed in the middle of the talk.
   if (game.quest.sword) return tellTwist();
   say(
     [
@@ -132,7 +130,6 @@ const advise = () =>
     'East, at low water, there is a ship. Ring first, then walk.',
   ]);
 
-// Those who know who rang open with that.
 function whisper(blame: string, pages: string[]) {
   say(game.quest.flags.blamed ? [blame, ...pages] : pages);
 }
@@ -146,11 +143,9 @@ function warden() {
   ]);
 }
 
-// The warden minds the gate for the first talk, and is at home ever after.
 export function isAway(person: Person) {
   const { map, flags } = game.quest;
   if (person === 'warden') return (map === 'warden') !== !!flags.warden;
-  // Ma waits by the sluice door until she has had her say, and is at her smithy ever after.
   if (person === 'ma') return map === 'smithy' ? !flags.ma : !flags.gnawer || !!flags.ma;
   return false;
 }

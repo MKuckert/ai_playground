@@ -119,7 +119,6 @@ function drawFile(slot: number, y: number, selected: boolean) {
   drawText(time, RIGHT - 6 - textWidth(time), y, color);
 }
 
-// Play time, hearts, and a star for a game that was finished.
 function drawTidebellFile(slot: number, y: number, selected: boolean) {
   const old = tidebellFiles().find(file => file.slot === slot);
   if (!old) return;

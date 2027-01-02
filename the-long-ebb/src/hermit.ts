@@ -8,7 +8,6 @@ import { game, player } from './state.ts';
 import { inRoom, isObstacle, isOneOf, isSolid, roomTile } from './tiles.ts';
 import type { Hermit, Point } from './types.ts';
 
-// A crab in a kettle. It walks its line, hides from Wren and noise, and is then a block that belts carry.
 const WALK_SPEED = 0.2;
 const WALK_REACH = 2 * TILE;
 const HIDES_WITHIN = 34;
@@ -26,7 +25,6 @@ export const hideFromBell = () => {
   for (const e of game.entities) if (e.type === 'hermit') e.bell = HIDES_FROM_BELL;
 };
 
-// The tile it is on, or is moving to.
 export const hermitTile = (e: Hermit): Point => [
   Math.round((e.x + e.dx * e.moving) / TILE),
   Math.round((e.y + e.dy * e.moving) / TILE),
@@ -46,13 +44,11 @@ const isTaken = (e: Hermit, tx: number, ty: number) =>
 const fits = (e: Hermit, tx: number, ty: number) =>
   inRoom(tx, ty) && !isSolid(roomTile(tx, ty)) && !isTaken(e, tx, ty);
 
-// Outdoors it has no table to heed: it walks along its row.
 const inWorks = () => game.quest.map === 'sluice';
 
 const isStart = (tx: number, ty: number) =>
   inWorks() && cellsOf(game.quest.rx, quarters(), 'S').some(([x, y]) => x === tx && y === ty);
 
-// Wren pushes it a tile on: not onto the stair, the shutter, the switch or the start.
 export function hasRoomForHermit(e: Hermit, tx: number, ty: number) {
   return fits(e, tx, ty) && !isOneOf('CG%', roomTile(tx, ty)) && !isStart(tx, ty);
 }
@@ -75,7 +71,6 @@ function arrive(e: Hermit) {
   }
 }
 
-// Never into Wren: it waits until the way is clear.
 function advance(e: Hermit) {
   const far = Math.min(e.speed, e.moving);
   const [x, y] = [e.x + e.dx * far, e.y + e.dy * far];
@@ -96,7 +91,6 @@ function rideBelt(e: Hermit) {
   Object.assign(e, { moving: TILE, dx, dy, speed: BELT_SPEED, pushed: true });
 }
 
-// Up and down the table's line, turned with the room.
 function walkLine(): Point {
   if (!inWorks()) return [1, 0];
   const [ax, ay] = turned([0, 0], quarters());
@@ -104,11 +98,9 @@ function walkLine(): Point {
   return [Math.abs(bx - ax), Math.abs(by - ay)] as Point;
 }
 
-// Open to both sides of the line.
 const isCrossing = (tx: number, ty: number, [ax, ay]: Point) =>
   [-1, 1].every(side => !isSolid(roomTile(tx + side * ay, ty + side * ax)));
 
-// Plain floor that it may stroll onto: never the start, and no crossing unless it lives in the open.
 function mayStroll(e: Hermit, x: number, y: number, line: Point) {
   const home = isCrossing(e.home[0] / TILE, e.home[1] / TILE, line);
   return [0, TILE - 1].every(dx =>
@@ -125,7 +117,6 @@ function mayStroll(e: Hermit, x: number, y: number, line: Point) {
 
 function walk(e: Hermit) {
   const [ax, ay] = walkLine();
-  // Only on its own line, and near home.
   if ((e.x - e.home[0]) * ay || (e.y - e.home[1]) * ax) return;
   for (let tries = 0; tries < 2; tries++) {
     const x = e.x + ax * e.way * WALK_SPEED;
@@ -139,7 +130,6 @@ function walk(e: Hermit) {
   }
 }
 
-// Into the shell, on the nearest tile that Wren does not stand on.
 function hide(e: Hermit) {
   e.hidden = true;
   const snaps = [Math.round, Math.floor, Math.ceil].map(

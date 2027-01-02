@@ -95,7 +95,6 @@ function drawSouthMap() {
   if (game.tick % 30 < 18) markRoom(roomX(hereX), roomY(hereY));
 }
 
-// Fields of one joined room close the gap between them.
 function drawMapRoom(rx: number, ry: number) {
   const [left, top, w, h] = roomAt(rx, ry, MAPS.south);
   const width = rx < left + w - 1 ? CELL_W : CELL_W - 1;

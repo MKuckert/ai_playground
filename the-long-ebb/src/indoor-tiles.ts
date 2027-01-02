@@ -20,7 +20,6 @@ export function drawFloor(t: PlacedTile) {
       put(odd ? 4 : 11, 0, 1, 7, colors.floorShade);
       put(odd ? 12 : 3, 8, 1, 7, colors.floorShade);
     } else if (theme === 'hush') {
-      // Felt, stitched together in squares.
       for (let i = 1; i < 16; i += 3) {
         put(i, 15, 2, 1, colors.floorShade);
         put(15, i, 1, 2, colors.floorShade);
@@ -51,7 +50,6 @@ function drawWallFace({ put, colors, theme, x }: PlacedTile) {
   fill(put, colors.wall);
   put(0, 0, 16, 2, colors.edge);
   if (theme === 'hush') {
-    // Curtains on a brass rod, so that no wall gives an echo.
     for (let i = 1; i < 16; i += 5) {
       put(i, 2, 2, 12, colors.wallShade);
       put(i + 2, 3, 1, 10, '#b06880');
@@ -111,7 +109,6 @@ function drawCrackedWall(t: PlacedTile) {
   put(5, 2, 1, 4, colors.edge);
 }
 
-// A bell with cloth stuffed into its mouth.
 function paintStuffedBell(put: Put) {
   put(6, 1, 4, 3, INK);
   put(4, 3, 8, 2, INK);
@@ -249,7 +246,6 @@ function drawAnvil(t: PlacedTile) {
   });
 }
 
-// The forge, with its fire.
 function drawForge({ put, frame }: PlacedTile) {
   fill(put, INK);
   put(1, 1, 14, 14, '#8e4a62');

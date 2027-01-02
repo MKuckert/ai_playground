@@ -1,7 +1,6 @@
 import { bot } from './support/bot.js';
 import { check, run, screenshot } from './support/harness.js';
 
-// A rich, finished Tidebell game, one that is merely garbage, and an unrelated key.
 const RICH = JSON.stringify({
   v: 2,
   max: 16,
@@ -29,7 +28,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   const shot = async name => {
     if (!pictures.includes(name)) return;
     await p.evaluate(() => ebb.draw());
-    // The buttons are animated by the page, in real time.
     if (name === 'popping') await p.waitForTimeout(420);
     await screenshot(p, `1b-${tag}-${name}`);
   };
@@ -51,7 +49,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   await p.waitForFunction(() => window.ebb);
   await bot(p);
 
-  // Title, then the question about a Tidebell file, if there is one.
   await ev(() => {
     bot.tap('A', 40);
   });
@@ -87,7 +84,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   check(!!start.flags.blamed === rich, say('blame is wrong'));
   check((await ev(() => bot.read())).includes('Ma is still not back'), say('no first dialog'));
 
-  // Home: the note.
   const talkTo = (tx, ty, facing) =>
     ev(
       ([tx, ty, facing]) => {
@@ -128,7 +124,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   check((await hint()).startsWith('Ask Elder'), say('objective after the note'));
   check((await leave(5, 9)) === 'north', say('cannot leave home'));
 
-  // The village: sign, kid, fisher, Elder Odd.
   check((await talkTo(9, 5, 'right')).includes('ROAD'), say('no sign'));
   check((await talkTo(7, 7, 'right')).includes('third post'), say('no kid'));
   check((await talkTo(4, 5, 'left')).includes('sea floor'), say('no fisher'));
@@ -137,7 +132,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   check((await hint()).startsWith('Ma took'), say('objective after the elder'));
   check((await leave(5, 9)) === 'north', say('cannot leave the elder'));
 
-  // The beach: the scarf.
   await ev(() => {
     bot.walk(5, 9);
     bot.hold('down', true);
@@ -165,7 +159,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   );
   check((await hint()).startsWith('Follow Ma'), say('objective after the scarf'));
 
-  // Off the beach onto the causeway.
   await ev(() => {
     bot.walk(5, 9);
     bot.hold('down', true);
@@ -176,14 +169,12 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   check(await ev(() => ebb.game.quest.map === 'causeway'), say('not on the causeway'));
   check((await hint()).startsWith('Follow the posts'), say('objective on the causeway'));
 
-  // Walks south until the sea comes, or the row is reached.
   const southTo = row =>
     ev(row => {
       const goal = [...Array(12).keys()].map(x => [x, row]).find(([x, y]) => bot.path(x, y));
       bot.walk(...goal, () => ebb.game.theft);
       return !!ebb.game.theft;
     }, row);
-  // Runs the wave to its end and reports what is left, and whether Wren stood still.
   const endure = () =>
     ev(() => {
       const at = [ebb.player.x, ebb.player.y];
@@ -201,7 +192,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
     });
   const buttons = () =>
     ev(() => [...document.querySelectorAll('.ab button[data-b]:not([hidden])')].map(b => b.dataset.b).join());
-  // After a reload, and after dying, Wren must stand on dry ground where the sea last struck.
   const dryAndFree = spot =>
     ev(spot => {
       const { player, game } = ebb;
@@ -245,7 +235,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   ];
   let spot;
   for (const [name, gone, banner, row] of thefts) {
-    // Crabs must not decide the test.
     await ev(() => {
       ebb.game.quest.hp = ebb.game.quest.max;
     });
@@ -269,7 +258,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
     for (const item of ['bombs', 'feather'])
       check(shown.includes(item) === have.items.includes(item), say(`button ${item} wrong: ${shown}`));
     if (name === 'shells') {
-      // Shells found afterwards stay until the gate.
       await ev(() => {
         ebb.game.quest.shells = 7;
       });
@@ -291,7 +279,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   await p.waitForTimeout(1000);
   check(await ev(() => document.querySelectorAll('.ab .loose').length === 0), say('a lost button stays'));
 
-  // Back north: the sea is there, and the bell does not open it again.
   const north = await ev(() => {
     const flood = ebb.game.quest.flood;
     const walkNorth = () => {
@@ -316,7 +303,6 @@ async function crossing(openPage, { rich, tag, width, height, locale, pictures }
   await reload();
   check(await ev(() => bot.free(...bot.here())), say('reload after walking back leads into the water'));
 
-  // Out at the far end.
   await ev(() => {
     ebb.game.quest.shells = 9;
     const goal = [...Array(12).keys()].find(x => bot.path(x, 39));

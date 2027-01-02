@@ -21,7 +21,6 @@ run(async openPage => {
       tick(1);
     };
 
-    // The causeway: four fields, 640 pixels high.
     for (const y of [0, 40, 72, 73, 200, 400, 552, 553, 620]) {
       load('causeway', 0, 0, 88, y);
       const [cx, cy] = camera();
@@ -29,7 +28,6 @@ run(async openPage => {
       expect(cx === 0 && cy === wanted, `causeway at ${y}: camera ${cx},${cy}, wanted 0,${wanted}`);
     }
 
-    // No map has a joined room with neighbors yet, so one is made up here: 2 x 2 fields between others.
     const floor = Array(10).fill('.'.repeat(12));
     const south = MAPS.south;
     for (const field of ['0,0', '1,0', '2,0', '3,0', '1,1', '2,1', '3,1', '1,2']) south.rooms[field] = floor;
@@ -45,7 +43,6 @@ run(async openPage => {
         tick(1);
         const now = camera();
         jump = Math.max(jump, Math.abs(now[0] - last[0]), Math.abs(now[1] - last[1]));
-        // Rooms change in one tick: positions in the new room count from its own corner.
         if (T.game.slide?.ticks === 0) jump = 0;
         last = now;
         if (T.game.slide) {
@@ -66,14 +63,12 @@ run(async openPage => {
     slide('down', [1, 0, 40, 306], [1, 2, 40, -5]);
     slide('up', [1, 2, 40, -4], [1, 0, 40, 304]);
 
-    // Inside the joined room nothing slides: fields have no edges.
     load('south', 1, 0, 170, 64);
     T.press('right', true, 't');
     tick(40);
     T.press('right', false, 't');
     expect(!T.game.slide && T.game.quest.rx === 1 && T.player.x > 200, 'a field border stops or slides');
 
-    // Pushes, shots and the bell use the size of the room.
     load('south', 1, 0, 300, 250);
     T.player.pushX = 3;
     tick(1);

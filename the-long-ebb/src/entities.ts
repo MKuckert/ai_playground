@@ -106,7 +106,6 @@ function updateShot(s: Shot) {
   s.dead = true;
   hear(s.x + 4, s.y + 4);
   if (!s.spat) return hurtPlayer(1, s.x + 4, s.y + 4);
-  // Thrown back straight along the lane.
   pullToLane(TILE / 2);
   hurtPlayer(1, player.x + 8 - Math.sign(s.vx) * 8, player.y + 8 - Math.sign(s.vy) * 8);
 }
@@ -120,7 +119,6 @@ function hitByShot(s: Shot) {
   if (!foe) return;
   s.dead = true;
   hear(s.x + 4, s.y + 4);
-  // No sword in it: a guard cannot block it.
   hitFoe(foe, 2, s.x + 4 - s.vx, s.y + 4 - s.vy, 'bomb');
 }
 

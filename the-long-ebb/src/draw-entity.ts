@@ -77,7 +77,6 @@ const DRAW: Handlers<Entity> = {
   gnawer: drawBoss,
 };
 
-// A crab in a kettle: legs and eyes out while it walks, lid down while it hides.
 function drawHermit(e: Hermit) {
   const falls = e.gone - (e.gone > 0 ? GONE_AFTER_FALL : 0);
   if (e.gone && falls <= 0) return;
@@ -113,7 +112,6 @@ function drawHermit(e: Hermit) {
 function kettle(x: number, y: number) {
   const put = (dx: number, dy: number, w: number, h: number, color: string) =>
     fillRect(x + dx, y + dy, w, h, color);
-  // Handle, spout, belly, lid.
   put(4, 0, 8, 4, INK);
   put(5, 1, 6, 2, '#c8624a');
   put(0, 5, 3, 4, INK);
@@ -150,7 +148,6 @@ function drawListener(e: Listener) {
   fillRect(e.x + 7, e.y - 5, 2, 2, '#ffe45c');
 }
 
-// Pim hops without a sound over squares of chalk.
 function drawHopscotch({ x, y }: Npc) {
   for (const [dx, dy] of [
     [2, 11],
@@ -164,7 +161,6 @@ function drawHopscotch({ x, y }: Npc) {
   drawSprite('pim', x, y - hop - 1);
 }
 
-// Dumpling kneads the dough and never knocks it.
 function drawBaker({ x, y }: Npc) {
   const press = slowStep();
   drawSprite('dumpling', x, y - 3 + press);
@@ -181,7 +177,6 @@ function drawNote({ x, y }: Npc) {
   fillRect(x + 6, y + 7, 4, 1, '#8c98cc');
 }
 
-// Worn like a hat, with a shell on the front.
 function drawPurse(x: number, y: number) {
   const [left, top] = [Math.round(x) + 4, Math.round(y) + 1];
   fillRect(left + 2, top - 2, 4, 2, INK);
@@ -191,7 +186,6 @@ function drawPurse(x: number, y: number) {
   fillRect(left + 3, top + 3, 2, 2, '#fff');
 }
 
-// The Gull Feather behind the shop's window.
 function drawGullInWindow({ x, y }: Npc) {
   fillRect(x + 1, y + 1, 14, 13, INK);
   fillRect(x + 2, y + 2, 12, 11, '#7cd0fa');
@@ -199,7 +193,6 @@ function drawGullInWindow({ x, y }: Npc) {
   fillRect(x, y + 13, 16, 2, '#c8d4ee');
 }
 
-// Ma's scarf on its post, stirring in the wind.
 function drawScarf({ x, y }: Npc) {
   drawShadow(x + 8, y + 15, 8);
   drawSprite(slowStep() ? 'scarf2' : 'scarf', x, y);

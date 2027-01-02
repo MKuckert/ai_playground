@@ -18,7 +18,6 @@ import type { Bite } from './types.ts';
 export const SPIT_WARNING = 28;
 const SPIT_SPEED = 1.6;
 
-// The Gnawer shows up once Wren has walked this long, rumbles, and dashes across.
 const STEPS_BEFORE_BITE = 24;
 export const BITE_RUMBLE = 30;
 export const BITE_SPEED = 4;
@@ -31,7 +30,6 @@ const BITE_HINTS = [
   'NOTICE: Your DOWN has been removed. The belts still run all four ways. Use them.',
 ];
 
-// One sign for each room after the first.
 const HINTS = [
   '',
   'NOTICE: Belts carry a little past their end. Pits cost nothing but time.',
@@ -46,7 +44,6 @@ const HINTS = [
   'NOTICE: Something is chewing the works. Do not feed it any more of yourself.',
 ];
 
-// Ticks the lever of the arena stays pulled.
 const SPRING = 240;
 
 export function showHint() {
@@ -58,7 +55,6 @@ export function showHint() {
   say(rx ? HINTS[rx] : ['Behind you, a grille has crashed down.', BITE_HINTS[firstArm()]]);
 }
 
-// The sluice door: one way in.
 export function enterSluice() {
   drawMissing();
   const [x, y] = startSpot(0);
@@ -75,7 +71,6 @@ export function backToStart() {
   player.safe = 60;
 }
 
-// A pit costs nothing: Wren climbs out at the start, and the room starts over.
 export function restartRoom() {
   backToStart();
   player.safe = 0;
@@ -90,7 +85,6 @@ export const tileAtFeet = () => {
   return roomTile(Math.floor(x / TILE), Math.floor(y / TILE));
 };
 
-// The lever is in the wall: Wren pulls it by walking into it.
 function pushesLever() {
   const { x, y } = walkInput();
   const [px, py] = feet();
@@ -141,7 +135,6 @@ function openTouchedChest() {
       return openChest(e);
 }
 
-// Gives back whether the stair has taken Wren along.
 function useStair(tile: string | undefined) {
   const on = tile === 'G';
   const stepsOn = on && !game.works.onStair;
@@ -151,7 +144,6 @@ function useStair(tile: string | undefined) {
   Sound.fx('secret');
   vibrate(30);
   burst(player.x + 8, player.y + 8, '#ffe45c', 16);
-  // Out of the works: into daylight, before the sluice door.
   if (next > SECOND_ARENA) {
     warp('south', 0, 1, 2 * TILE, 2 * TILE - 3, 'D');
     return true;
@@ -178,7 +170,6 @@ const crunchTick = () => BITE_RUMBLE + Math.ceil((player.x - GNAWER_FROM) / BITE
 function crunch() {
   drawMissing();
   game.quest.arms = 'bitten';
-  // Whatever the finger on the pad was doing, that arm is gone.
   press(ARMS[quarters()], false, 'pad');
   paintPad(true);
   Sound.fx('boom');
@@ -199,7 +190,6 @@ export function updateBite(bite: Bite) {
   showHint();
 }
 
-// Everything in the works that is not a creature, once Wren has moved.
 export function updateWorks() {
   const tile = tileAtFeet();
   updateSwitch(tile);

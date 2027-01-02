@@ -1,11 +1,9 @@
 import { bot } from './support/bot.js';
 import { check, run, screenshot } from './support/harness.js';
 
-// Three minutes of game time.
 const RANDOM_TICKS = 3 * 60 * 60;
 const HAUNTED = ['0,1', '1,1', '3,1', '2,2'];
 
-// Wren as the sea left them, right behind the gate.
 async function arrive(openPage, field = '2,0', at = [88, 16], flags = {}) {
   const p = await openPage();
   await bot(p);
@@ -33,7 +31,6 @@ const helpers = p =>
     const T = ebb;
     const listeners = () => T.game.entities.filter(e => e.type === 'listener' && !e.dead);
     const awake = () => listeners().filter(e => e.phase !== 'fall');
-    // What must never be true of a Listener.
     const wrong = () => {
       for (const [i, e] of awake().entries()) {
         const walled = anyTile(e.x + 2, e.y + 5, 12, 9, tile => isSolid(tile, tile !== 'O'));
@@ -52,7 +49,6 @@ const helpers = p =>
       bot.tap('bell');
       for (let i = 0; i < 200 && T.game.wave; i++) bot.tick();
     };
-    // Pushes on past the edge of the room until the next one is there.
     const push = button => {
       const { rx, ry, map } = T.game.quest;
       const moved = () => T.game.quest.rx !== rx || T.game.quest.ry !== ry || T.game.quest.map !== map;
@@ -62,14 +58,12 @@ const helpers = p =>
       for (let i = 0; i < 100 && (T.game.slide || T.game.fade); i++) bot.tick();
     };
     const where = () => `${T.game.quest.map} ${T.game.quest.rx},${T.game.quest.ry}`;
-    // Walks to a tile of the room and out of it.
     const leave = (tx, ty, button) => {
       T.game.quest.hp = T.game.quest.max;
       bot.walk(tx, ty);
       push(button);
       return where();
     };
-    // Faces the chest next to Wren and opens it.
     const open = (side, id) => {
       bot.face(side);
       bot.tap('A', 2);
@@ -92,7 +86,6 @@ async function journey(openPage) {
   check((await ev(() => hush.leave(0, 4, 'left'))) === 'south 1,1', 'no way to the west lane');
   await shot('west-lane');
 
-  // The Listener sits in the only gap: call it over the pit.
   const lure = () =>
     ev(() => {
       bot.walk(8, 7);
@@ -119,7 +112,6 @@ async function journey(openPage) {
 
   const drowned = await ev(() => {
     bot.walk(10, 5);
-    // The ring that bares the flats also calls it onto them.
     if (!ebb.game.quest.tide) hush.ring();
     hush.ring();
     const wading = () => hush.listeners()[0].x > 74;
@@ -141,7 +133,6 @@ async function journey(openPage) {
     const outside = { x: ebb.player.x, y: ebb.player.y };
     hush.push('up');
     const where = hush.where();
-    // No way back from in there (sluice.js goes on): the journey continues at the door.
     const { quest } = ebb.game;
     ebb.resume({
       ...quest,
@@ -154,7 +145,6 @@ async function journey(openPage) {
 
   check((await ev(() => hush.leave(11, 4, 'right'))) === 'south 1,1', 'no way back from the flats');
   await ev(() => {
-    // The Listener is back in its gap.
     bot.walk(8, 3);
     bot.walk(8, 7);
     hush.ring();
@@ -179,7 +169,6 @@ async function journey(openPage) {
   check((await ev(() => hush.leave(5, 9, 'down'))) === 'south 2,2', 'no way to the south gate');
   await shot('south-gate');
 
-  // Ring from outside the walls, then crawl in.
   const calls = [
     [1, 4],
     [10, 5],
@@ -203,7 +192,6 @@ async function journey(openPage) {
   check(opened, 'no chest at the south gate');
 }
 
-// Every open door, the people behind it, and back out again.
 async function visit(openPage) {
   const p = await arrive(openPage, '2,1', [88, 61], { warden: 1, blamed: 1 });
   await helpers(p);
@@ -244,7 +232,6 @@ async function visit(openPage) {
   }
   await p.evaluate(() => {
     ebb.game.quest.flags.blamed = 0;
-    // Past the Listener and into the west lane's house.
     ebb.warp('south', 1, 1, 9 * 16, 3 * 16 - 3, 'U');
     hush.rest(100);
     hush.listeners()[0].dead = true;
@@ -255,7 +242,6 @@ async function visit(openPage) {
   check((await out()) === 'south 1,1', 'no way out of the ropery');
 }
 
-// A sword hit kills a Listener, and any other noise calls it.
 async function ears(openPage) {
   const p = await arrive(openPage, '3,1', [88, 61]);
   await helpers(p);
@@ -273,7 +259,6 @@ async function ears(openPage) {
   check(result === 'listen,walk,0', `ears: ${result}`);
 }
 
-// Random buttons for a long while, and afterwards every way out must still be there.
 async function haunt(openPage, field) {
   const p = await arrive(openPage, field, field === '2,2' ? [88, 16] : [field === '3,1' ? 8 : 168, 61]);
   await helpers(p);
@@ -310,7 +295,6 @@ async function haunt(openPage, field) {
         if (!ringing && T.game.wave) rings++;
         const wrong = hush.wrong();
         if (wrong) trouble.add(wrong);
-        // A house door, or the sluice door, may let the walker in.
         const away = quest().map !== 'south' || quest().rx !== rx || quest().ry !== ry;
         if (away && !T.game.fade && !T.game.slide) T.resume({ ...quest(), cp: start });
       }

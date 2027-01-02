@@ -19,7 +19,6 @@ import { isOneOf, type Tile } from './tiles.ts';
 import { TOWN_TILES } from './town-tiles.ts';
 import type { Theme } from './world.ts';
 
-// Each row of a puddle: from where, and how wide.
 const PUDDLES: [x: number, y: number, w: number][][] = [
   [
     [5, 9, 5],
@@ -109,7 +108,6 @@ const THEMES: Record<Theme, ThemeColors> = {
   },
 };
 
-// Gives back the roof of a low hole, to be painted later.
 export function drawTile(placed: TileToDraw): Roof | undefined {
   const { tile, x, y, at, left, top, tide, map } = placed;
   const theme = map.themes?.[`${Math.floor(x / ROOM_COLS)},${Math.floor(y / ROOM_ROWS)}`] ?? map.theme;
@@ -124,7 +122,6 @@ export function drawTile(placed: TileToDraw): Roof | undefined {
     east: at(x + 1, y),
   };
   if (tile === 'o') return drawLowHole(t);
-  // Under the wreck and its door lies the sea floor; the ship is painted over it.
   if (tile === 'k' || (tile === 'D' && theme === 'seabed')) t.tile = '~';
   if (isWet(t.tile, tide)) drawWater(t);
   else if (t.tile === '~') drawFlats(t);
@@ -135,7 +132,6 @@ export function drawTile(placed: TileToDraw): Roof | undefined {
 const tilePainter = ({ tile, theme }: PlacedTile) =>
   TILESETS[theme]?.find(set => set[tile])?.[tile] ?? INDOOR_TILES[tile] ?? drawFloor;
 
-// A gap at the foot of a wall: the passage is painted now, the wall above it over whoever is in it.
 function drawLowHole({ put, colors, north, south }: PlacedTile): Roof {
   const { wall, wallShade, edge } = colors;
   const crossesSideways = isOneOf('#XQRo', north) && isOneOf('#XQRo', south);
@@ -151,13 +147,11 @@ function drawLowHole({ put, colors, north, south }: PlacedTile): Roof {
     put(12, 0, 1, 16, INK);
   }
   return () => {
-    // Across a wall that runs up and down, the roof reaches higher, so that no hat sticks out over it.
     const top = crossesSideways ? -4 : 0;
     put(0, top, 16, 9 - top, wall);
     if (!crossesSideways) put(0, 0, 16, 2, edge);
     put(0, 7, 16, 1, wallShade);
     put(0, 8, 16, 1, INK);
-    // Teeth of the arch.
     for (const x of [0, 13]) put(x, 9, 3, 2, wallShade);
     if (crossesSideways) put(7, 2, 1, 5, wallShade);
     else for (const x of [4, 11]) put(x, 2, 1, 5, wallShade);
@@ -187,7 +181,6 @@ function paintDeep(put: Put, frame: number) {
 
 function drawWater(t: PlacedTile) {
   const { tile, frame, tide, west, east } = t;
-  // At high tide the sea floor is open sea.
   const deep = tile === 'W' || t.theme === 'seabed' || (tile === 'i' && (west === 'W' || east === 'W'));
   if (deep) stamp(t, `deep${frame}`, (put: Put) => paintDeep(put, frame));
   else stamp(t, `water${frame}`, (put: Put) => paintShallows(put, frame));
@@ -200,7 +193,6 @@ function drawWater(t: PlacedTile) {
 
 function drawShore({ put, frame, tide, theme, north, south, west, east }: PlacedTile) {
   const { foam, ripple } = COLORS;
-  // No foam where the map ends: the sea goes on.
   const isLand = (tile: Tile) => tile !== undefined && !isWet(tile, tide);
   if (isLand(north)) {
     put(0, 0, 16, 2, theme !== 'town' && north === 'R' ? COLORS.rockDark : '#2a4aa0');
@@ -266,7 +258,6 @@ function drawFlats(t: PlacedTile) {
   }
 }
 
-// Left behind by the ebb, with the sky in it.
 function drawPuddle(put: Put, shape: number) {
   for (const [x, y, w] of PUDDLES[shape]) {
     put(x - 1, y, w + 2, 1, COLORS.mudShade);
@@ -285,7 +276,6 @@ function drawPit(t: PlacedTile) {
   const w = 16 - inset(west) - inset(east);
   const h = 16 - inset(north) - inset(south);
   put(inset(west), inset(north), w, h, COLORS.pit);
-  // A brass rim in the works, so that no pit is taken for a wall.
   if (t.theme === 'sluice') {
     const rim = '#d8a84c';
     if (north !== 'O') put(0, 0, 16, 2, rim);
@@ -295,7 +285,6 @@ function drawPit(t: PlacedTile) {
     return;
   }
   if (north === 'O') return;
-  // The far side of the pit, without a seam between neighboring tiles.
   const [from, to] = [inset(west), 16 - inset(east)];
   const outdoors = island && t.theme !== 'town';
   put(from, 1, to - from, 3, outdoors ? COLORS.rockShade : t.colors.wallShade);

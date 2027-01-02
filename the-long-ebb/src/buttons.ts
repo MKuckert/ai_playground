@@ -9,10 +9,11 @@ import { game } from './state.ts';
 
 const LANDING_MS = 900;
 const TOUCHDOWN_MS = 740;
+const SHOWN_HEIGHT = 33;
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-export type ButtonOnCase = 'A' | Item;
+type ButtonOnCase = 'A' | Item;
 
 const itemButton = (name: ButtonOnCase) =>
   document.querySelector(`.ab [data-b=${name}]`) as HTMLButtonElement;
@@ -80,7 +81,7 @@ export function syncButtons() {
   setIcon('A', swordButtonSprite());
   for (const item of ITEMS) {
     setIcon(item, ITEM_SPRITES[item]);
-    itemButton(item).hidden = !quest?.items.includes(item) || game.pendingButton === item;
+    itemButton(item).hidden = !quest?.items.includes(item);
   }
   setDial(quest?.bombs ?? 0);
 }
@@ -92,15 +93,13 @@ export function placeShownButton() {
   const home = button.getBoundingClientRect();
   const screen = canvas.getBoundingClientRect();
   const pixel = screen.width / SCREEN_W;
-  const heightWithoutDial = button === pufferButton ? 28 : 33;
   const x = screen.left + (SCREEN_W / 2) * pixel - home.left - home.width / 2;
   const y = screen.top + SHOWN_BUTTON_Y * pixel - home.top - home.height / 2;
-  button.style.transform = `translate(${x}px,${y}px) scale(${(heightWithoutDial * pixel) / home.height})`;
+  button.style.transform = `translate(${x}px,${y}px) scale(${(SHOWN_HEIGHT * pixel) / home.height})`;
 }
 
-export function showButton(name: ButtonOnCase) {
-  const button = itemButton(name);
-  game.pendingButton = null;
+export function showSwordButton() {
+  const button = swordButton;
   game.shownButton = button;
   syncButtons();
   button.style.zIndex = '3';

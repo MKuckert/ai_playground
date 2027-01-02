@@ -42,8 +42,8 @@ const roomIsDone = (p, room) =>
   p.evaluate(room => {
     const done =
       room === 10
-        ? () => ebb.game.quest.rx === 11 && !ebb.game.fade && !ebb.game.spit
-        : () => !!ebb.game.quest.flags.gnawer && !ebb.game.spit && !ebb.game.fade;
+        ? () => ebb.game.quest.rx === 11 && !ebb.game.fade && !ebb.game.armReturn
+        : () => !!ebb.game.quest.flags.gnawer && !ebb.game.armReturn && !ebb.game.fade;
     return arena.fight(done);
   }, room);
 
@@ -63,7 +63,7 @@ async function catchPhase(p, phase, name, ticks = 0) {
 
 async function catchSpit(p, tick, name) {
   await p.evaluate(tick => {
-    arena.fight(() => ebb.game.spit?.ticks >= tick);
+    arena.fight(() => ebb.game.armReturn?.ticks >= tick);
     while (ebb.game.fade) bot.tick();
   }, tick);
   await p.waitForTimeout(900);
@@ -237,7 +237,7 @@ async function dying(openPage) {
   ]) {
     await p.evaluate(tick => {
       arena.load(10, 0);
-      arena.fight(() => ebb.game.spit?.ticks >= tick);
+      arena.fight(() => ebb.game.armReturn?.ticks >= tick);
       ebb.resume({ ...ebb.game.quest });
       bot.tick();
     }, tick);
@@ -275,8 +275,8 @@ async function walker(openPage, missing) {
         if (before !== room) return { won: true, room: before };
         const done =
           room === 10
-            ? () => ebb.game.quest.rx === 11 && !ebb.game.fade && !ebb.game.spit
-            : () => !!ebb.game.quest.flags.gnawer && !ebb.game.spit;
+            ? () => ebb.game.quest.rx === 11 && !ebb.game.fade && !ebb.game.armReturn
+            : () => !!ebb.game.quest.flags.gnawer && !ebb.game.armReturn;
         ebb.game.quest.hp = ebb.game.quest.max;
         return arena.fight(done);
       },
@@ -315,19 +315,27 @@ async function talk(openPage) {
     const pages = await p.evaluate(() => {
       bot.face('down');
       bot.tap('A', 2);
-      let count = 0;
-      for (let i = 0; i < 200 && ebb.game.dialog; i++) {
-        if (ebb.game.dialog.text.length === 6) count = ebb.game.dialog.pages.length;
-        bot.tap('A', 2);
-      }
+      const count = [ebb.game.dialog.text.length, ebb.game.dialog.pages.length];
+      bot.read();
       while (ebb.game.fade) bot.tick();
       return count;
     });
-    check(pages === 6, `the twist has ${pages} pages`);
+    check(`${pages}` === '8,8', `the talk before the sword has lines,pages ${pages}`);
     await outside(p, { blamed });
     const said = await talkToMa(p);
-    for (const part of ['You look chewed', 'sea sword', 'sends shots back', opening, 'a ship lies'])
-      check(said.includes(part), `blamed ${blamed}: Ma does not say "${part}"`);
+    const order = [
+      'You look chewed',
+      opening,
+      'washed something up',
+      'sea sword',
+      'sends shots back',
+      'a ship lies',
+    ];
+    const at = order.map(part => said.indexOf(part));
+    check(
+      at.every((where, i) => where > (at[i - 1] ?? -1)),
+      `blamed ${blamed}: Ma says it in the order ${at}`,
+    );
     const now = await state(p);
     check(now.sword === 1 && now.flags.ma === 1, `after the talk: ${JSON.stringify(now)}`);
     const gone = await p.evaluate(() => !ebb.game.entities.some(e => e.kind === 'ma'));
@@ -372,7 +380,13 @@ async function talk(openPage) {
     bot.tap('A', 2);
     return bot.read();
   });
-  check(advice.includes('spin'), `Ma at her smithy: ${advice}`);
+  check(advice.includes('spin') && advice.includes('If it is wet, ring'), `Ma at her smithy: ${advice}`);
+  const raker = await p.evaluate(async () => {
+    const { talk } = await import('/js/story.js');
+    talk({ kind: 'raker' });
+    return bot.read();
+  });
+  check(raker.includes('falls dry at low water. If it is wet, ring'), `the raker: ${raker}`);
   await screenshot(p, '4-smithy');
   check(await p.evaluate(() => bot.objective().startsWith('East of the town')), 'no way shown east');
   const hush = await p.evaluate(async () => {
@@ -395,6 +409,86 @@ async function talk(openPage) {
     return [ebb.game.quest.map, bot.read()];
   });
   check(shut[0] === 'south' && shut[1].includes('No hammering'), `smithy before: ${shut}`);
+}
+
+async function interrupted(openPage) {
+  const p = await prepared(openPage);
+  const reloadAfter = taps =>
+    p.evaluate(taps => {
+      const saved = () => ebb.files[ebb.prefs.slot - 1];
+      ebb.writeFile(ebb.prefs.slot, ebb.game.quest);
+      bot.face('down');
+      bot.tap('A', 2);
+      let done = 0;
+      for (; done < taps && ebb.game.dialog; done++) bot.tap('A', 2);
+      const talking = !!ebb.game.dialog;
+      ebb.resume(structuredClone(saved()));
+      bot.tick(2);
+      const { sword, flags } = ebb.game.quest;
+      return { talking, sword, ma: !!flags.ma, there: ebb.game.entities.some(e => e.kind === 'ma') };
+    }, taps);
+  let sworded = 0;
+  for (let taps = 0, talking = true; talking; taps++) {
+    await outside(p);
+    const now = await reloadAfter(taps);
+    talking = now.talking;
+    sworded += now.sword;
+    const startsOver = !now.sword && !now.ma && now.there;
+    const gone = now.sword === 1 && now.ma && !now.there;
+    check(startsOver || gone, `reload after ${taps} taps: ${JSON.stringify(now)}`);
+  }
+  check(sworded > 1, 'no reload after the sword');
+}
+
+async function vessel(openPage) {
+  const p = await prepared(openPage);
+  for (const missing of DIRECTIONS) {
+    const chest = await p.evaluate(missing => {
+      arena.load(7, missing);
+      return ebb.game.entities.find(e => e.type === 'chest').id;
+    }, missing);
+    for (const opened of [false, true]) {
+      const got = await p.evaluate(
+        ([missing, flags]) => {
+          const cp = { map: 'smithy', rx: 0, ry: 0, x: 80, y: 61, tide: 0 };
+          const quest = { ...ebb.newQuest(), sword: 1, missing, arms: 'taped', flags, cp };
+          const visit = () => {
+            bot.face('up');
+            bot.tap('A', 2);
+            return bot.read();
+          };
+          ebb.resume(quest);
+          ebb.writeFile(ebb.prefs.slot, ebb.game.quest);
+          const first = visit();
+          const max = ebb.game.quest.max;
+          ebb.resume(structuredClone(ebb.files[ebb.prefs.slot - 1]));
+          const second = visit();
+          return { first, second, max, after: ebb.game.quest.max };
+        },
+        [missing, { taken: 5, gnawer: 1, ma: 1, ...(opened && { [chest]: 1 }) }],
+      );
+      const label = `without ${ARM[missing]}, chest ${opened ? 'opened' : 'missed'}`;
+      const wanted = opened ? 6 : 8;
+      check(
+        got.max === wanted && got.after === wanted,
+        `${label}: ${got.max}, then ${got.after} half hearts`,
+      );
+      check(got.first.includes('I know your tidying') !== opened, `${label}: Ma says ${got.first}`);
+      check(!got.second.includes('I know your tidying') && got.second.includes('spin'), `${label}: twice`);
+    }
+  }
+  await screenshot(p, '6-smithy-after');
+  await p.evaluate(() => {
+    const cp = { map: 'smithy', rx: 0, ry: 0, x: 80, y: 61, tide: 0 };
+    const flags = { taken: 5, gnawer: 1, ma: 1 };
+    ebb.resume({ ...ebb.newQuest(), sword: 1, missing: 0, arms: 'taped', flags, cp });
+    bot.face('up');
+    bot.tap('A', 2);
+    for (let i = 0; i < 20 && !ebb.game.heldUp; i++) bot.tap('A', 2);
+    bot.tick(90);
+  });
+  check(await p.evaluate(() => ebb.game.heldUp === 'vessel'), 'Ma does not hand the vessel over');
+  await screenshot(p, '6-smithy-gift');
 }
 
 async function sword(openPage) {
@@ -488,6 +582,8 @@ run(async openPage => {
     diagonals(openPage),
     dying(openPage),
     talk(openPage),
+    interrupted(openPage),
+    vessel(openPage),
     sword(openPage),
     pads(openPage),
   ]);

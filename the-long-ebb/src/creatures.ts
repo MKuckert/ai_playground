@@ -1,22 +1,11 @@
 import { hurtPlayer } from './combat.ts';
+import { dispatch } from './dispatch.ts';
 import { moveFoe, shoot } from './foe-moves.ts';
 import { updateGnawer } from './gnawer.ts';
 import { DIR, overlap } from './grid.ts';
 import { updateListener } from './listener.ts';
 import { game, player } from './state.ts';
-import type {
-  Bat,
-  Crab,
-  Direction,
-  Foe,
-  FoeState,
-  Guard,
-  Handler,
-  Handlers,
-  OfType,
-  Slime,
-  Target,
-} from './types.ts';
+import type { Bat, Crab, Direction, Foe, FoeState, Guard, Handlers, OfType, Slime, Target } from './types.ts';
 
 const START: { [T in Foe['type']]: Partial<OfType<Foe, T>> & Pick<OfType<Foe, T>, 'phase' | 'hp'> } = {
   slime: { hp: 1, phase: 'rest' },
@@ -161,7 +150,7 @@ export function updateFoe(e: Foe) {
   const dx = player.x - e.x;
   const dy = player.y - e.y;
   const wasDazed = e.phase === 'dazed';
-  (BEHAVIOR[e.type] as Handler<Foe, [Target]>)(e, { dx, dy, distance: Math.hypot(dx, dy) || 1 });
+  dispatch<Foe, [Target]>(BEHAVIOR, e, { dx, dy, distance: Math.hypot(dx, dy) || 1 });
   if (!wasDazed) touchPlayer(e);
 }
 

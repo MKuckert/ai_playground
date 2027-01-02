@@ -25,9 +25,9 @@ const PANEL = '#0e1f4c';
 const ITEM_NAMES: Record<Item, string> = { bell: 'Tidebell', bombs: 'Puffers', feather: 'Feather' };
 
 const MAP_COLORS: Record<string, string> = {
-  'W=': '#3f86ea',
+  W: '#3f86ea',
   TbP: '#2f9a4e',
-  RBQDgo: '#a06a55',
+  RQDgo: '#a06a55',
   ':s': '#fbe6a8',
   rhwd: '#ea5a48',
   k: '#8a5638',

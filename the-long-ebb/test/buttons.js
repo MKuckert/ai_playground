@@ -22,13 +22,7 @@ run(async openPage => {
       make(5, ['bell', 'bombs', 'feather'], { bombs: 10 });
     });
     const dial = () => p.evaluate(() => document.querySelectorAll('.ab path.lit').length);
-    for (const [n, find, name] of [
-      [1, 'sword', 'A'],
-      [2, 'bell', 'bell'],
-      [3, 'bombs', 'bombs'],
-      [4, 'feather', 'feather'],
-      [5],
-    ]) {
+    for (const [n, find] of [[1, 'sword'], [5]]) {
       await p.evaluate(
         async ([n, find]) => {
           const { SPAWN } = await import('/js/world.js');
@@ -89,9 +83,12 @@ run(async openPage => {
         await wait(60);
         await shot('pressed');
         await p.evaluate(() => ebb.press('bombs', 0, 't'));
+        const t = await p.evaluate(() => ebb.game.quest.tide);
+        await p.locator('[data-b=bell]').tap();
+        await wait(1500);
+        check((await p.evaluate(() => ebb.game.quest.tide)) !== t, 'bell does not ring');
         continue;
       }
-      if (n === 4) check((await dial()) === 7, `dial shows ${await dial()} of 7`);
       await p.evaluate(() => {
         ebb.player.dir = 'U';
       });
@@ -108,26 +105,23 @@ run(async openPage => {
         await wait(40);
       }
       await wait(2200);
-      await shot(`${name}-1`);
+      await shot('A-1');
       const s = await p.locator('#screen').boundingBox(),
-        d = await p.locator(`[data-b=${name}]`).boundingBox();
+        d = await p.locator('[data-b=A]').boundingBox();
       check(
         d.y >= s.y && d.y + d.height < s.y + s.height * 0.55 && d.x > s.x && d.x + d.width < s.x + s.width,
-        `${n}: not on the display`,
+        'sword button: not on the display',
       );
-      await p.locator(`[data-b=${name}]`).tap();
+      await p.locator('[data-b=A]').tap();
       await wait(430);
-      await shot(`${name}-2`);
+      await shot('A-2');
       await wait(800);
-      await shot(`${name}-3`);
-      check(!(await p.evaluate(() => ebb.game.dialog)), `${n}: still talking`);
-      if (name === 'bell') {
-        const t = await p.evaluate(() => ebb.game.quest.tide);
-        await p.locator('[data-b=bell]').tap();
-        await wait(1500);
-        check((await p.evaluate(() => ebb.game.quest.tide)) !== t, 'bell does not ring');
-      }
+      await shot('A-3');
+      check(!(await p.evaluate(() => ebb.game.dialog)), 'sword: still talking');
     }
+    await p.evaluate(() => ebb.resume(JSON.parse(JSON.stringify(ebb.files[3]))));
+    await wait(100);
+    check((await dial()) === 7, `dial shows ${await dial()} of 7`);
   };
   await Promise.all([
     go(390, 780, 'phone', 'de-DE'),

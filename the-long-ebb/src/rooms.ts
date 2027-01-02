@@ -13,11 +13,8 @@ import {
   anyTile,
   clearUntilLeaving,
   currentMap,
-  currentRows,
   inRoom,
   isCleared,
-  isIndoors,
-  isPlateDown,
   isSolid,
   playerBlocked,
   playerOnWater,
@@ -25,7 +22,7 @@ import {
   roomKey,
   roomTile,
 } from './tiles.ts';
-import type { Block, Chest, Direction, Entity, Foe, Slide } from './types.ts';
+import type { Chest, Direction, Entity, Foe, Slide } from './types.ts';
 import { type Find, type MapId, SPAWN } from './world.ts';
 
 export const ROOM_NAME_TICKS = 110;
@@ -49,9 +46,9 @@ const RING = [
 export function enterRoom(rx: number, ry: number) {
   const { quest } = game;
   Object.assign(quest, { rx, ry });
-  Object.assign(game, { shots: [], roomChanges: {}, shuttersMayClose: false, works: newWorks() });
+  Object.assign(game, { shots: [], roomChanges: {}, works: newWorks() });
   if (quest.map === 'south') see(rx, ry);
-  game.entities = quest.map === 'sluice' ? sluiceEntities() : [...spawned(), ...pushBlocks()];
+  game.entities = quest.map === 'sluice' ? sluiceEntities() : spawned();
   Sound.play(currentMap().song);
 }
 
@@ -103,18 +100,9 @@ function chest(at: At, id: string, item: Find, condition?: 'clear'): Chest {
 const maWaits = () => SPAWN[roomKey()]?.some(s => s[0] === 'npc' && s[3] === 'ma') && !isAway('ma');
 
 function creatureAppears(type: Foe['type'], tx: number, ty: number) {
-  if ((isCleared() && isIndoors()) || maWaits()) return false;
+  if (maWaits()) return false;
   if (game.quest.map === 'causeway' && !game.quest.sword) return false;
   return type === 'bat' || !isSolid(roomTile(tx, ty), true);
-}
-
-function pushBlocks(): Block[] {
-  if (isPlateDown()) return [];
-  return currentRows().flatMap((row, y) =>
-    [...row].flatMap((tile, x) =>
-      tile === 'm' ? [{ type: 'block', x: x * TILE, y: y * TILE, moving: 0, dx: 0, dy: 0 }] : [],
-    ),
-  );
 }
 
 export function warp(
@@ -171,10 +159,9 @@ export function resume(quest: Quest) {
     wave: null,
     theft: null,
     bite: null,
-    spit: null,
+    armReturn: null,
     slide: null,
     particles: [],
-    pendingButton: null,
   });
   landButton();
   if (quest.hp <= 0) quest.hp = Math.max(6, quest.max >> 1);

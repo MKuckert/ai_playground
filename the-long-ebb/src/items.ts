@@ -7,19 +7,9 @@ import { DIR, TILE } from './grid.ts';
 import { hideFromBell } from './hermit.ts';
 import { hear } from './listener.ts';
 import { cutBush } from './loot.ts';
-import { saveQuest } from './save.ts';
 import type { SpriteName } from './sprites.ts';
 import { game, player } from './state.ts';
-import {
-  anyTile,
-  changeForever,
-  inRoom,
-  isSolid,
-  playerOnWater,
-  roomTile,
-  tileAt,
-  toIsland,
-} from './tiles.ts';
+import { anyTile, inRoom, isSolid, playerOnWater, roomTile } from './tiles.ts';
 import type { Bomb, Foe, Wave } from './types.ts';
 
 export const MAX_PUFFERS = 10;
@@ -48,11 +38,7 @@ const USE: Record<Item, () => void> = {
     if (player.z) return;
     if (playerOnWater()) {
       Sound.fx('no');
-      return say(
-        game.quest.tide
-          ? 'The log would sink with you on it! Step onto dry ground first.'
-          : 'The water would close over your head! Step onto dry ground first.',
-      );
+      return say('The water would close over your head! Step onto dry ground first.');
     }
     Sound.fx('bell');
     vibrate(60);
@@ -95,8 +81,10 @@ export function updateWave(wave: Wave) {
   hear(wave.x, wave.y);
 }
 
+const neverDrowns = (e: Foe) => e.type === 'bat' || e.type === 'gnawer' || e.phase === 'fall';
+
 function drowns(e: Foe) {
-  if (e.type === 'bat' || e.type === 'gnawer' || e.phase === 'fall') return false;
+  if (neverDrowns(e)) return false;
   if (e.type === 'listener') return anyTile(e.x + 2, e.y + 5, e.w - 4, e.h - 7, tile => isSolid(tile));
   return isSolid(roomTile(Math.floor((e.x + 8) / TILE), Math.floor((e.y + 10) / TILE)), true);
 }
@@ -117,22 +105,11 @@ export function explode(puffer: Bomb) {
     if (e.foe && Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) < BLAST_RADIUS + e.w / 2)
       hitFoe(e, 3, x, y, 'bomb');
   if (Math.hypot(player.x + 8 - x, player.y + 9 - y) < BLAST_RADIUS - 2) hurtPlayer(2, x, y);
-  if (breakWalls(x, y)) {
-    setTimeout(() => Sound.fx('secret'), 350);
-    saveQuest();
-  }
+  cutBushes(x, y);
 }
 
-function breakWalls(x: number, y: number) {
-  let opened = false;
+function cutBushes(x: number, y: number) {
   anyTile(x - 21, y - 21, 42, 42, (tile, tx, ty) => {
-    if (!inRoom(tx, ty)) return;
-    const [gx, gy] = toIsland(tx, ty);
-    if (tile === 'b') cutBush(tx, ty);
-    if (tile === 'B') changeForever(gx, gy, 'D');
-    if (tile === 'X')
-      for (const d of [-1, 0, 1]) if (tileAt(gx, gy + d) === 'X') changeForever(gx, gy + d, '.');
-    opened ||= tile === 'B' || tile === 'X';
+    if (inRoom(tx, ty) && tile === 'b') cutBush(tx, ty);
   });
-  return opened;
 }

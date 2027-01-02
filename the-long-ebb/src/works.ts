@@ -1,4 +1,4 @@
-import { ARMS, firstArm, missingStep, quarters, SECOND_ARENA, walkInput } from './arms.ts';
+import { type Arm, firstArm, lostArm, missingStep, walkInput } from './arms.ts';
 import { Sound } from './audio.ts';
 import { SCREEN_W } from './canvas.ts';
 import { say } from './dialog.ts';
@@ -8,6 +8,7 @@ import { overlap, ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
 import { press } from './input.ts';
 import { openChest } from './interact.ts';
 import { paintPad } from './pad.ts';
+import { ROOMS, SECOND_ARENA } from './puzzles.ts';
 import { checkpoint, enterRoom, warp } from './rooms.ts';
 import { saveQuest } from './save.ts';
 import { drawMissing, startSpot } from './sluice.ts';
@@ -19,48 +20,17 @@ export const SPIT_WARNING = 28;
 const SPIT_SPEED = 1.6;
 
 const STEPS_BEFORE_BITE = 24;
-export const BITE_RUMBLE = 30;
-export const BITE_SPEED = 4;
-export const GNAWER_FROM = -40;
-
-const BITE_HINTS = [
-  'NOTICE: Your LEFT has been removed. The belts still run all four ways. Use them.',
-  'NOTICE: Your UP has been removed. The belts still run all four ways. Use them.',
-  'NOTICE: Your RIGHT has been removed. The belts still run all four ways. Use them.',
-  'NOTICE: Your DOWN has been removed. The belts still run all four ways. Use them.',
-];
-
-const HINTS = [
-  '',
-  'NOTICE: Belts carry a little past their end. Pits cost nothing but time.',
-  'NOTICE: The plate wants weight. Kettle crabs are weight. They hide when you come close: then push.',
-  'NOTICE: Something on the works hears bells. The belts carry it too.',
-  'NOTICE: One switch turns ALL the belts round.',
-  'NOTICE: The spitting statue throws you back a step. No complaints are taken.',
-  'NOTICE: Belts carry kettles. Let them do the walking.',
-  'NOTICE: Staff rations are stored behind the belt. Not for visitors.',
-  'NOTICE: The short way is out of order. So is the other short way.',
-  'NOTICE: Everything at once. Good luck has been removed for repairs.',
-  'NOTICE: Something is chewing the works. Do not feed it any more of yourself.',
-];
+const BITE_RUMBLE = 30;
+const BITE_SPEED = 4;
+const GNAWER_FROM = -40;
 
 const SPRING = 240;
-
-export function showHint() {
-  const { flags, rx } = game.quest;
-  const key = `hint:${rx}`;
-  if (flags[key]) return;
-  flags[key] = 1;
-  if (rx === SECOND_ARENA) return;
-  say(rx ? HINTS[rx] : ['Behind you, a grille has crashed down.', BITE_HINTS[firstArm()]]);
-}
 
 export function enterSluice() {
   drawMissing();
   const [x, y] = startSpot(0);
   warp('sluice', 0, 0, x, y, 'D', () => {
-    if (game.quest.arms !== 'whole') showHint();
-    else Sound.fx('door');
+    if (game.quest.arms === 'whole') Sound.fx('door');
   });
 }
 
@@ -112,8 +82,8 @@ function updateSwitch(tile: string | undefined) {
 }
 
 function updateSpitters() {
-  if (--game.works.spit > 0) return;
-  game.works.spit = SPIT_EVERY;
+  if (--game.works.nextSpit > 0) return;
+  game.works.nextSpit = SPIT_EVERY;
   const [dx, dy] = missingStep();
   currentSpitters().forEach(([tx, ty]) => {
     const [x, y] = [tx * TILE + 8 + dx * 14, ty * TILE + 8 + dy * 14];
@@ -135,7 +105,7 @@ function openTouchedChest() {
       return openChest(e);
 }
 
-function useStair(tile: string | undefined) {
+function wasTakenByStair(tile: string | undefined) {
   const on = tile === 'G';
   const stepsOn = on && !game.works.onStair;
   game.works.onStair = on;
@@ -149,7 +119,7 @@ function useStair(tile: string | undefined) {
     return true;
   }
   const [x, y] = startSpot(next);
-  warp('sluice', next, 0, x, y, 'D', showHint);
+  warp('sluice', next, 0, x, y, 'D');
   return true;
 }
 
@@ -167,10 +137,9 @@ export const gnawerX = ({ ticks }: Bite) => GNAWER_FROM + Math.max(0, ticks - BI
 
 const crunchTick = () => BITE_RUMBLE + Math.ceil((player.x - GNAWER_FROM) / BITE_SPEED);
 
-function crunch() {
-  drawMissing();
-  game.quest.arms = 'bitten';
-  press(ARMS[quarters()], false, 'pad');
+export function biteOffArm(next: 'bitten' | 'second') {
+  game.quest.arms = next;
+  press(lostArm() as Arm, false, 'pad');
   paintPad(true);
   Sound.fx('boom');
   Sound.fx('hurt');
@@ -180,6 +149,11 @@ function crunch() {
   saveQuest();
 }
 
+function crunch() {
+  drawMissing();
+  biteOffArm('bitten');
+}
+
 export function updateBite(bite: Bite) {
   bite.ticks++;
   if (bite.ticks < BITE_RUMBLE) game.shake = 2;
@@ -187,7 +161,19 @@ export function updateBite(bite: Bite) {
   if (gnawerX(bite) < SCREEN_W + 60) return;
   game.bite = null;
   ignoreHeldButton();
-  showHint();
+}
+
+function showPendingNotice() {
+  const { flags, rx } = game.quest;
+  const { hint } = ROOMS[rx];
+  const flag = `hint:${rx}`;
+  if (game.dialog || !lostArm() || !hint || flags[flag]) return;
+  say(typeof hint === 'function' ? hint(firstArm()) : hint, {
+    onClose() {
+      flags[flag] = 1;
+      saveQuest();
+    },
+  });
 }
 
 export function updateWorks() {
@@ -196,5 +182,7 @@ export function updateWorks() {
   updateSpitters();
   openTouchedChest();
   waitForBite();
-  return useStair(tile);
+  if (wasTakenByStair(tile)) return true;
+  showPendingNotice();
+  return false;
 }

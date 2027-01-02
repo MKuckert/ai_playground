@@ -27,9 +27,15 @@ const run = f =>
     });
   });
 
-const codes = [];
-const work = async () => {
-  for (let f = files.shift(); f; f = files.shift()) codes.push(await run(f));
-};
-await Promise.all(Array.from({ length: availableParallelism() }, work));
+async function runLimited(files, limit) {
+  const codes = [];
+  const queue = [...files];
+  const work = async () => {
+    for (let f = queue.shift(); f; f = queue.shift()) codes.push(await run(f));
+  };
+  await Promise.all(Array.from({ length: limit }, work));
+  return codes;
+}
+
+const codes = await runLimited(files, availableParallelism());
 process.exit(codes.some(c => c !== 0) ? 1 : 0);

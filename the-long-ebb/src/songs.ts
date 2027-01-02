@@ -89,12 +89,6 @@ export const SONGS = {
     'E4 B4 E4 B4 G4/2 F#4/2 | E4 B4 E4 B4 D5/4 | C4 G4 C4 G4 E4/2 D4/2 | D4 A4 D4 A4 F#4/4 | E5 -/1 E5 -/1 D5/2 B4/2 | D5 -/1 D5 -/1 B4/4 | C5/2 A4/2 E4/2 A4/2 | B4/2 -/2 F#4/2 D#4/2',
     { drumLevel: 1 },
   ),
-  dungeon: song(
-    165,
-    8,
-    'Dm Bb Gm A Dm Bb Em A',
-    'D4/2 F4/2 A4/4 | -/2 Bb4/2 A4/4 | G4/2 Bb4/2 D5/3 C#5 | A4/8 | D5/3 C5 A4/4 | F4/2 G4/2 Bb4/4 | B4/2 G4/2 E4/4 | C#4/8',
-  ),
 };
 
 export type SongName = keyof typeof SONGS;

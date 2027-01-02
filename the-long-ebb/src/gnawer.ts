@@ -1,4 +1,5 @@
-import { missingStep, quarters, SECOND_ARENA } from './arms.ts';
+import { startArmReturn } from './arm-return.ts';
+import { missingStep, quarters } from './arms.ts';
 import { Sound } from './audio.ts';
 import { beltAt } from './belts.ts';
 import { newCreature } from './creatures.ts';
@@ -6,8 +7,7 @@ import { say } from './dialog.ts';
 import { burst } from './effects.ts';
 import { moveFoe } from './foe-moves.ts';
 import { DIR, TILE } from './grid.ts';
-import { inField } from './puzzles.ts';
-import { startSpit } from './spit.ts';
+import { inField, SECOND_ARENA } from './puzzles.ts';
 import { game, player } from './state.ts';
 import { isSolid, roomTile } from './tiles.ts';
 import type { Direction, Gnawer, Point } from './types.ts';
@@ -18,9 +18,9 @@ const CLIMB_SPOTS: Point[] = [
   [3, 6],
 ];
 
-const PACE = [0.7, 1];
-const GRIND = [35, 26];
-const CHARGE = [2.4, 2.9];
+const PACE = { calm: 0.7, angry: 1 };
+const GRIND = { calm: 35, angry: 26 };
+const CHARGE = { calm: 2.4, angry: 2.9 };
 const DRAG_SPEED = 1.5;
 const HANG_ON_POST = 200;
 const HANG = 70;
@@ -34,7 +34,7 @@ const HINT_AFTER = 25 * 60;
 const HINT =
   'NOTICE: Stand on a belt before a post. Step aside when it grinds. Then pull the lever on the wall.';
 
-const angry = (e: Gnawer) => (e.hp < 2 || game.quest.rx === SECOND_ARENA ? 1 : 0);
+const mood = (e: Gnawer) => (e.hp < 2 || game.quest.rx === SECOND_ARENA ? 'angry' : 'calm');
 
 export function newGnawer([tx, ty]: Point) {
   const [x, y] = [tx * TILE, ty * TILE];
@@ -68,7 +68,7 @@ function nextTile(e: Gnawer): Point {
 }
 
 function pace(e: Gnawer) {
-  const speed = PACE[angry(e)];
+  const speed = PACE[mood(e)];
   const [dx, dy] = [e.goal[0] - e.x, e.goal[1] - e.y];
   if (dx || dy) {
     e.x += Math.sign(dx) * Math.min(speed, Math.abs(dx));
@@ -79,7 +79,7 @@ function pace(e: Gnawer) {
   }
   if (e.timer > 0) return;
   const way = aim(e);
-  if (way) Object.assign(e, { phase: 'grind', dir: way, timer: GRIND[angry(e)] });
+  if (way) Object.assign(e, { phase: 'grind', dir: way, timer: GRIND[mood(e)] });
   else e.goal = nextTile(e);
 }
 
@@ -95,7 +95,7 @@ function grind(e: Gnawer) {
 function charge(e: Gnawer) {
   const [dx, dy] = DIR[e.dir];
   burst(e.x + 8 - dx * 8, e.y + 13 - dy * 6, '#c8dcd4', 1, 0.6);
-  for (let left = CHARGE[angry(e)]; left > 0; left--) {
+  for (let left = CHARGE[mood(e)]; left > 0; left--) {
     const length = Math.min(1, left);
     if (!moveFoe(e, dx * length, dy * length)) return bite(e);
   }
@@ -172,7 +172,7 @@ function under(e: Gnawer) {
 function climb(e: Gnawer) {
   if (e.timer > 0) return;
   if (e.hp > 0) letGo(e);
-  else startSpit(e);
+  else startArmReturn(e);
 }
 
 const PHASES: Record<Gnawer['phase'], (e: Gnawer) => void> = {

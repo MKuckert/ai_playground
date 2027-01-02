@@ -1,4 +1,5 @@
 import { DIR } from './grid.ts';
+import { SECOND_ARENA } from './puzzles.ts';
 import type { Quest } from './quest.ts';
 import { game, input } from './state.ts';
 import type { Point } from './types.ts';
@@ -7,8 +8,6 @@ export const ARMS = ['left', 'up', 'right', 'down'] as const;
 export type Arm = (typeof ARMS)[number];
 
 export type ArmState = 'whole' | 'bitten' | 'second' | 'taped';
-
-export const SECOND_ARENA = 11;
 
 export const firstArm = (quest: Quest = game.quest) => (quest.missing ?? 0) & 3;
 export const secondArm = (quest: Quest = game.quest) => (firstArm(quest) + 1) & 3;

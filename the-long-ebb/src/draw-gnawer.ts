@@ -1,13 +1,13 @@
-import { SECOND_ARENA } from './arms.ts';
+import { SLINKING, TAKING } from './arm-return.ts';
 import { camera } from './camera.ts';
 import { ctx, drawOutlined, drawShadow, fillRect, GOLD, ROOM_H } from './canvas.ts';
 import { CLIMB, FALL } from './gnawer.ts';
 import { DIR, TILE } from './grid.ts';
 import { tr } from './lang.ts';
-import { BACK, BITE, BREAK, DROP, GAG, LUNGE, SLINK } from './spit.ts';
+import { SECOND_ARENA } from './puzzles.ts';
 import { INK } from './sprites.ts';
 import { game, player } from './state.ts';
-import type { Bite, Direction, Gnawer, Spit } from './types.ts';
+import type { ArmReturn, Bite, Direction, Gnawer } from './types.ts';
 import { gnawerX } from './works.ts';
 
 const HIDE = '#3a2c52';
@@ -198,7 +198,7 @@ function drawFlyingArm(x: number, y: number, done: number) {
 function drawCracks(ticks: number) {
   const [camX, camY] = camera();
   const [x, y] = [camX + 96, camY + 80];
-  const reach = Math.min(16, (ticks - BREAK) / 2);
+  const reach = Math.min(16, (ticks - TAKING.breakFloor) / 2);
   for (let way = 0; way < 7; way++) {
     let [px, py] = [x, y];
     for (let i = 0; i < reach; i++) {
@@ -212,31 +212,33 @@ function drawCracks(ticks: number) {
 }
 
 function drawTaking(ticks: number, x: number, y: number) {
-  const lunge = Math.max(0, Math.min(1, (ticks - LUNGE) / (BITE - LUNGE)));
-  const recoil = ticks > BITE ? Math.min(1, (ticks - BITE) / 20) : 0;
+  const { gag, back, lunge: lungeAt, bite, breakFloor, drop } = TAKING;
+  const lunge = Math.max(0, Math.min(1, (ticks - lungeAt) / (bite - lungeAt)));
+  const recoil = ticks > bite ? Math.min(1, (ticks - bite) / 20) : 0;
   const reach = lunge - recoil;
   const bx = Math.round(x + (player.x - 4 - x) * reach);
   const by = Math.round(y + (player.y - 8 - y) * reach);
-  if (ticks >= BREAK) drawCracks(ticks);
-  const size = ticks < DROP ? 1 : Math.max(0, 1 - (ticks - DROP) / 34);
+  if (ticks >= breakFloor) drawCracks(ticks);
+  const size = ticks < drop ? 1 : Math.max(0, 1 - (ticks - drop) / 34);
   if (!size) return;
-  const dir = ticks >= LUNGE && ticks < BITE ? (player.x < x ? 'L' : 'R') : 'D';
-  const holds = ticks < GAG || ticks >= BITE;
+  const dir = ticks >= lungeAt && ticks < bite ? (player.x < x ? 'L' : 'R') : 'D';
+  const holds = ticks < gag || ticks >= bite;
   scaled(bx + 12, by + 16, size, () =>
     drawBeast(bx, by, {
       dir,
       arm: holds,
-      gape: ticks < BITE ? 9 : (ticks >> 3) % 2 ? 5 : 3,
-      eyes: ticks < BACK ? '#fff' : RED_EYE,
+      gape: ticks < bite ? 9 : (ticks >> 3) % 2 ? 5 : 3,
+      eyes: ticks < back ? '#fff' : RED_EYE,
     }),
   );
 }
 
 function drawSlinking(ticks: number, x: number, y: number) {
-  const done = Math.max(0, Math.min(1, (ticks - SLINK) / 150));
+  const { gag, back, slink } = SLINKING;
+  const done = Math.max(0, Math.min(1, (ticks - slink) / 150));
   const left = x + 12 < 96;
   const bx = Math.round(x + ((left ? 22 : 146) - x) * done);
-  if (ticks >= BACK)
+  if (ticks >= back)
     for (const [dx, dy] of [
       [2, 22],
       [9, 25],
@@ -246,15 +248,16 @@ function drawSlinking(ticks: number, x: number, y: number) {
       fillRect(x + dx, y + dy, 3, 2, TIN);
   const size = 1 - Math.max(0, done - 0.6) * 2.4;
   scaled(bx + 12, y + 20, size, () => {
-    if (ticks < BACK) drawBeast(bx, y, { dir: 'D', gape: 9, arm: ticks < GAG, eyes: '#fff' });
+    if (ticks < back) drawBeast(bx, y, { dir: 'D', gape: 9, arm: ticks < gag, eyes: '#fff' });
     else drawBeast(bx, y + ((ticks >> 4) % 2), { dir: left ? 'L' : 'R', toothless: true });
   });
 }
 
-export function drawSpit({ ticks, x, y }: Spit) {
-  const shake = ticks < GAG ? (ticks >> 2) % 2 : 0;
+export function drawArmReturn({ ticks, x, y }: ArmReturn) {
+  const { gag, back } = game.quest.rx === SECOND_ARENA ? SLINKING : TAKING;
+  const shake = ticks < gag ? (ticks >> 2) % 2 : 0;
   const [bx, by] = [x - 4 + shake, y - 10];
   if (game.quest.rx === SECOND_ARENA) drawSlinking(ticks, bx, by);
   else drawTaking(ticks, bx, by);
-  if (ticks >= GAG && ticks < BACK) drawFlyingArm(x + TILE / 2, y + TILE / 2, (ticks - GAG) / (BACK - GAG));
+  if (ticks >= gag && ticks < back) drawFlyingArm(x + TILE / 2, y + TILE / 2, (ticks - gag) / (back - gag));
 }

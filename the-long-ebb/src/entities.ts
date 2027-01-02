@@ -1,6 +1,7 @@
 import { Sound } from './audio.ts';
 import { hitFoe, hurtPlayer } from './combat.ts';
 import { updateFoe } from './creatures.ts';
+import { dispatch } from './dispatch.ts';
 import { burst } from './effects.ts';
 import { DIR8, overlap, TILE } from './grid.ts';
 import { updateHermit } from './hermit.ts';
@@ -10,20 +11,8 @@ import { pullToLane } from './player.ts';
 import { saveQuest } from './save.ts';
 import { game, player } from './state.ts';
 import { swordDirection } from './sword.ts';
-import {
-  anyTile,
-  currentMap,
-  isCleared,
-  isIndoors,
-  isSolid,
-  markCleared,
-  pressPlate,
-  roomHas,
-  roomSize,
-  roomTile,
-  type Tile,
-} from './tiles.ts';
-import type { Chest, Drop, Entity, Foe, Handler, Handlers, Shot } from './types.ts';
+import { anyTile, currentMap, isCleared, isSolid, markCleared, roomSize, type Tile } from './tiles.ts';
+import type { Chest, Drop, Entity, Foe, Handlers, Shot } from './types.ts';
 
 const COLLECT: Record<Drop['kind'], () => void> = {
   heart() {
@@ -60,18 +49,6 @@ const UPDATE: Partial<Handlers<Entity>> = {
     e.dead = true;
     COLLECT[e.kind]();
   },
-  block(e) {
-    if (!e.moving) return;
-    e.moving--;
-    e.x += e.dx;
-    e.y += e.dy;
-    if (e.moving || roomTile(e.x / TILE, e.y / TILE) !== '_') return;
-    pressPlate();
-    Sound.fx('door');
-    Sound.fx('secret');
-    game.shake = 6;
-    saveQuest();
-  },
 };
 
 const touchesDrop = (x: number, y: number, w: number, h: number, drop: Drop) =>
@@ -85,7 +62,7 @@ function playerReaches(drop: Drop) {
   return touchesDrop(player.x + dx * 14, player.y + dy * 14, 16, 16, drop);
 }
 
-const stopsShot = (tile: Tile) => tile === undefined || (isSolid(tile) && !'W~='.includes(tile));
+const stopsShot = (tile: Tile) => tile === undefined || (isSolid(tile) && !'W~'.includes(tile));
 
 function updateShot(s: Shot) {
   s.x += s.vx;
@@ -119,7 +96,7 @@ function hitByShot(s: Shot) {
   if (!foe) return;
   s.dead = true;
   hear(s.x + 4, s.y + 4);
-  hitFoe(foe, 2, s.x + 4 - s.vx, s.y + 4 - s.vy, 'bomb');
+  hitFoe(foe, 2, s.x + 4 - s.vx, s.y + 4 - s.vy, 'shot');
 }
 
 const foesLeft = () => game.entities.some(e => e.foe);
@@ -128,7 +105,7 @@ export function updateEntities() {
   for (const e of [...game.entities]) {
     if (e.dead) continue;
     if (e.foe) updateFoe(e);
-    else (UPDATE[e.type] as Handler<Entity> | undefined)?.(e);
+    else dispatch<Entity, []>(UPDATE, e);
   }
   for (const s of game.shots) updateShot(s);
   const fought = foesLeft();
@@ -138,16 +115,14 @@ export function updateEntities() {
 }
 
 function rewardVictory() {
-  const shutters = isIndoors() && roomHas('C') && !roomHas('_');
   const chests = game.entities.filter((e): e is Chest => e.type === 'chest' && e.hidden);
-  if (!(shutters || chests.length) || isCleared()) return;
+  if (!chests.length || isCleared()) return;
   markCleared();
   for (const chest of chests) {
     chest.hidden = false;
     burst(chest.x + 8, chest.y + 8, '#fff', 14);
   }
   Sound.fx('secret');
-  if (shutters) Sound.fx('door');
   Sound.play(currentMap().song);
   saveQuest();
 }

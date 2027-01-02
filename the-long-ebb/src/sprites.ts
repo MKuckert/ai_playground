@@ -14,7 +14,6 @@ const PALETTES: Record<string, Record<string, string>> = {
   elder: { k: INK, h: '#f3f0ff', s: '#ffd0a0', c: '#7848a8', b: '#f3f0ff' },
   kid: { k: INK, h: '#d8602c', s: '#ffd9b0', c: '#38a878', b: '#ffd9b0' },
   fisher: { k: INK, h: '#3a5ab0', s: '#c98a5c', c: '#e8e0d0', b: '#4a2e2a' },
-  shop: { k: INK, h: '#4a2e5a', s: '#a86a48', c: '#f0a030', b: '#a86a48' },
   warden: {
     k: INK,
     h: '#28509c',
@@ -176,14 +175,6 @@ const PIXELS = {
     'item',
     '........ ........ ........ ........ .....kkk ....kpwp ...kpwpp ..kpwppw ..kwppwp ..kppwpp ...kwppw ....kwpp .....kkk .....kpp .....kkk ........',
   ],
-  key: [
-    'item',
-    '........ .....kkkkk...... ....kyyyyyk..... ....kykkkyk..... ....kyk.kyk..... ....kykkkyk..... ....kyyyyyk..... .....kkykk...... ......kyk....... ......kyk....... ......kyykk..... ......kyyyk..... ......kykk...... ......kyyk...... ......kkkk...... ................',
-  ],
-  bosskey: [
-    'item',
-    '..kk...kk...kk.. ..kyk.kyyk.kyk.. ..kyykyyyykyyk.. ..kyyyyrryyyyk.. ..kyyyrwwryyyk.. ...kyyyrryyyk... ....kkyyyykk.... ......kyyk...... ......kyyk...... ......kyyk...... ......kyyykk.... ......kyyyyk.... ......kyykk..... ......kyyyyk.... ......kkkkkk.... ................',
-  ],
   bell: [
     'item',
     '......kk .....kyo .....kkk .....kyy ....kywy ...kywyy ...kwyyy ...kwyyo ...kyyyo ..kywyyo ..kwyyyo .kyyyyoo .kkkkkkk .....kko ......kk ........',
@@ -208,10 +199,6 @@ const PIXELS = {
     'tree2',
     '........ ..kkkkkk .kdddddd kddddddd kddddddd kddddddd kooooooo kkkkkkkk kddddddd kddddddd koookkkk kttttttt kttttttt kttttttt kooooooo kkkkkkkk',
   ],
-  block: [
-    'stone',
-    'kkkkkkkk klllllll klmmmmmm klmddddd klmdmmmm klmdmlll klmdmlmm klmdmlmd klmdmlmd klmdmlmm klmdmlll klmdmmmm klmddddd klmmmmmm kddddddd kkkkkkkk',
-  ],
   bubble: [
     'item',
     '........ ........ ........ ........ .....kkk ....kbbb ...kbwbb ...kbbbb ...kbbbb ...kbbbb ....kbbb .....kkk ........ ........ ........ ........',
@@ -219,8 +206,6 @@ const PIXELS = {
 } satisfies Record<string, [palette: string, pixels: string]>;
 
 PALETTES.tree2 = { k: INK, t: '#c9783c', o: '#ffd02e', l: '#f4b070', d: '#4a2433', y: '#ffd02e' };
-
-PALETTES.stone = { k: '#2a2346', l: '#e6ecff', m: '#9aa6d0', d: '#6670a4' };
 
 export const newCanvas = (width: number, height: number) =>
   Object.assign(document.createElement('canvas'), { width, height });
@@ -236,7 +221,6 @@ const PEOPLE = [
   'elder',
   'kid',
   'fisher',
-  'shop',
   'pim',
   'dumpling',
   'keeper',

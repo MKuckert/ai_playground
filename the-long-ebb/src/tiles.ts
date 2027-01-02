@@ -1,34 +1,31 @@
-import { quarters, SECOND_ARENA } from './arms.ts';
+import { quarters } from './arms.ts';
 import { overlap, ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
-import { sluiceRows } from './puzzles.ts';
+import { SECOND_ARENA, sluiceRows } from './puzzles.ts';
 import { game, player } from './state.ts';
 import type { Entity, Point, Rect, Room, RoomPlace } from './types.ts';
 import { type IslandMap, MAPS } from './world.ts';
 
 export type Tile = string | undefined;
 
-const SOLID = 'TPRWrhwSfnNQBXKZbq#teiglaFk';
+const SOLID = 'TPRWrhwSfnNQbq#teiglaFk';
 const SOLID_FOR_FOES = 'ODdEo';
 
 export const isOneOf = (tiles: string, tile: Tile) => tile !== undefined && tiles.includes(tile);
 
-export const isWater = (tile: Tile) => tile === '~' || tile === '=';
+const isWater = (tile: Tile) => tile === '~';
 
 export const currentMap = () => MAPS[game.quest.map];
-
-export const isIndoors = () => currentMap().dungeon || currentMap().theme === 'cave';
 
 export const currentRoom = (): Room => ({
   rx: game.quest.rx,
   ry: game.quest.ry,
   changes: game.roomChanges,
-  shuttersMayClose: game.shuttersMayClose,
 });
 
 export const roomRows = (rx: number, ry: number) => {
   if (game.quest.map !== 'sluice') return currentMap().rooms[`${rx},${ry}`];
-  const stair = rx !== 10 && (rx !== SECOND_ARENA || !!game.quest.flags.gnawer);
-  return ry ? undefined : sluiceRows(rx, quarters(rx), stair);
+  const stairIsBack = rx === SECOND_ARENA && !!game.quest.flags.gnawer;
+  return ry ? undefined : sluiceRows(rx, quarters(rx), stairIsBack);
 };
 
 export const roomAt = (rx: number, ry: number, map: IslandMap = currentMap()): Rect =>
@@ -76,12 +73,8 @@ const isDrowned = (x: number, y: number) =>
 export function tileAt(x: number, y: number, changes = game.roomChanges): Tile {
   const key = tileKey(x, y);
   if (isDrowned(x, y)) return 'W';
-  return changes[key] || game.quest.mod[key] || drawnTile(x, y);
+  return changes[key] || drawnTile(x, y);
 }
-
-export const changeForever = (x: number, y: number, tile: string) => {
-  game.quest.mod[tileKey(x, y)] = tile;
-};
 
 export const clearUntilLeaving = (tx: number, ty: number) => {
   game.roomChanges[tileKey(...toIsland(tx, ty))] = '.';
@@ -94,29 +87,18 @@ export const roomTile = (tx: number, ty: number) => {
   return standsOnlyInCurrentRoom(tile) && !inRoom(tx, ty) ? '.' : tile;
 };
 
-const plateFlag = (room?: RoomPlace) => `plate:${roomKey(room)}`;
 const clearedFlag = (room?: RoomPlace) => `clr:${roomKey(room)}`;
 
-export const isPlateDown = (room?: RoomPlace) => !!game.quest.flags[plateFlag(room)];
-
 export const isCleared = (room?: RoomPlace) => !!game.quest.flags[clearedFlag(room)];
-
-export const pressPlate = () => {
-  game.quest.flags[plateFlag()] = 1;
-};
 
 export const markCleared = () => {
   game.quest.flags[clearedFlag()] = 1;
 };
 
-export const shuttersOpen = (room = currentRoom()) =>
-  roomHas('_', room) ? isPlateDown(room) || game.works.pressed : isCleared(room) || !room.shuttersMayClose;
-
 export function isSolid(tile: Tile, forFoe?: boolean) {
   if (tile === undefined || SOLID.includes(tile)) return true;
   if (tile === '~') return !!game.quest.tide;
-  if (tile === '=') return !game.quest.tide;
-  if (tile === 'C') return !shuttersOpen();
+  if (tile === 'C') return !game.works.pressed;
   return !!forFoe && SOLID_FOR_FOES.includes(tile);
 }
 
@@ -136,8 +118,7 @@ export function anyTile(
 export const isObstacle = (e: Entity) =>
   (e.type === 'npc' && e.kind !== 'note') ||
   (e.type === 'chest' && !e.hidden) ||
-  (e.type === 'hermit' && !e.gone) ||
-  e.type === 'block';
+  (e.type === 'hermit' && !e.gone);
 
 const playerTouches = (e: Entity, x: number, y: number) =>
   overlap(x + 4, y + 8, 8, 7, e.x + 1, e.y + 2, 14, 13);

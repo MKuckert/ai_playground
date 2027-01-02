@@ -59,7 +59,13 @@ function losePurse() {
   saveQuest();
 }
 
-export function hitFoe(e: Foe, damage: number, fromX: number, fromY: number, weapon: 'sword' | 'bomb') {
+export function hitFoe(
+  e: Foe,
+  damage: number,
+  fromX: number,
+  fromY: number,
+  weapon: 'sword' | 'bomb' | 'shot',
+) {
   if (e.safe > 0 || e.dead || e.hp <= 0 || e.phase === 'fall') return;
   const [x, y] = center(e);
   if (e.type === 'gnawer') {

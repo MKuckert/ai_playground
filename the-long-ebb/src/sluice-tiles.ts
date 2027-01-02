@@ -84,7 +84,7 @@ function drawSpitter(t: PlacedTile) {
   put(3, 3, 10, 10, colors.wall);
   const [dx, dy] = missingStep();
   put(8 + dx * 5 - 4, 8 + dy * 5 - 4, 8, 8, INK);
-  const loads = game.works.spit < SPIT_WARNING;
+  const loads = game.works.nextSpit < SPIT_WARNING;
   const size = loads ? 6 : 4;
   const color = loads && game.tick % 6 < 3 ? '#fff' : '#5ac8fa';
   put(8 + dx * 5 - size / 2, 8 + dy * 5 - size / 2, size, size, color);

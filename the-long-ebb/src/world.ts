@@ -1,16 +1,15 @@
+import { ROOMS } from './puzzles.ts';
 import type { Ware } from './shop.ts';
 import type { SongName } from './songs.ts';
 import type { SpriteName } from './sprites.ts';
 import type { Direction, Foe, Person, Rect, Text } from './types.ts';
 
-export type Theme =
-  'over' | 'wall' | 'moor' | 'seabed' | 'town' | 'house' | 'hush' | 'cave' | 'hollow' | 'belfry' | 'sluice';
+export type Theme = 'over' | 'wall' | 'moor' | 'seabed' | 'town' | 'house' | 'hush' | 'sluice';
 
 export interface IslandMap {
   theme: Theme;
   song: SongName;
   name: string;
-  dungeon?: true;
   w: number;
   h: number;
   joined?: Rect[];
@@ -259,8 +258,7 @@ const ALL_MAPS = {
     theme: 'sluice',
     song: 'sluice',
     name: 'The Sluiceworks',
-    dungeon: true,
-    w: 12,
+    w: ROOMS.length,
     h: 1,
     rooms: {},
   },
@@ -268,15 +266,7 @@ const ALL_MAPS = {
 
 export type MapId = keyof typeof ALL_MAPS;
 
-export type DungeonId = {
-  [M in MapId]: (typeof ALL_MAPS)[M] extends { dungeon: true } ? M : never;
-}[MapId];
-
 export const MAPS: Record<MapId, IslandMap> = ALL_MAPS;
-
-export const isDungeon = (map: MapId): map is DungeonId => !!MAPS[map].dungeon;
-
-export const isOutdoor = (map: MapId) => MAPS[map].theme === 'over';
 
 export const DOORS: Record<string, MapId> = {
   'north:3,2': 'elder',
@@ -302,7 +292,7 @@ export const EXITS: Partial<Record<`${MapId}:${number},${number}`, Partial<Recor
   'causeway:0,3': { D: ['south', 2, 0, 88, 16, 'D'] },
 };
 
-export type Spawn =
+type Spawn =
   | [type: Foe['type'] | 'hermit', tx: number, ty: number]
   | [type: 'npc', tx: number, ty: number, person: Person]
   | [type: 'purse', tx: number, ty: number]
@@ -470,19 +460,6 @@ const ALL_LOOT = {
     "You got your mother's sea sword!",
     'The hand can swing it now. Hold the button, then let go, to spin. The spin sends shots back.',
   ],
-  bell: [
-    'bell',
-    'You got the TIDEBELL!',
-    'This button rings it. The sea will fall, or rise again. Try it now!',
-  ],
-  bombs: [
-    'bomb',
-    'You got a bag of puffers!',
-    'This button sets one down. Then step well back! They open cracked walls.',
-  ],
-  feather: ['feather', 'You got the Gull Feather!', 'This button makes you hop over pits and low trouble.'],
-  key: ['key', 'You got a small key. It opens one locked door here.'],
-  bosskey: ['bosskey', 'You got the great key! It opens the great red door.'],
   vessel: ['vessel', 'You got a heart vessel! Your life grows by one heart.'],
   shells20: ['shell', 'You found 20 shells!'],
   shells30: ['shell', 'You found 30 shells!'],

@@ -1,7 +1,7 @@
 export const solverBot = p =>
   p.evaluate(async () => {
     const { solve } = await import('/test/support/solver.js');
-    const { PUZZLES, ROOM_ORDER, cellsOf, turned, PUZZLE_LEFT, PUZZLE_TOP } = await import('/js/puzzles.js');
+    const { ROOMS, cellsOf, turned, PUZZLE_LEFT, PUZZLE_TOP } = await import('/js/puzzles.js');
     const T = ebb;
     const ARM = ['left', 'up', 'right', 'down'];
     const STEP = { left: [-1, 0], up: [0, -1], right: [1, 0], down: [0, 1] };
@@ -43,7 +43,7 @@ export const solverBot = p =>
         shells: 0,
         missing: quarter,
         arms: 'bitten',
-        flags: { taken: 5 },
+        flags: { taken: 5, [`hint:${n}`]: 1 },
         cp: { map: 'sluice', rx: n, ry: 0, x: 0, y: 0, tide: 0 },
       });
       const [tx, ty] = start(n);
@@ -84,7 +84,7 @@ export const solverBot = p =>
 
     const follow = goal => {
       const n = quest().rx;
-      const rows = PUZZLES[ROOM_ORDER[n]];
+      const { name, rows } = ROOMS[n];
       const chest = () => T.game.entities.find(e => e.type === 'chest');
       let solved = solve(rows, goal);
       for (let moves = 0; moves < 300; moves++) {
@@ -103,7 +103,7 @@ export const solverBot = p =>
         } else if (next === 'wait') wait();
         else press(next);
       }
-      return `${ROOM_ORDER[n]} ${goal}: at ${JSON.stringify(state())}, plan ${solved.path}`;
+      return `${name} ${goal}: at ${JSON.stringify(state())}, plan ${solved.path}`;
     };
 
     const listeners = () => T.game.entities.filter(e => e.type === 'listener' && !e.dead);

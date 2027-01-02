@@ -1,4 +1,4 @@
-import { PUZZLES } from '../src/puzzles.ts';
+import { ROOMS } from '../src/puzzles.ts';
 import { bot } from './support/bot.js';
 import { check, run, screenshot } from './support/harness.js';
 import { solve } from './support/solver.js';
@@ -8,10 +8,12 @@ const WALK_TICKS = 90 * 60;
 const DIRECTIONS = [0, 1, 2, 3];
 const ARM = ['left', 'up', 'right', 'down'];
 
-for (const [name, rows] of Object.entries(PUZZLES))
+const forSolver = rows => rows.map(row => row.replaceAll('l', '%').replaceAll('g', 'G'));
+
+for (const { name, rows } of ROOMS)
   for (const goal of ['G', 'V']) {
     if (!rows.join('').includes(goal)) continue;
-    const { solvable, traps } = solve(rows, goal);
+    const { solvable, traps } = solve(forSolver(rows), goal);
     check(solvable, `${name}: ${goal} cannot be reached`);
     check(!traps.length, `${name}: ${traps.length} traps on the way to ${goal}`);
   }
@@ -26,7 +28,7 @@ async function prepared(openPage) {
 async function climbDown(openPage, quarter) {
   const p = await prepared(openPage);
   await p.evaluate(quarter => works.load(0, quarter), quarter);
-  for (const [n, name] of Object.keys(PUZZLES).slice(0, 10).entries()) {
+  for (const [n, { name, rows }] of ROOMS.slice(0, 10).entries()) {
     const label = `${ARM[quarter]}, room ${n} (${name})`;
     if (quarter === 0 || n === 1) {
       await p.evaluate(() => {
@@ -40,7 +42,6 @@ async function climbDown(openPage, quarter) {
     if (name === 'plate' || name === 'shellbelt' || name === 'longway') {
       const strolled = await p.evaluate(() => works.stroll());
       check(strolled.length > 0, `${label}: no Hermit strolls`);
-      const rows = PUZZLES[name];
       const homes = rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === 'H' ? [[x, y]] : [])));
       const s = rows.findIndex(r => r.includes('S'));
       const first = { x: rows[s].indexOf('S'), y: s, flip: 0, open: 0 };
@@ -69,7 +70,7 @@ async function climbDown(openPage, quarter) {
 
 async function disturb(openPage, quarter) {
   const p = await prepared(openPage);
-  for (const [n, name] of Object.keys(PUZZLES).slice(0, 10).entries()) {
+  for (const [n, { name }] of ROOMS.slice(0, 10).entries()) {
     const done = await p.evaluate(
       ([n, quarter, ticks]) => {
         works.load(n, quarter);
@@ -235,6 +236,28 @@ async function door(openPage) {
   const name = ARM[arrived.missing].toUpperCase();
   check(after.said.includes(`Your ${name} has been removed`), `hint: ${after.said}`);
   check(after.arms === 'bitten' && after.missing === arrived.missing, 'the bite is not saved');
+
+  const reload = () =>
+    p.evaluate(() => {
+      ebb.resume(structuredClone(ebb.files[ebb.prefs.slot - 1]));
+      bot.tick(2);
+      const said = [ebb.game.dialog?.text].flat().join();
+      return { said, done: ebb.files[ebb.prefs.slot - 1].flags['hint:0'] };
+    });
+  const unread = await reload();
+  check(unread.said.includes('has been removed') && !unread.done, `reload before reading: ${unread.said}`);
+  await p.evaluate(() => bot.read());
+  const read = await reload();
+  check(!read.said && read.done === 1, `reload after reading: ${JSON.stringify(read)}`);
+
+  const secondArena = await p.evaluate(() => {
+    const cp = { map: 'sluice', rx: 11, ry: 0, x: 88, y: 61, tide: 0 };
+    ebb.resume({ ...ebb.game.quest, arms: 'second', cp });
+    ebb.game.entities = [];
+    bot.tick(2);
+    return !!ebb.game.dialog;
+  });
+  check(!secondArena, 'a notice in the second arena');
 }
 
 run(async openPage => {

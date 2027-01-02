@@ -50,20 +50,8 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     'Murrow Isle': 'Insel Murrow',
     Home: 'Zuhause',
     'Elder Odd': 'Ältester Odd',
-    Lighthouse: 'Leuchtturm',
     'The paint has washed off.': 'Die Farbe ist abgewaschen.',
     "You got your mother's sea sword!": 'Du hast Mutters Seeschwert!',
-    'You got the TIDEBELL!': 'Du hast die GEZEITENGLOCKE!',
-    'This button rings it. The sea will fall, or rise again. Try it now!':
-      'Dieser Knopf läutet sie. Das Meer sinkt oder steigt. Probier es aus!',
-    'You got a bag of puffers!': 'Du hast einen Beutel Knallfische!',
-    'This button sets one down. Then step well back! They open cracked walls.':
-      'Setzt einen ab. Dann weit weg! Sie sprengen rissige Wände.',
-    'You got the Gull Feather!': 'Du hast die Möwenfeder!',
-    'This button makes you hop over pits and low trouble.':
-      'Dieser Knopf lässt dich über Gruben und niedrigen Ärger hüpfen.',
-    'You got a small key. It opens one locked door here.':
-      'Du hast einen kleinen Schlüssel. Er öffnet hier eine verschlossene Tür.',
     'You got a heart vessel! Your life grows by one heart.':
       'Du hast ein Herzgefäß! Dein Leben wächst um ein Herz.',
     'You found 20 shells!': 'Du hast 20 Muscheln gefunden!',
@@ -71,26 +59,16 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     'You found 50 shells!': 'Du hast 50 Muscheln gefunden!',
     'Move with the pad. The hand talks, opens things and turns the page.':
       'Lauf mit dem Steuerkreuz. Die Hand redet, öffnet Dinge und blättert um.',
-    'Welcome! Step up to the counter and use the hand on the thing you want.':
-      'Willkommen! Tritt an die Theke und benutz die Hand bei dem, was du haben möchtest.',
     'You have {n} shells. Bushes and beasts drop more.':
       'Du hast {n} Muscheln. Büsche und Biester lassen mehr fallen.',
-    'The log would sink with you on it! Step onto dry ground first.':
-      'Der Stamm würde mit dir versinken! Geh erst auf trockenen Boden.',
     'The water would close over your head! Step onto dry ground first.':
       'Das Wasser würde über dir zusammenschlagen! Geh erst auf trockenen Boden.',
-    'Locked. A small key from somewhere in here should fit.':
-      'Verschlossen. Ein kleiner Schlüssel von hier drinnen sollte passen.',
-    'A great red door. It wants an equally great key.':
-      'Eine große rote Tür. Sie will einen ebenso großen Schlüssel.',
     'The Long Ebb game screen': 'The-Long-Ebb-Spielbild',
     Unfinished: 'Unfertig',
     'The Causeway': 'Der Damm',
     Hush: 'Hush',
     'The Sluiceworks': 'Das Schleusenwerk',
     'Welcome to Hush. Please keep your voice down.': 'Willkommen in Hush. Bitte leise sprechen.',
-    'You got the great key! It opens the great red door.':
-      'Du hast den großen Schlüssel! Er öffnet die große rote Tür.',
     'Continue a Tidebell file?': 'Tidebell-Stand mitnehmen?',
     'Start without one': 'Ohne Stand starten',
     '* finished': '* fertig',
@@ -227,8 +205,10 @@ export const TEXT: Record<Lang, Record<string, string>> = {
       'Ich bin in meiner Schmiede. Im Osten, wo bei Ebbe der Grund trocken ist, liegt ein Schiff.',
     'A spin sends their spit back at them. Hold the hand, then let go.':
       'Ein Wirbel schickt ihre Spucke zurück. Hand halten und loslassen.',
-    'East, at low water, there is a ship. Ring first, then walk.':
-      'Im Osten liegt bei Ebbe ein Schiff. Erst läuten, dann laufen.',
+    'East, at low water, there is a ship. If it is wet, ring. On dry ground.':
+      'Im Osten liegt bei Ebbe ein Schiff. Ist es nass, läute. Vom Trockenen aus.',
+    'You left this on a belt. I know your tidying.':
+      'Das lag bei dir auf einem Band. Ich kenne dein Aufräumen.',
     'Your mama came back. She walks very quietly for a big one.':
       'Deine Mama ist wieder da. Für eine Große läuft sie sehr leise.',
     'Your ma is back. I baked for her. Silently. The other half is yours.':
@@ -263,8 +243,8 @@ export const TEXT: Record<Lang, Record<string, string>> = {
       'Dreißig Jahre habe ich die Glocken von Hush geläutet. Jetzt läute ich sie nur noch im Kopf.',
     'Loud is easy. Any child can do loud. The quiet between two strokes, that is the music.':
       'Laut ist leicht. Laut kann jedes Kind. Die Stille zwischen zwei Schlägen, das ist die Musik.',
-    'East of here the sea floor falls dry when you ring. It stops being dry when you ring again.':
-      'Östlich von hier fällt der Meeresgrund trocken, wenn du läutest. Läutest du wieder, ist es damit vorbei.',
+    'East of here the sea floor falls dry at low water. If it is wet, ring. If it is dry, do not.':
+      'Östlich von hier fällt der Meeresgrund bei Ebbe trocken. Ist er nass, läute. Ist er trocken, lass es.',
     'Ring on sand, child. Never with wet feet.': 'Läute auf Sand, Kind. Nie mit nassen Füßen.',
     'East of the town the sea floor falls dry at low water. A ship lies there.':
       'Östlich der Stadt fällt bei Ebbe der Meeresgrund trocken. Dort liegt ein Schiff.',
@@ -279,7 +259,7 @@ export const TEXT: Record<Lang, Record<string, string>> = {
   },
 };
 
-export let lang: Lang = 'en';
+let lang: Lang = 'en';
 
 export const setLang = (code: Lang) => {
   lang = code;

@@ -12,7 +12,7 @@ import {
   anyFile,
   files,
   freeSlot,
-  isLocked,
+  isUnreadable,
   type Prefs,
   prefs,
   savePref,
@@ -138,7 +138,7 @@ export function activateRow(row: SettingsRow, direction = 1) {
         file,
         tidebellFiles().find(old => old.slot === row),
       );
-    if (isLocked(row)) return Sound.fx('no');
+    if (isUnreadable(row)) return Sound.fx('no');
     if (!files[row - 1]) return playFile(row);
     showPage('file');
     currentSettings().file = row;

@@ -8,7 +8,7 @@ import { hurtPlayer } from './combat.ts';
 import { say } from './dialog.ts';
 import { clamp, DIR, overlap, TILE } from './grid.ts';
 import { hasRoomForHermit, pushHermit } from './hermit.ts';
-import { interact, unlockDoor } from './interact.ts';
+import { interact } from './interact.ts';
 import { ITEMS, useItem } from './items.ts';
 import { fieldOf } from './places.ts';
 import type { Quest } from './quest.ts';
@@ -16,23 +16,18 @@ import { clearBushesAt, enterRoom, turnTide, warp } from './rooms.ts';
 import { game, input, player } from './state.ts';
 import { isBusy, isReady, swing, updateSword } from './sword.ts';
 import {
-  anyTile,
   currentRoom,
-  isObstacle,
   isOneOf,
-  isSolid,
   playerBlocked,
   roomAt,
-  roomHas,
   roomRows,
   roomSize,
   roomTile,
-  shuttersOpen,
   toIsland,
 } from './tiles.ts';
-import type { Block, Direction, Hermit, Point } from './types.ts';
+import type { Direction, Hermit, Point } from './types.ts';
 import { backToStart, enterSluice, restartRoom, tileAtFeet, updateWorks } from './works.ts';
-import { DOORS, EXITS, MAPS, SHUT, SIGNS } from './world.ts';
+import { DOORS, EXITS, SHUT, SIGNS } from './world.ts';
 
 const VILLAGE_SQUARE: Quest['ret'] & {} = ['north', 0, 0, 88, 79];
 
@@ -49,15 +44,15 @@ export function updatePlayer() {
     if (updateWorks() || game.dialog || game.bite) return;
   }
   if (fallIntoPit() || useDoorway() || useExit()) return;
-  closeShuttersBehindPlayer();
   leaveRoom();
 }
+
+const gnawerKeepsBruises = () => game.entities.some(e => e.type === 'gnawer');
 
 function climbOut() {
   player.fall--;
   if (player.fall) return;
-  if (game.quest.map === 'sluice')
-    return game.entities.some(e => e.type === 'gnawer') ? backToStart() : restartRoom();
+  if (game.quest.map === 'sluice') return gnawerKeepsBruises() ? backToStart() : restartRoom();
   [player.x, player.y] = player.entry;
   player.safe = 0;
   if (playerBlocked(player.x, player.y)) turnTide();
@@ -179,40 +174,20 @@ function pushAhead() {
   const [dx, dy] = DIR[player.dir];
   const x = player.x + 8 + dx * 8;
   const y = player.y + 11 + dy * 8;
-  const tx = Math.floor(x / TILE);
-  const ty = Math.floor(y / TILE);
-  if (isOneOf('KZ', roomTile(tx, ty))) unlockDoor(tx, ty);
-  const block = game.entities.find(
-    (e): e is Block | Hermit =>
-      (e.type === 'block' || (e.type === 'hermit' && e.hidden && !e.gone)) &&
+  const hermit = game.entities.find(
+    (e): e is Hermit =>
+      e.type === 'hermit' &&
+      e.hidden &&
+      !e.gone &&
       !e.moving &&
       overlap(x - 1, y - 1, 2, 2, e.x, e.y, 16, 16),
   );
-  player.push = block ? player.push + 1 : 0;
-  if (!block || player.push <= 14) return;
+  player.push = hermit ? player.push + 1 : 0;
+  if (!hermit || player.push <= 14) return;
   player.push = 0;
-  const [bx, by] = [block.x / TILE + dx, block.y / TILE + dy];
-  if (block.type === 'hermit') {
-    if (!hasRoomForHermit(block, bx, by)) return;
-    pushHermit(block, dx, dy);
-  } else {
-    if (!hasRoomFor(block, bx, by)) return;
-    Object.assign(block, { moving: TILE, dx, dy });
-  }
+  if (!hasRoomForHermit(hermit, hermit.x / TILE + dx, hermit.y / TILE + dy)) return;
+  pushHermit(hermit, dx, dy);
   Sound.fx('push');
-}
-
-function hasRoomFor(block: Block, tx: number, ty: number) {
-  const tile = roomTile(tx, ty);
-  const { cols, rows } = roomSize();
-  const onRim = tx <= 0 || tx >= cols - 1 || ty <= 0 || ty >= rows - 1;
-  if (isSolid(tile) || isOneOf('OCEo', tile) || onRim) return false;
-  return !game.entities.some(
-    e =>
-      e !== block &&
-      (isObstacle(e) || e.foe) &&
-      overlap(tx * TILE + 1, ty * TILE + 1, 14, 14, e.x, e.y, 16, 16),
-  );
 }
 
 const tileUnderfoot = () => [Math.floor((player.x + 8) / TILE), Math.floor((player.y + 12) / TILE)];
@@ -245,20 +220,13 @@ function useDoorway() {
     return true;
   }
   if (interior) {
-    const { w, h } = MAPS[interior];
     quest.ret = [quest.map, quest.rx, quest.ry, tx * TILE, (ty + 1) * TILE - 1];
-    warp(interior, w === 3 ? 1 : 0, h - 1, (SCREEN_W - TILE) / 2, ROOM_H - 38, 'U');
+    warp(interior, 0, 0, (SCREEN_W - TILE) / 2, ROOM_H - 38, 'U');
     return true;
   }
   if (tile !== 'E' || player.y <= roomSize().rows * TILE - 30) return false;
   warp(...(quest.ret || VILLAGE_SQUARE), 'D');
   return true;
-}
-
-function closeShuttersBehindPlayer() {
-  if (game.shuttersMayClose || anyTile(player.x + 2, player.y + 6, 12, 11, tile => tile === 'C')) return;
-  game.shuttersMayClose = true;
-  if (roomHas('C') && !shuttersOpen()) Sound.fx('door');
 }
 
 function useExit() {

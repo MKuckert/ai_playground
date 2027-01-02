@@ -13,26 +13,16 @@ import {
 } from './tile-kit.ts';
 import { isOneOf, type Tile } from './tiles.ts';
 import { paintCobbles } from './town-tiles.ts';
-import type { Rect } from './types.ts';
 import type { Theme } from './world.ts';
 
-const isGrassy = (tile: Tile) => isOneOf('.,*bTfX', tile);
-const isCliff = (tile: Tile) => isOneOf('RBDQg', tile);
+const isGrassy = (tile: Tile) => isOneOf('.,*bTf', tile);
+const isCliff = (tile: Tile) => isOneOf('RDQg', tile);
 const isHouse = (tile: Tile) => isOneOf('hwd', tile);
 
 const ROOFS = {
   red: { face: '#ea5a48', light: '#ff947c', dark: '#a8304a' },
   blue: { face: '#3f86d8', light: '#8cc4ff', dark: '#28509c' },
 };
-
-const CRACK: Rect[] = [
-  [7, 3, 1, 4],
-  [6, 6, 1, 3],
-  [8, 7, 3, 1],
-  [10, 8, 1, 3],
-  [5, 9, 1, 3],
-  [7, 9, 1, 3],
-];
 
 interface Green {
   grass: string;
@@ -228,11 +218,6 @@ function drawCliff(t: PlacedTile) {
   else drawCliffFace(t);
 }
 
-function drawCrackedCliff(t: PlacedTile) {
-  drawCliffFace(t);
-  for (const line of CRACK) t.put(...line, INK);
-}
-
 function drawCaveDoor(t: PlacedTile) {
   const { put } = t;
   if (t.west === 'Q' || t.east === 'Q') drawTowerWall(t);
@@ -343,11 +328,9 @@ export const ISLAND_TILES: TilePainters = {
   P: plant('palm'),
   b: plant('bush'),
   R: drawCliff,
-  B: drawCrackedCliff,
   D: drawCaveDoor,
   Q: drawTowerWall,
   g: drawSeaGate,
-  X: onGround('boulder', paintBoulder),
   S: onGround('sign', paintSign),
   f: onGround('lamp', paintLamp),
   r: drawRoof,

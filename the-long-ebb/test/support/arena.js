@@ -13,7 +13,8 @@ export const arenaBot = p =>
     };
     const beast = e => toTable(e.x / 16, e.y / 16);
     const DIRS = ['L', 'U', 'R', 'D'];
-    const way = e => (DIRS.indexOf(e.dir) - q() + 4) % 4;
+    const tableDirection = e => DIRS[(DIRS.indexOf(e.dir) - q() + 4) % 4];
+    const ALONG_A_ROW = ['L', 'R'];
     let held = null;
     const hold = name => {
       const arm = name && ARM[(ARM.indexOf(name) + q()) % 4];
@@ -36,7 +37,8 @@ export const arenaBot = p =>
       const onBeltRow = Math.abs(y - 2) < 0.8 || Math.abs(y - 5) < 0.8;
       const offBelt = y < 3.5 ? 3 : 4;
       if (e.phase === 'grind' || e.phase === 'charge') {
-        if (way(e) % 2 === 0) return Math.abs(y - by) < 0.9 ? goTo(0, by < 3 ? by + 1 : by - 1) : null;
+        if (ALONG_A_ROW.includes(tableDirection(e)))
+          return Math.abs(y - by) < 0.9 ? goTo(0, by < 3 ? by + 1 : by - 1) : null;
         if (Math.abs(x - bx) >= 0.9) return null;
         return x < 5.9 ? 'right' : null;
       }
@@ -51,7 +53,7 @@ export const arenaBot = p =>
       return goTo(0, row);
     };
     const tick = () => {
-      hold(T.game.spit || T.game.fade || T.player.fall || T.game.dialog ? null : decide());
+      hold(T.game.armReturn || T.game.fade || T.player.fall || T.game.dialog ? null : decide());
       if (T.game.dialog) bot.tap('A', 1);
       else bot.tick();
     };
@@ -77,7 +79,7 @@ export const arenaBot = p =>
         shells: 0,
         missing,
         arms,
-        flags: { taken: 5 },
+        flags: { taken: 5, 'hint:10': 1 },
         cp,
         ...extra,
       });

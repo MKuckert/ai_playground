@@ -17,7 +17,6 @@ export type Person =
   | 'kid'
   | 'fisher'
   | 'warden'
-  | 'shop'
   | 'pim'
   | 'dumpling'
   | 'keeper'
@@ -68,13 +67,6 @@ export interface Hermit extends Thing {
   pushed: boolean;
   bell: number;
   gone: number;
-}
-
-export interface Block extends Thing {
-  type: 'block';
-  moving: number;
-  dx: number;
-  dy: number;
 }
 
 export interface Bomb extends Thing {
@@ -151,14 +143,13 @@ export interface Gnawer extends FoeState {
 }
 
 export type Foe = Slime | Crab | Bat | Guard | Listener | Gnawer;
-export type Entity = Npc | Good | Chest | Block | Bomb | Drop | Hermit | Foe;
+export type Entity = Npc | Good | Chest | Bomb | Drop | Hermit | Foe;
 
 export type OfType<E extends Entity, T extends E['type']> = Extract<E, { type: T }>;
 
 export type Handlers<E extends Entity, Args extends unknown[] = []> = {
   [T in E['type']]: (e: OfType<E, T>, ...args: Args) => void;
 };
-export type Handler<E extends Entity, Args extends unknown[] = []> = (e: E, ...args: Args) => void;
 
 export interface Target {
   dx: number;
@@ -182,7 +173,7 @@ export interface Works {
   onSwitch: boolean;
   pressed: boolean;
   onStair: boolean;
-  spit: number;
+  nextSpit: number;
   walked: number;
   spring: number;
   hinted: boolean;
@@ -193,7 +184,7 @@ export interface Bite {
   y: number;
 }
 
-export interface Spit {
+export interface ArmReturn {
   ticks: number;
   x: number;
   y: number;
@@ -210,7 +201,7 @@ export interface Theft {
   hitAt: number;
 }
 
-export type Changes = Record<string, string>;
+type Changes = Record<string, string>;
 
 export interface RoomPlace {
   rx: number;
@@ -219,7 +210,6 @@ export interface RoomPlace {
 
 export interface Room extends RoomPlace {
   changes: Changes;
-  shuttersMayClose: boolean;
 }
 
 export interface Slide {
@@ -279,7 +269,7 @@ export interface Game {
   overTicks: number;
   theft: Theft | null;
   bite: Bite | null;
-  spit: Spit | null;
+  armReturn: ArmReturn | null;
   works: Works;
   slide: Slide | null;
   fade: Fade | null;
@@ -287,7 +277,6 @@ export interface Game {
   wave: Wave | null;
   heldUp: SpriteName | null;
   settings: Settings | null;
-  pendingButton: 'A' | Item | null;
   shownButton: HTMLElement | null;
   hitStop: number;
   shake: number;
@@ -295,7 +284,6 @@ export interface Game {
   shots: Shot[];
   particles: Particle[];
   roomChanges: Changes;
-  shuttersMayClose: boolean;
   roomName: string;
   roomNameTicks: number;
 }

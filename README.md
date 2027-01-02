@@ -31,7 +31,7 @@ Small games and experiments, built together with AI.
    Only `title` and `description` are required. `hidden` (`true`) publishes the folder but leaves it off the landing page. `order` (a number) changes the position on the landing page, `site` publishes a subfolder in place of the whole project folder, and `versioned` lists published files and folders, each linked in `index.html`, that get a name which changes with their content, so that browsers never mix old and new ones.
 4. Optional: write it in TypeScript. With a `tsconfig.json` in the project, the build compiles `src/` to `js/`, and `src/` is not published. Import with the `.ts` ending, and add the project to `check` in `package.json`. [Tidebell](tidebell/tsconfig.json) is an example.
 5. Optional: add tests as `test/*.js`. Each one is a script that exits with 0 when it passes.
-6. Add a row to the table above.
+6. Add a row to the table above. A hidden project gets its row when it is released.
 
 Push to `main`. GitHub Actions runs all tests, builds the landing page and publishes the site. Pull requests are tested but not published.
 

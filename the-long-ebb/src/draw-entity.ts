@@ -1,4 +1,5 @@
 import { ctx, drawShadow, drawSprite, drawText, fillRect, GOLD } from './canvas.ts';
+import { dispatch } from './dispatch.ts';
 import { drawBoss } from './draw-gnawer.ts';
 import { textWidth } from './font.ts';
 import { HERMIT_FALL } from './hermit.ts';
@@ -6,7 +7,7 @@ import { FALL_TICKS } from './listener.ts';
 import { GOODS } from './shop.ts';
 import { INK, SPRITES, type SpriteName } from './sprites.ts';
 import { game } from './state.ts';
-import type { Bomb, Entity, Foe, Handler, Handlers, Hermit, Listener, Npc } from './types.ts';
+import type { Bomb, Entity, Foe, Handlers, Hermit, Listener, Npc } from './types.ts';
 
 const GONE_AFTER_FALL = 120;
 
@@ -32,7 +33,7 @@ const DRAW: Handlers<Entity> = {
     else if (e.kind === 'pim') drawHopscotch(e);
     else if (e.kind === 'dumpling') drawBaker(e);
     else if (e.kind === 'gull') drawGullInWindow(e);
-    else drawSprite(e.kind, e.x, e.y - (e.kind === 'shop' ? 0 : slowStep()));
+    else drawSprite(e.kind, e.x, e.y - slowStep());
   },
   good(e) {
     const price = String(GOODS[e.kind].price);
@@ -44,7 +45,6 @@ const DRAW: Handlers<Entity> = {
   chest(e) {
     if (!e.hidden) drawSprite(e.open ? 'chestO' : 'chest', e.x, e.y);
   },
-  block: e => drawSprite('block', e.x, e.y),
   bomb: e =>
     drawSprite('bomb', e.x, e.y - (e.timer < 40 && isFlashing(e) ? 1 : 0), {
       white: e.timer < 45 && isFlashing(e),
@@ -198,4 +198,4 @@ function drawScarf({ x, y }: Npc) {
   drawSprite(slowStep() ? 'scarf2' : 'scarf', x, y);
 }
 
-export const drawEntity = (e: Entity) => (DRAW[e.type] as Handler<Entity>)(e);
+export const drawEntity = (e: Entity) => dispatch<Entity, []>(DRAW, e);

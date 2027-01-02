@@ -40,22 +40,22 @@ function parseOr<T>(fallback: T, parse: () => T) {
   }
 }
 
-const lockedSlots = new Set<number>();
+const unreadableSlots = new Set<number>();
 
-export const isLocked = (slot: number) => lockedSlots.has(slot);
+export const isUnreadable = (slot: number) => unreadableSlots.has(slot);
 
 function readFile(slot: number) {
   const text = readText(SAVE_KEY + slot);
   if (!text) return null;
   const quest = parseOr(null, () => upgradeSave(JSON.parse(text)));
-  if (!quest && !writeText(BACKUP_KEY + slot, text)) lockedSlots.add(slot);
+  if (!quest && !writeText(BACKUP_KEY + slot, text)) unreadableSlots.add(slot);
   return quest;
 }
 
 export const files = Array.from({ length: FILE_COUNT }, (_, i) => readFile(i + 1));
 
 export function writeFile(slot: number, quest: Quest | null) {
-  if (isLocked(slot)) return;
+  if (isUnreadable(slot)) return;
   files[slot - 1] = structuredClone(quest);
   if (quest) writeText(SAVE_KEY + slot, JSON.stringify(quest));
   else removeText(SAVE_KEY + slot);
@@ -72,7 +72,7 @@ function findSlot(test: (file: Quest | null, slot: number) => boolean) {
 
 export const lastSlot = () => (files[prefs.slot - 1] ? prefs.slot : findSlot(file => !!file));
 
-export const freeSlot = () => findSlot((file, slot) => !file && !isLocked(slot));
+export const freeSlot = () => findSlot((file, slot) => !file && !isUnreadable(slot));
 
 const isLang = (name: string): name is Lang => Object.hasOwn(LANGS, name);
 

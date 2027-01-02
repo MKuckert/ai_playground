@@ -4,10 +4,7 @@ import { INK } from './sprites.ts';
 import { fill, type PlacedTile, stamp, type TilePainters } from './tile-kit.ts';
 import type { Tile } from './tiles.ts';
 
-const SMALL_LOCK = { face: '#c9783c', light: '#f4b070' };
-const GREAT_LOCK = { face: '#c83848', light: '#ff7c80' };
-
-const isWall = (tile: Tile) => tile === '#' || tile === 'X' || tile === undefined;
+const isWall = (tile: Tile) => tile === '#' || tile === undefined;
 
 export function drawFloor(t: PlacedTile) {
   const { theme, colors } = t;
@@ -26,10 +23,6 @@ export function drawFloor(t: PlacedTile) {
       }
       put(odd ? 4 : 9, 5, 2, 1, colors.floorShade);
       put(odd ? 11 : 3, 10, 1, 1, colors.floorShade);
-    } else if (theme === 'cave') {
-      put(3, 4, 3, 1, colors.floorShade);
-      put(10, 11, 2, 1, colors.floorShade);
-      put(12, 3, 1, 1, colors.floorShade);
     } else {
       put(0, 15, 16, 1, colors.floorShade);
       put(15, 0, 1, 16, colors.floorShade);
@@ -46,7 +39,7 @@ function drawWall(t: PlacedTile) {
   else drawWallTop(t);
 }
 
-function drawWallFace({ put, colors, theme, x }: PlacedTile) {
+function drawWallFace({ put, colors, theme }: PlacedTile) {
   fill(put, colors.wall);
   put(0, 0, 16, 2, colors.edge);
   if (theme === 'hush') {
@@ -58,25 +51,10 @@ function drawWallFace({ put, colors, theme, x }: PlacedTile) {
     put(0, 15, 16, 1, INK);
     return;
   }
-  if (theme === 'house') {
-    put(0, 12, 16, 4, colors.wallShade);
-    put(0, 15, 16, 1, INK);
-    put(4, 5, 1, 4, colors.wallShade);
-    put(12, 5, 1, 4, colors.wallShade);
-    return;
-  }
-  put(0, 8, 16, 1, colors.wallShade);
-  put(0, 14, 16, 2, INK);
-  put(5, 2, 1, 6, colors.wallShade);
-  put(13, 2, 1, 6, colors.wallShade);
-  put(1, 9, 1, 5, colors.wallShade);
-  put(9, 9, 1, 5, colors.wallShade);
-  put(6, 3, 5, 1, colors.edge);
-  if (theme === 'hollow' && x % 3 === 0) {
-    put(3, 2, 2, 7, '#7fd060');
-    put(5, 2, 2, 4, '#7fd060');
-    put(4, 9, 1, 2, '#7fd060');
-  }
+  put(0, 12, 16, 4, colors.wallShade);
+  put(0, 15, 16, 1, INK);
+  put(4, 5, 1, 4, colors.wallShade);
+  put(12, 5, 1, 4, colors.wallShade);
 }
 
 function drawWallTop({ put, colors, x, y, north, west, east }: PlacedTile) {
@@ -95,18 +73,6 @@ function drawWallTop({ put, colors, x, y, north, west, east }: PlacedTile) {
   }
   put(5, 5, 2, 2, colors.wallShade);
   put(11, 11, 2, 2, colors.wallShade);
-}
-
-function drawCrackedWall(t: PlacedTile) {
-  const { put, colors } = t;
-  drawWall(t);
-  put(4, 2, 1, 5, INK);
-  put(5, 6, 4, 1, INK);
-  put(8, 7, 1, 5, INK);
-  put(9, 11, 4, 1, INK);
-  put(11, 4, 1, 4, INK);
-  put(5, 11, 2, 1, INK);
-  put(5, 2, 1, 4, colors.edge);
 }
 
 function paintStuffedBell(put: Put) {
@@ -140,43 +106,6 @@ function drawStatue(t: PlacedTile) {
     put(3, 12, 10, 3, colors.wallShade);
     put(3, 12, 10, 1, colors.edge);
   });
-}
-
-const lockedDoor =
-  ({ face, light }: typeof SMALL_LOCK) =>
-  (t: PlacedTile) => {
-    const { put } = t;
-    if (t.open) return drawFloor(t);
-    fill(put, INK);
-    put(1, 1, 14, 14, face);
-    put(1, 1, 14, 2, light);
-    put(1, 8, 14, 1, INK);
-    put(4, 4, 8, 8, INK);
-    put(5, 5, 6, 6, '#ffd02e');
-    put(7, 6, 2, 2, INK);
-    put(7, 8, 1, 2, INK);
-  };
-
-function drawShutter(t: PlacedTile) {
-  const { put } = t;
-  if (t.open) return drawFloor(t);
-  fill(put, INK);
-  for (let i = 0; i < 4; i++) {
-    put(i * 4 + 1, 1, 2, 14, '#c0ccf0');
-    put(i * 4 + 2, 1, 1, 14, '#7884b8');
-  }
-  put(0, 5, 16, 1, INK);
-  put(0, 10, 16, 1, INK);
-}
-
-function drawPlate(t: PlacedTile) {
-  const { put } = t;
-  drawFloor(t);
-  put(2, 2, 12, 12, INK);
-  put(3, 3, 10, 10, t.open ? '#c86a28' : '#ff9c3c');
-  if (t.open) return;
-  put(3, 3, 10, 2, '#ffd49c');
-  put(6, 7, 4, 3, '#c83848');
 }
 
 function drawExit(t: PlacedTile) {
@@ -261,12 +190,7 @@ export const INDOOR_TILES: TilePainters = {
   a: drawAnvil,
   F: drawForge,
   '#': drawWall,
-  X: drawCrackedWall,
   n: drawStatue,
-  K: lockedDoor(SMALL_LOCK),
-  Z: lockedDoor(GREAT_LOCK),
-  C: drawShutter,
-  _: drawPlate,
   E: drawExit,
   q: drawShelf,
   t: drawTable,

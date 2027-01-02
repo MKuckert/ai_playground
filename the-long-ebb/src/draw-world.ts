@@ -2,7 +2,7 @@ import { camera } from './camera.ts';
 import { ctx, drawBox, drawSprite, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
 import { drawTheft } from './causeway.ts';
 import { drawEntity } from './draw-entity.ts';
-import { drawBite, drawSpit } from './draw-gnawer.ts';
+import { drawArmReturn, drawBite } from './draw-gnawer.ts';
 import { drawPlayer } from './draw-player.ts';
 import { textWidth } from './font.ts';
 import { ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
@@ -11,16 +11,7 @@ import { drawTile, type Roof } from './paint-tiles.ts';
 import { ROOM_NAME_TICKS } from './rooms.ts';
 import { INK, type SpriteName } from './sprites.ts';
 import { game, player } from './state.ts';
-import {
-  currentMap,
-  currentRoom,
-  currentRows,
-  isPlateDown,
-  roomHas,
-  roomSize,
-  shuttersOpen,
-  tileAt,
-} from './tiles.ts';
+import { currentMap, currentRoom, currentRows, roomHas, roomSize, tileAt } from './tiles.ts';
 import type { Entity, Particle, Room, Shot, Slide, Wave } from './types.ts';
 import { drawWreck } from './wreck.ts';
 
@@ -41,7 +32,7 @@ export function drawWorld() {
   ctx.translate(-x, -y);
   drawBodies();
   if (game.bite) drawBite(game.bite);
-  if (game.spit) drawSpit(game.spit);
+  if (game.armReturn) drawArmReturn(game.armReturn);
   ctx.translate(x, y);
   for (const roof of roofs) roof();
   ctx.translate(-x, -y);
@@ -77,8 +68,6 @@ function drawRoom(room: Room, left: number, top: number) {
   const roofs: Roof[] = [];
   const map = currentMap();
   const frame = Math.floor(game.tick / 22) % 3;
-  const open = roomHas('C', room) && shuttersOpen(room);
-  const plateDown = isPlateDown(room) || game.works.pressed;
   const at = (x: number, y: number) => tileAt(x, y, room.changes);
   const { cols, rows } = roomSize(room);
   for (let ty = 0; ty < rows; ty++)
@@ -97,7 +86,7 @@ function drawRoom(room: Room, left: number, top: number) {
         left: left + tx * TILE,
         top: top + ty * TILE,
         tide: tideAt(tx, ty),
-        open: tile === '_' ? plateDown : open,
+        open: game.works.pressed,
       });
       if (roof) roofs.push(roof);
     }

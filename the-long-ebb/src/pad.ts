@@ -1,5 +1,5 @@
+import { armIsBack } from './arm-return.ts';
 import { ARMS, firstArm, secondArm } from './arms.ts';
-import { armIsBack } from './spit.ts';
 import { game } from './state.ts';
 
 const BITE_EDGE = 'L37 41Q43 39 44 45Q50 48 45 52Q47 58 39 58Q40 63 34 62';

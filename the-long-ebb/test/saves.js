@@ -24,7 +24,7 @@ Object.defineProperty(globalThis, 'localStorage', {
   },
 });
 
-const { files, freeSlot, isLocked, writeFile } = await import('../src/save.ts');
+const { files, freeSlot, isUnreadable, writeFile } = await import('../src/save.ts');
 const [quest, newer, cutOff, damaged, sparse, unsaved] = files;
 
 check(quest?.shells === 42 && quest.max === 8 && quest.flags.elder === 1, 'a save lost progress');
@@ -39,9 +39,9 @@ for (const slot of [2, 3, 4]) {
     stored[`the-long-ebb-backup-${slot}`] === stored[`the-long-ebb-save-${slot}`],
     `no backup of file ${slot}`,
   );
-  check(!isLocked(slot), `file ${slot} is locked in spite of its backup`);
+  check(!isUnreadable(slot), `file ${slot} is locked in spite of its backup`);
 }
-check(isLocked(6), 'a save without a backup can be written over');
+check(isUnreadable(6), 'a save without a backup can be written over');
 for (const slot of [2, 3, 4]) writeFile(slot, newQuest());
 check(freeSlot() === null, `a locked file counts as free: ${freeSlot()}`);
 check(!('the-long-ebb-backup-1' in stored), 'backup of a save that loads');
@@ -76,6 +76,14 @@ check(kit(low) === wanted(6, 12, 3, 2, ['bell', 'bombs']), `low values: ${kit(lo
 check(wild?.time === 0 && wild.won && !odd?.won, 'time or finished mark wrong');
 const carried = questFrom(newQuest(), wild);
 check(carried.hp === 16 && carried.max === 16 && carried.flags.blamed === 1, 'hearts or blame not carried');
+for (const file of [wild, odd, low]) {
+  const got = questFrom(newQuest(), file);
+  const fresh = newQuest();
+  for (const key of ['max', 'shells', 'bombs', 'sword'])
+    check(got[key] === Math.max(fresh[key], file.kit[key]), `file ${file.slot}: ${key} is ${got[key]}`);
+  check(got.hp === got.max, `file ${file.slot}: ${got.hp} of ${got.max} half hearts`);
+  check(got.items.join() === fresh.items.join(), `file ${file.slot}: items ${got.items}`);
+}
 check(!('blamed' in questFrom(newQuest(), odd).flags), 'blamed without a finished game');
 check(JSON.stringify(stored) === before, 'reading Tidebell saves changed the storage');
 for (let slot = 1; slot <= 6; slot++) delete stored[`tidebell-save-${slot}`];

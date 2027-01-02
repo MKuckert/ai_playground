@@ -1,3 +1,4 @@
+import { updateArmReturn } from './arm-return.ts';
 import { Sound } from './audio.ts';
 import { updateCauseway, updateTheft } from './causeway.ts';
 import { updateDialog } from './dialog.ts';
@@ -11,7 +12,6 @@ import { openMenu, updateMenu } from './menu.ts';
 import { updatePlayer } from './player.ts';
 import { updateSlide } from './rooms.ts';
 import { openSettings, updateSettings } from './settings.ts';
-import { updateSpit } from './spit.ts';
 import { closeSettings, game, input } from './state.ts';
 import { updateTitle } from './title.ts';
 import { updateBite } from './works.ts';
@@ -46,7 +46,7 @@ function updatePlay() {
   if (game.wave) return updateWave(game.wave);
   if (game.theft) return updateTheft(game.theft);
   if (game.bite) return updateBite(game.bite);
-  if (game.spit) return updateSpit(game.spit);
+  if (game.armReturn) return updateArmReturn(game.armReturn);
   if (game.slide) return updateSlide(game.slide);
   if (input.hit.start) return openMenu();
   if (game.hitStop > 0) {

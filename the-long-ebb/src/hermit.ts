@@ -25,7 +25,7 @@ export const hideFromBell = () => {
   for (const e of game.entities) if (e.type === 'hermit') e.bell = HIDES_FROM_BELL;
 };
 
-export const hermitTile = (e: Hermit): Point => [
+const hermitTile = (e: Hermit): Point => [
   Math.round((e.x + e.dx * e.moving) / TILE),
   Math.round((e.y + e.dy * e.moving) / TILE),
 ];

@@ -74,22 +74,6 @@ const THEMES: Record<Theme, ThemeColors> = {
     wallShade: '#b8885c',
     edge: '#7a4a48',
   },
-  cave: {
-    floor: '#c49a78',
-    floorShade: '#a87e64',
-    top: '#3a2540',
-    wall: '#8a5f58',
-    wallShade: '#5f3f4c',
-    edge: '#e0bc94',
-  },
-  hollow: {
-    floor: '#a8c88a',
-    floorShade: '#86ac74',
-    top: '#143a3a',
-    wall: '#3f8a68',
-    wallShade: '#266050',
-    edge: '#b8e898',
-  },
   sluice: {
     floor: '#7f9a8e',
     floorShade: '#6a857c',
@@ -97,14 +81,6 @@ const THEMES: Record<Theme, ThemeColors> = {
     wall: '#47645e',
     wallShade: '#2c4442',
     edge: '#a8c8b8',
-  },
-  belfry: {
-    floor: '#a4b4e0',
-    floorShade: '#8494cc',
-    top: '#221c50',
-    wall: '#5a58ac',
-    wallShade: '#3c3a80',
-    edge: '#b8c8ff',
   },
 };
 
@@ -134,7 +110,7 @@ const tilePainter = ({ tile, theme }: PlacedTile) =>
 
 function drawLowHole({ put, colors, north, south }: PlacedTile): Roof {
   const { wall, wallShade, edge } = colors;
-  const crossesSideways = isOneOf('#XQRo', north) && isOneOf('#XQRo', south);
+  const crossesSideways = isOneOf('#QRo', north) && isOneOf('#QRo', south);
   fill(put, '#54495e');
   if (crossesSideways) {
     put(0, 12, 16, 4, wall);
@@ -158,8 +134,7 @@ function drawLowHole({ put, colors, north, south }: PlacedTile): Roof {
   };
 }
 
-const isWet = (tile: Tile, tide: number) =>
-  tile === 'W' || tile === '=' || tile === 'i' || (tile === '~' && !!tide);
+const isWet = (tile: Tile, tide: number) => tile === 'W' || tile === 'i' || (tile === '~' && !!tide);
 
 function paintShallows(put: Put, frame: number) {
   fill(put, COLORS.water);
@@ -180,15 +155,12 @@ function paintDeep(put: Put, frame: number) {
 }
 
 function drawWater(t: PlacedTile) {
-  const { tile, frame, tide, west, east } = t;
+  const { tile, frame, west, east } = t;
   const deep = tile === 'W' || t.theme === 'seabed' || (tile === 'i' && (west === 'W' || east === 'W'));
   if (deep) stamp(t, `deep${frame}`, (put: Put) => paintDeep(put, frame));
   else stamp(t, `water${frame}`, (put: Put) => paintShallows(put, frame));
   drawShore(t);
   if (tile === 'i') drawPost(t.put);
-  if (tile !== '=') return;
-  if (tide) drawFloatingLogs(t);
-  else drawSunkenLogs(t);
 }
 
 function drawShore({ put, frame, tide, theme, north, south, west, east }: PlacedTile) {
@@ -214,31 +186,12 @@ function drawShore({ put, frame, tide, theme, north, south, west, east }: Placed
   }
 }
 
-function drawFloatingLogs({ put, frame }: PlacedTile) {
-  const bob = frame % 2;
-  put(1, 1 + bob, 14, 14, INK);
-  for (let i = 0; i < 3; i++) {
-    const y = 2 + bob + i * 4;
-    put(2, y, 12, 3, '#c98a50');
-    put(2, y, 12, 1, '#f0bc80');
-    put(5 + i * 2, y + 1, 3, 1, '#8a5638');
-  }
-  put(3, 2 + bob, 1, 12, '#fff3d0');
-  put(12, 2 + bob, 1, 12, '#fff3d0');
-}
-
 function drawPost(put: Put) {
   put(5, 2, 6, 12, INK);
   put(6, 3, 4, 10, '#8a5638');
   put(6, 3, 1, 10, '#c98a50');
   put(5, 2, 6, 2, '#f0bc80');
   put(3, 13, 10, 1, COLORS.foam);
-}
-
-function drawSunkenLogs({ put }: PlacedTile) {
-  put(3, 4, 10, 2, '#24489a');
-  put(3, 8, 10, 2, '#24489a');
-  put(3, 12, 10, 1, '#24489a');
 }
 
 function drawFlats(t: PlacedTile) {

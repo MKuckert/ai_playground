@@ -77,8 +77,8 @@ run(async openPage => {
       bot.read();
       const done =
         room === 10
-          ? () => ebb.game.quest.rx === 11 && !ebb.game.fade && !ebb.game.spit
-          : () => !!ebb.game.quest.flags.gnawer && !ebb.game.spit;
+          ? () => ebb.game.quest.rx === 11 && !ebb.game.fade && !ebb.game.armReturn
+          : () => !!ebb.game.quest.flags.gnawer && !ebb.game.armReturn;
       return arena.fight(done);
     }, room);
     check(fight.won, `room ${room}: ${JSON.stringify(fight)}`);

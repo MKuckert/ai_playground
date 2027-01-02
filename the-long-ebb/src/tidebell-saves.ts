@@ -43,5 +43,15 @@ export const tidebellFiles = () =>
 
 export function questFrom(quest: Quest, { kit, won }: TidebellFile): Quest {
   const flags: Quest['flags'] = won ? { blamed: 1 } : {};
-  return { ...quest, ...kit, hp: kit.max, flags };
+  const max = Math.max(quest.max, kit.max);
+  return {
+    ...quest,
+    max,
+    hp: max,
+    shells: Math.max(quest.shells, kit.shells),
+    bombs: Math.max(quest.bombs, kit.bombs),
+    sword: Math.max(quest.sword, kit.sword),
+    items: [...new Set([...quest.items, ...kit.items])],
+    flags,
+  };
 }

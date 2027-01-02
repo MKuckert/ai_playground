@@ -9,6 +9,8 @@ Each entry starts with the project it belongs to.
 
 ### Added
 
+- Repository: `hidden` in `project.json` publishes a project without listing it on the landing page.
+- The Long Ebb 0.1: the unfinished successor of Tidebell, with a bigger screen, scrolling rooms and its first maps. Not listed on the landing page.
 - Repository: [PUBLIC_TEMPLATE](https://github.com/MKuckert/PUBLIC_TEMPLATE) with agent rules, skills, git hooks and CI checks.
 - Repository: a project with a `tsconfig.json` is compiled from TypeScript by the build and checked by `make check`. Needs Node 22.18.
 - Repository: `versioned` in `project.json` publishes files under names that change with their content.

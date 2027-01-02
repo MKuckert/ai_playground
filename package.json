@@ -7,7 +7,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "check": "biome check && tsc -p tidebell",
+    "check": "biome check && tsc -p tidebell && tsc -p the-long-ebb",
     "fix": "biome check --write",
     "build": "node tools/build.mjs",
     "test": "node tools/test.mjs",

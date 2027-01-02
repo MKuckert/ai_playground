@@ -1,8 +1,8 @@
-PROTOTYPE, throwaway: four rooms with the Listener, a blind enemy lured by the bell.
+PROTOTYPE, throwaway: five rooms with the Listener, a blind enemy lured by the bell.
 
 Question: is it fun to beat or dodge an enemy without a sword, only by luring it with the
 Tidebell into a pit, along a belt, and across the flats? The fourth room has two of them, kept apart
-by low holes that only Wren fits through. Part of the ideas in issue #8.
+by low holes that only Wren fits through, and the fifth adds a crab whose bubbles it hears. Part of the ideas in issue #8.
 Never merge this into Tidebell.
 
 Run it from the repository root, on the commit that adds this file:
@@ -16,7 +16,7 @@ The rooms, the belts and the Listener are in tidebell/src/listener.ts. It replac
 game, saves nothing, and breaks Tidebell's own tests.
 
 diff --git a/tidebell/index.html b/tidebell/index.html
-index b6d6b45..8ef118f 100644
+index b6d6b45..7024a09 100644
 --- a/tidebell/index.html
 +++ b/tidebell/index.html
 @@ -2,13 +2,10 @@
@@ -26,7 +26,7 @@ index b6d6b45..8ef118f 100644
 -<title>Tidebell</title>
 -<meta name="claude:search" content="Tidebell is a top-down action adventure game inspired by classic handheld adventures. The player walks an island screen by screen, fights with a sword, solves block and key puzzles in two dungeons, and rings a bell to raise or lower the tide. Pixel art in a yellow handheld with touch pad and one button per item; also plays with a keyboard.">
 +<title>Listener prototype</title>
-+<meta name="claude:search" content="A throwaway game prototype: four rooms of a pixel-art action adventure without a sword. A blind enemy with big ears walks to the last sound it heard, and the player lures it with a bell into pits, onto belts and across tidal flats. Shown in a yellow handheld with touch pad; also plays with a keyboard.">
++<meta name="claude:search" content="A throwaway game prototype: five rooms of a pixel-art action adventure without a sword. A blind enemy with big ears walks to the last sound it heard, and the player lures it with a bell into pits, onto belts and across tidal flats. Shown in a yellow handheld with touch pad; also plays with a keyboard.">
  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
  <meta name="description" content="A small pixel-art island adventure. Ring the bell, move the sea. Plays on phones and keyboards.">
 -<link rel="icon" href="icon.png">
@@ -70,7 +70,7 @@ index d523b79..724c66d 100644
  
  const OUTLINE = [
 diff --git a/tidebell/src/creatures.ts b/tidebell/src/creatures.ts
-index cb1c63a..fd4af4d 100644
+index cb1c63a..93b8e7f 100644
 --- a/tidebell/src/creatures.ts
 +++ b/tidebell/src/creatures.ts
 @@ -4,6 +4,7 @@ import { hurtPlayer } from './combat.ts';
@@ -89,17 +89,19 @@ index cb1c63a..fd4af4d 100644
    boss: { hp: 16, phase: 'wake', w: 40, h: 34, x: 60, y: 16 },
  };
  
-@@ -38,6 +40,9 @@ export function newCreature(type: Foe['type'], state: StartState) {
+@@ -38,6 +40,11 @@ export function newCreature(type: Foe['type'], state: StartState) {
      angle: 0,
      heading: 1,
      stunProof: 0,
 +    goal: [0, 0],
++    home: [0, 0],
++    pause: 0,
 +    twitch: 0,
 +    stuck: 0,
      vx: 0,
      vy: 0,
      vz: 0,
-@@ -159,6 +164,7 @@ const BEHAVIOR: Handlers<Foe, [Target]> = {
+@@ -159,6 +166,7 @@ const BEHAVIOR: Handlers<Foe, [Target]> = {
    bat,
    guard,
    boss: updateBoss,
@@ -107,7 +109,7 @@ index cb1c63a..fd4af4d 100644
  };
  
  export function updateFoe(e: Foe) {
-@@ -179,7 +185,8 @@ export function updateFoe(e: Foe) {
+@@ -179,7 +187,8 @@ export function updateFoe(e: Foe) {
  }
  
  function touchPlayer(e: Foe) {
@@ -204,6 +206,32 @@ index 5ec8ea6..197dc4a 100644
    for (const s of game.shots) drawSprite('bubble', s.x - 4, s.y - 4, { flip: (game.tick >> 3) % 2 === 1 });
    for (const p of game.particles) drawParticle(p);
    if (game.wave) drawWave(game.wave);
+diff --git a/tidebell/src/entities.ts b/tidebell/src/entities.ts
+index a53d3b1..af130dd 100644
+--- a/tidebell/src/entities.ts
++++ b/tidebell/src/entities.ts
+@@ -5,6 +5,7 @@ import { updateFoe } from './creatures.ts';
+ import { burst } from './effects.ts';
+ import { DIR8, overlap, TILE } from './grid.ts';
+ import { addPuffers, addShells, explode } from './items.ts';
++import { hear } from './listener.ts';
+ import { saveQuest } from './save.ts';
+ import { game, player } from './state.ts';
+ import { swordDirection } from './sword.ts';
+@@ -90,10 +91,13 @@ function updateShot(s: Shot) {
+   if (anyTile(s.x + 2, s.y + 2, 4, 4, stopsShot)) {
+     s.dead = true;
+     burst(s.x + 4, s.y + 4, '#7cc0fa', 4);
++    Sound.fx('clink');
++    hear(s.x + 4, s.y + 4);
+   }
+   if (s.dead || player.z >= 8 || !overlap(player.x + 4, player.y + 4, 8, 10, s.x + 1, s.y + 1, 6, 6)) return;
+   s.dead = true;
+   hurtPlayer(1, s.x + 4, s.y + 4);
++  hear(s.x + 4, s.y + 4);
+ }
+ 
+ const foesLeft = () => game.entities.some(e => e.foe);
 diff --git a/tidebell/src/foe-moves.ts b/tidebell/src/foe-moves.ts
 index 3d58bf6..30ad42e 100644
 --- a/tidebell/src/foe-moves.ts
@@ -333,10 +361,10 @@ index 0881061..ead2422 100644
  
 diff --git a/tidebell/src/listener.ts b/tidebell/src/listener.ts
 new file mode 100644
-index 0000000..a232a95
+index 0000000..8c589b9
 --- /dev/null
 +++ b/tidebell/src/listener.ts
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,247 @@
 +// PROTOTYPE, throwaway. Question: is luring a blind enemy with the bell fun without a sword?
 +import { Sound } from './audio.ts';
 +import { ctx, drawShadow, drawSprite, fillRect } from './canvas.ts';
@@ -353,16 +381,19 @@ index 0000000..a232a95
 +import { SPRITES } from './sprites.ts';
 +import { game, player } from './state.ts';
 +import { roomTile } from './tiles.ts';
-+import type { Listener } from './types.ts';
++import type { Listener, Point } from './types.ts';
 +import { MAPS } from './world.ts';
 +
 +const WALK_SPEED = 1;
 +const BELT_SPEED = 0.6;
 +const FALL_TICKS = 40;
++const SEARCH_TICKS = 360;
++const SEARCH_SPEED = 0.45;
++const SEARCH_REACH = 26;
 +const GIVES_UP_AFTER = 60;
 +const TWITCH_TICKS = 24;
 +
-+// ^ hole that only Wren fits through   # wall   . floor   O pit   ~ flats   < > belts   L Listener   S start   G goal
++// ^ hole that only Wren fits through   # wall   . floor   O pit   ~ flats   < > belts   L Listener   C crab   S start   G goal
 +export const ROOMS = [
 +  {
 +    tide: 0,
@@ -387,6 +418,11 @@ index 0000000..a232a95
 +    hint: ['Two of them, and both hear every ring.', 'Wren fits through the low holes. Those ears do not.'],
 +    rows: `############ #....#...G.# #....####L## #...L^.....# #....#~~~~~# #.OO.#~~~~~# #....#.....# #^########## #....S.....# ############`,
 +  },
++  {
++    tide: 0,
++    hint: ['A crab! And someone who listens in.', 'Mind where its bubbles burst.'],
++    rows: `############ #....#..G..# #....####L## #..........# #..OO..C...# #..OO......# #.......n..# #..n.......# #.....S....# ############`,
++  },
 +].map(r => ({ ...r, rows: r.rows.split(' ') }));
 +
 +export const proto = { room: 0, rings: 0, falls: 0 };
@@ -402,15 +438,47 @@ index 0000000..a232a95
 +export const listeners = () =>
 +  rows().flatMap((row, ty) =>
 +    [...row].flatMap((tile, tx) =>
-+      tile === 'L' ? [newCreature('listener', { x: tx * TILE, y: ty * TILE, timer: 0 })] : [],
++      tile === 'L' || tile === 'C'
++        ? [newCreature(tile === 'L' ? 'listener' : 'crab', { x: tx * TILE, y: ty * TILE, timer: 60 })]
++        : [],
 +    ),
 +  );
 +
 +export function hearBell(x: number, y: number) {
 +  proto.rings++;
++  hear(x, y);
++}
++
++export function hear(x: number, y: number) {
 +  for (const e of game.entities)
 +    if (e.type === 'listener' && !e.dead && e.phase !== 'fall')
 +      Object.assign(e, { phase: 'walk', goal: [x - 8, y - 8], timer: 0, twitch: TWITCH_TICKS, stuck: 0 });
++}
++
++const nextPoint = ([x, y]: Point): Point => {
++  const angle = Math.random() * Math.PI * 2;
++  const reach = SEARCH_REACH * (0.5 + Math.random() / 2);
++  return [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach];
++};
++
++const startSearch = (e: Listener) =>
++  Object.assign(e, { phase: 'search', home: [e.x, e.y], goal: [e.x, e.y], timer: SEARCH_TICKS, pause: 25 });
++
++// Feels its way around the sound. It never walks into danger by itself, only when lured.
++function search(e: Listener) {
++  if (e.timer <= 0) e.phase = 'listen';
++  if (e.pause > 0) {
++    e.pause--;
++    return;
++  }
++  const [dx, dy] = [e.goal[0] - e.x, e.goal[1] - e.y];
++  const distance = Math.hypot(dx, dy);
++  const [stepX, stepY] = [dx / (distance || 1), dy / (distance || 1)];
++  const ahead = markAt(e.x + 8 + stepX * 8, e.y + 11 + stepY * 6);
++  const risky = 'O<>~'.includes(ahead) && ahead !== markAt(e.x + 8, e.y + 11);
++  if (distance >= 1 && !risky && moveFoe(e, stepX * SEARCH_SPEED, stepY * SEARCH_SPEED)) return;
++  e.goal = nextPoint(e.home);
++  e.pause = 15 + Math.floor(Math.random() * 30);
 +}
 +
 +export function updateListener(e: Listener) {
@@ -423,11 +491,11 @@ index 0000000..a232a95
 +  else if (e.phase === 'walk') {
 +    const [dx, dy] = [e.goal[0] - e.x, e.goal[1] - e.y];
 +    const distance = Math.hypot(dx, dy);
-+    if (distance < 1) e.phase = 'listen';
++    if (distance < 1) startSearch(e);
 +    else moveFoe(e, (dx / distance) * WALK_SPEED, (dy / distance) * WALK_SPEED);
 +    e.stuck = Math.hypot(e.x - oldX, e.y - oldY) < 0.05 ? e.stuck + 1 : 0;
-+    if (e.stuck > GIVES_UP_AFTER) e.phase = 'listen';
-+  }
++    if (e.stuck > GIVES_UP_AFTER) startSearch(e);
++  } else if (e.phase === 'search') search(e);
 +  moveFoe(e, beltAt(e.x + 8, e.y + 11) * BELT_SPEED, 0);
 +  if (roomTile(Math.floor((e.x + 8) / TILE), Math.floor((e.y + 11) / TILE)) !== 'O') return;
 +  Object.assign(e, { phase: 'fall', timer: FALL_TICKS });
@@ -456,7 +524,7 @@ index 0000000..a232a95
 +export function loadRoom() {
 +  releaseAll();
 +  const { tide, hint } = ROOMS[proto.room];
-+  MAPS.wreck.rooms['0,0'] = rows().map(row => row.replace(/[<>LSG^]/g, '.'));
++  MAPS.wreck.rooms['0,0'] = rows().map(row => row.replace(/[<>LCSG^]/g, '.'));
 +  const ty = rows().findIndex(row => row.includes('S'));
 +  const at = { x: rows()[ty].indexOf('S') * TILE, y: ty * TILE - 3, tide };
 +  proto.rings = 0;
@@ -489,9 +557,12 @@ index 0000000..a232a95
 +    return;
 +  }
 +  drawShadow(e.x + 8, e.y + 15, 10);
-+  const walks = e.phase === 'walk' && !e.twitch;
++  const turns = e.phase === 'search' ? e.pause > 0 : e.phase === 'listen' && (game.tick + e.x) % 240 < 60;
++  const walks = e.phase !== 'listen' && !e.twitch && !turns;
 +  const lift = e.twitch ? 2 : walks ? (game.tick >> 3) % 2 : 0;
-+  drawSprite('listener', e.x, e.y - lift);
++  drawSprite(turns && !e.twitch ? 'listenerSide' : 'listener', e.x, e.y - lift, {
++    flip: (game.tick >> 4) % 2 === 1,
++  });
 +  if (!e.twitch) return;
 +  fillRect(e.x + 6, e.y - 11, 4, 8, '#1b1233');
 +  fillRect(e.x + 7, e.y - 10, 2, 4, '#ffe45c');
@@ -690,7 +761,7 @@ index cc1a4da..c199c7d 100644
  function parseOr<T>(fallback: T, parse: () => T) {
    try {
 diff --git a/tidebell/src/sprites.ts b/tidebell/src/sprites.ts
-index 8b311d3..50bd449 100644
+index 8b311d3..a8fd31a 100644
 --- a/tidebell/src/sprites.ts
 +++ b/tidebell/src/sprites.ts
 @@ -9,6 +9,7 @@ const PALETTES: Record<string, Record<string, string>> = {
@@ -701,13 +772,17 @@ index 8b311d3..50bd449 100644
    elder: { k: INK, h: '#f3f0ff', s: '#ffd0a0', c: '#7848a8', b: '#f3f0ff' },
    kid: { k: INK, h: '#d8602c', s: '#ffd9b0', c: '#38a878', b: '#ffd9b0' },
    fisher: { k: INK, h: '#3a5ab0', s: '#c98a5c', c: '#e8e0d0', b: '#4a2e2a' },
-@@ -82,6 +83,10 @@ const PIXELS = {
+@@ -82,6 +83,14 @@ const PIXELS = {
      'guard',
      '....kkkk ...kggll ..kgggll ..kggggg ..kgkkkk ..kgkekk ..kgkkkk .kkkgggg klgkkkkk kggkglgg kggkgggg .kkkkkkk ...kgggg ...kggkk ..kgggk. ..kkkkk.',
    ],
 +  listener: [
 +    'listener',
 +    'kkk..... kpgk.... kppgk... kpppgk.. .kppgkkk .kkpgggg ..kkgggg ..kggggl ..kgkkgg ..kggggg ..kggggk ...kgggg ...kglll ..kgglll ..kggkkk ..kkk...',
++  ],
++  listenerSide: [
++    'listener',
++    'kkk..........kkk kpgk........kgpk kppgk......kgppk kpppgk....kgpppk .kppgkkkkkkgppk. .kkpggggggggpkk. ..kkggggggggkk.. ..kgglllgggggk.. ..kkkggggkkggk.. ..kggggggggggk.. ..kggkkggggggk.. ...kggggggggk... ...kgllllgggk... ..kggllllllggk.. ..kggkkkkkkggk.. ..kkk......kkk..',
 +  ],
    npc: [
      'kid',
@@ -732,17 +807,19 @@ index 1b09da2..61e25b2 100644
 +// PROTOTYPE: for the bot that plays every room .
 +Object.assign(window, { proto: { ...listenerModule } });
 diff --git a/tidebell/src/types.ts b/tidebell/src/types.ts
-index 5d6c6dd..5b6583d 100644
+index 5d6c6dd..e1dcb57 100644
 --- a/tidebell/src/types.ts
 +++ b/tidebell/src/types.ts
-@@ -113,7 +113,15 @@ export interface Boss extends FoeState {
+@@ -113,7 +113,17 @@ export interface Boss extends FoeState {
    stunProof: number;
  }
  
 -export type Foe = Slime | Mother | Crab | Bat | Guard | Boss;
 +export interface Listener extends FoeState {
 +  type: 'listener';
-+  phase: 'listen' | 'walk' | 'fall';
++  phase: 'listen' | 'walk' | 'search' | 'fall';
++  home: Point;
++  pause: number;
 +  goal: Point;
 +  twitch: number;
 +  stuck: number;

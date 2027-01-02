@@ -41,7 +41,8 @@ const WIDTH_LIMITS = [
   ],
 ];
 const LONGEST_VALUES = { n: 6 };
-const MAP_HINT = /^(Follow the posts|Find Ma|Follow Ma|Ma took|Ask Elder|Ma is not back)/;
+const MAP_HINT =
+  /^(Follow the posts|Find Ma|Follow Ma|Ma took|Ask Elder|Ma is not back|Go east|Ma is waiting)/;
 
 const withoutComments = code => code.replace(/(^|\s)\/\/.*$/gm, '').replace(/\/\*.*?\*\//gs, '');
 
@@ -81,7 +82,7 @@ function checkFit(lang) {
   for (const n of placeNames)
     check(textWidth(`${tr(n)} C4`) + textWidth('99:59') <= 162, `${lang}: map heading too wide: ${n}`);
   const hints = sentences.filter(s => MAP_HINT.test(s));
-  check(hints.length === 7, `found ${hints.length} of 7 map hints`);
+  check(hints.length === 9, `found ${hints.length} of 9 map hints`);
   for (const s of hints)
     check(wrapText(tr(s), DIALOG_WIDTH).length <= 4, `${lang}: map hint over 4 lines: ${s}`);
 }

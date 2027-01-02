@@ -11,6 +11,8 @@ export const newWorks = (): Works => ({
   onStair: false,
   spit: SPIT_EVERY,
   walked: 0,
+  spring: 0,
+  hinted: false,
 });
 
 export const game: Game = {
@@ -22,6 +24,7 @@ export const game: Game = {
   overTicks: 0,
   theft: null,
   bite: null,
+  spit: null,
   works: newWorks(),
   slide: null,
   fade: null,

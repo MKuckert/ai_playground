@@ -160,6 +160,7 @@ export const SLUICE_TILES: TilePainters = {
   C: drawShutter,
   _: drawPlate,
   '%': drawSwitch,
+  l: drawSwitch,
   G: drawStair,
   '<': drawBelt,
   '^': drawBelt,

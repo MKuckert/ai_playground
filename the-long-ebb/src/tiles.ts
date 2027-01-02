@@ -1,4 +1,4 @@
-import { quarters } from './arms.ts';
+import { quarters, SECOND_ARENA } from './arms.ts';
 import { overlap, ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
 import { sluiceRows } from './puzzles.ts';
 import { game, player } from './state.ts';
@@ -8,7 +8,7 @@ import { type IslandMap, MAPS } from './world.ts';
 // undefined: outside the island.
 export type Tile = string | undefined;
 
-const SOLID = 'TPRWrhwSfnNQBXKZbq#teig';
+const SOLID = 'TPRWrhwSfnNQBXKZbq#teiglaF';
 const SOLID_FOR_FOES = 'ODdEo';
 
 export const isOneOf = (tiles: string, tile: Tile) => tile !== undefined && tiles.includes(tile);
@@ -29,7 +29,9 @@ export const currentRoom = (): Room => ({
 // The rooms of the Sluiceworks are turned to match the missing arm.
 export const roomRows = (rx: number, ry: number) => {
   if (game.quest.map !== 'sluice') return currentMap().rooms[`${rx},${ry}`];
-  return ry ? undefined : sluiceRows(rx, quarters());
+  // The second arena gets its stair once the Gnawer is beaten; the first never has one.
+  const stair = rx !== 10 && (rx !== SECOND_ARENA || !!game.quest.flags.gnawer);
+  return ry ? undefined : sluiceRows(rx, quarters(rx), stair);
 };
 
 // The fields of the room around a field: one of them, or the joined ones.

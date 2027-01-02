@@ -1,5 +1,5 @@
 import { Sound } from './audio.ts';
-import { hurtPlayer } from './combat.ts';
+import { hitFoe, hurtPlayer } from './combat.ts';
 import { updateFoe } from './creatures.ts';
 import { burst } from './effects.ts';
 import { DIR8, overlap, TILE } from './grid.ts';
@@ -23,7 +23,7 @@ import {
   roomTile,
   type Tile,
 } from './tiles.ts';
-import type { Chest, Drop, Entity, Handler, Handlers, Shot } from './types.ts';
+import type { Chest, Drop, Entity, Foe, Handler, Handlers, Shot } from './types.ts';
 
 const COLLECT: Record<Drop['kind'], () => void> = {
   heart() {
@@ -101,6 +101,7 @@ function updateShot(s: Shot) {
     burst(s.x + 4, s.y + 4, '#7cc0fa', 4);
     hear(s.x + 4, s.y + 4);
   }
+  if (s.back) return hitByShot(s);
   if (s.dead || player.z >= 8 || !overlap(player.x + 4, player.y + 4, 8, 10, s.x + 1, s.y + 1, 6, 6)) return;
   s.dead = true;
   hear(s.x + 4, s.y + 4);
@@ -108,6 +109,19 @@ function updateShot(s: Shot) {
   // Thrown back straight along the lane.
   pullToLane(TILE / 2);
   hurtPlayer(1, player.x + 8 - Math.sign(s.vx) * 8, player.y + 8 - Math.sign(s.vy) * 8);
+}
+
+function hitByShot(s: Shot) {
+  if (s.dead) return;
+  const foe = game.entities.find(
+    (e): e is Foe =>
+      !!e.foe && !e.dead && overlap(s.x + 1, s.y + 1, 6, 6, e.x + 2, e.y + 3 - e.z, e.w - 4, e.h - 5),
+  );
+  if (!foe) return;
+  s.dead = true;
+  hear(s.x + 4, s.y + 4);
+  // No sword in it: a guard cannot block it.
+  hitFoe(foe, 2, s.x + 4 - s.vx, s.y + 4 - s.vy, 'bomb');
 }
 
 const foesLeft = () => game.entities.some(e => e.foe);

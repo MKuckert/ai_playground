@@ -53,8 +53,6 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     Lighthouse: 'Leuchtturm',
     'The paint has washed off.': 'Die Farbe ist abgewaschen.',
     "You got your mother's sea sword!": 'Du hast Mutters Seeschwert!',
-    'The hand can swing it now. Hold the button, then let go, to spin.':
-      'Die Hand schwingt es. Halten und loslassen: Wirbel!',
     'You got the TIDEBELL!': 'Du hast die GEZEITENGLOCKE!',
     'This button rings it. The sea will fall, or rise again. Try it now!':
       'Dieser Knopf läutet sie. Das Meer sinkt oder steigt. Probier es aus!',
@@ -142,7 +140,8 @@ export const TEXT: Record<Lang, Record<string, string>> = {
       'Das Seetor kracht hinter dir zu. Dahinter steht das ganze Meer.',
     'Find Ma. She came to help at the sea wall.': 'Finde Ma. Sie wollte an der Seemauer helfen.',
     "Follow Ma's road south, off the beach.": 'Folge Mas Weg vom Strand nach Süden.',
-    'Ma took the road south. It starts at the beach.': 'Ma ist auf dem Weg nach Süden. Er beginnt am Strand.',
+    'Ma took the road south. It starts at the beach.':
+      'Ma hat den Weg nach Süden genommen. Er beginnt am Strand.',
     'Ask Elder Odd next door about that road.': 'Frag den Ältesten Odd nebenan nach dem Weg.',
     'Ma is not back. Look around at home.': 'Ma ist nicht zurück. Sieh dich zu Hause um.',
     'Follow the posts south.': 'Folge den Pfosten nach Süden.',
@@ -208,8 +207,49 @@ export const TEXT: Record<Lang, Record<string, string>> = {
       'HINWEIS: Der kurze Weg ist außer Betrieb. Der andere kurze Weg auch.',
     'NOTICE: Everything at once. Good luck has been removed for repairs.':
       'HINWEIS: Alles auf einmal. Das Glück ist zur Reparatur.',
-    'NOTICE: The lower works are closed. Something down there is still chewing.':
-      'HINWEIS: Das untere Werk ist gesperrt. Da unten kaut noch etwas.',
+    'The hand can swing it now. Hold the button, then let go, to spin. The spin sends shots back.':
+      'Die Hand schwingt es. Halten und loslassen: Wirbel! Der Wirbel schickt Geschosse zurück.',
+    'NOTICE: Something is chewing the works. Do not feed it any more of yourself.':
+      'HINWEIS: Etwas kaut am Werk. Bitte nicht mit weiteren Körperteilen füttern.',
+    'NOTICE: Stand on a belt before a post. Step aside when it grinds. Then pull the lever on the wall.':
+      'HINWEIS: Aufs Band vor einen Pfosten stellen. Knirscht es: ausweichen. Dann den Hebel an der Wand ziehen.',
+    'NOTICE: Repairs complete. Tape is not covered by the warranty.':
+      'HINWEIS: Reparatur beendet. Klebeband fällt nicht unter die Garantie.',
+    'Mended. Mostly.': 'Geflickt. Größtenteils.',
+    "Ma's Smithy": 'Mas Schmiede',
+    'There you are, Wren. You look chewed.': 'Da bist du ja, Wren. Du siehst angekaut aus.',
+    'Me too. I hid in the pipe room. We will not speak of it.':
+      'Ich auch. Ich saß im Rohrkeller. Darüber reden wir nicht.',
+    'The sea washed something up here in Hush. I put it back together.':
+      'Das Meer hat in Hush etwas angespült. Ich habe es wieder zusammengesetzt.',
+    'The town says you did it, with that bell. They are right, and they are wrong.':
+      'Die Stadt sagt, du warst das mit der Glocke. Sie haben recht, und sie haben unrecht.',
+    'Wren. That bell you hung back. It did something.':
+      'Wren. Die Glocke, die du aufgehängt hast. Die hat etwas getan.',
+    'Listen to the sea. In. Out. The tide is breath.': 'Hör dem Meer zu. Ein. Aus. Die Gezeiten sind Atem.',
+    'Something very big sleeps below the sea wall.': 'Unter der Seemauer schläft etwas sehr Großes.',
+    'The crab with the bell for a hat kept it quiet. You took its hat and hung it up.':
+      'Der Krebs mit der Glocke als Hut hielt es ruhig. Du hast ihm den Hut genommen und aufgehängt.',
+    'Now it is waking. It has to be played back to sleep. Not fought. Played.':
+      'Jetzt wacht es auf. Man muss es wieder in den Schlaf spielen. Nicht bekämpfen. Spielen.',
+    'I will be at my smithy. East of here, where the ground is dry at low water, a ship lies.':
+      'Ich bin in meiner Schmiede. Im Osten, wo bei Ebbe der Grund trocken ist, liegt ein Schiff.',
+    'A spin sends their spit back at them. Hold the hand, then let go.':
+      'Ein Wirbel schickt ihre Spucke zurück. Hand halten und loslassen.',
+    'East, at low water, there is a ship. Ring first, then walk.':
+      'Im Osten liegt bei Ebbe ein Schiff. Erst läuten, dann laufen.',
+    'Your mama came back. She walks very quietly for a big one.':
+      'Deine Mama ist wieder da. Für eine Große läuft sie sehr leise.',
+    'Your ma is back. I baked for her. Silently. The other half is yours.':
+      'Deine Ma ist zurück. Ich habe für sie gebacken. Lautlos. Die andere Hälfte ist deine.',
+    'Your ma says the sea is breathing. I have stopped asking questions.':
+      'Deine Ma sagt, das Meer atmet. Ich stelle keine Fragen mehr.',
+    'Played to sleep, your ma says. I cast bells once. I may remember a tune.':
+      'In den Schlaf spielen, sagt deine Ma. Ich habe mal Glocken gegossen. Vielleicht weiß ich noch ein Lied.',
+    'She came back! I whispered hooray. Twice.': 'Sie ist zurück! Ich habe Hurra geflüstert. Zweimal.',
+    'Go east: at low water, a ship lies on dry ground.':
+      'Geh nach Osten: Bei Ebbe liegt dort ein Schiff im Trockenen.',
+    'Ma is waiting outside the sluice door.': 'Ma wartet vor dem Schleusentor.',
   },
 };
 

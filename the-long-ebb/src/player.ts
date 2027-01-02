@@ -31,8 +31,8 @@ import {
   toIsland,
 } from './tiles.ts';
 import type { Block, Direction, Hermit, Point } from './types.ts';
-import { enterSluice, restartRoom, tileAtFeet, updateWorks } from './works.ts';
-import { DOORS, EXITS, MAPS, SIGNS } from './world.ts';
+import { backToStart, enterSluice, restartRoom, tileAtFeet, updateWorks } from './works.ts';
+import { DOORS, EXITS, MAPS, SHUT, SIGNS } from './world.ts';
 
 const VILLAGE_SQUARE: Quest['ret'] & {} = ['north', 0, 0, 88, 79];
 
@@ -56,7 +56,9 @@ export function updatePlayer() {
 function climbOut() {
   player.fall--;
   if (player.fall) return;
-  if (game.quest.map === 'sluice') return restartRoom();
+  // The Gnawer keeps its bruises while Wren climbs out of a pit.
+  if (game.quest.map === 'sluice')
+    return game.entities.some(e => e.type === 'gnawer') ? backToStart() : restartRoom();
   [player.x, player.y] = player.entry;
   player.safe = 0;
   if (playerBlocked(player.x, player.y)) turnTide();
@@ -236,7 +238,7 @@ function useDoorway() {
   const [tx, ty] = tileUnderfoot();
   const tile = roomTile(tx, ty);
   const door = isOneOf('Dd', tile) && !player.z && (`${quest.map}:${toIsland(tx, ty)}` as const);
-  if (door && !DOORS[door] && SIGNS[door]) {
+  if (door && (!DOORS[door] || SHUT[door]?.(quest.flags)) && SIGNS[door]) {
     // Shut: Wren reads why, back on the doorstep.
     player.y = ty * TILE + 5;
     say(SIGNS[door]);

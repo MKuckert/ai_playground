@@ -1,8 +1,13 @@
+import { Sound } from './audio.ts';
 import { say } from './dialog.ts';
+import { startFade } from './fade.ts';
+import { give } from './finds.ts';
+import { saveQuest } from './save.ts';
 import { game } from './state.ts';
 import type { Npc, Person } from './types.ts';
 
 const PEOPLE: Record<Person, () => void> = {
+  ma: () => (game.quest.map === 'smithy' ? advise() : meetMa()),
   note: () => {
     game.quest.flags.note = 1;
     say([
@@ -30,26 +35,81 @@ const PEOPLE: Record<Person, () => void> = {
   warden: () => (game.quest.map === 'warden' ? warden() : greet()),
   shop: () => say('Welcome! Step up to the counter and use the hand on the thing you want.'),
   pim: () =>
+    after('Your mama came back. She walks very quietly for a big one.') ||
     whisper('You rang it. Mama says. I am not to look at you.', [
       'Shh. I am at five. You can hop too, if you land like snow.',
       'If you land like a person, they come.',
     ]),
   dumpling: () =>
+    after('Your ma is back. I baked for her. Silently. The other half is yours.') ||
     whisper('So you are the bell one. I have no bread for you. Well. Half.', [
       'I knead. I never knock. One good knock on a loaf and we have company.',
       'Your ma ate standing up. Quietly. I liked her.',
     ]),
   keeper: () =>
+    after('Your ma says the sea is breathing. I have stopped asking questions.') ||
     whisper('I had a quiet house until somebody rang. I will whisper this once.', [
       'Welcome to the Hushed Kettle. The kettle has not sung in years.',
       'We take it off before it gets ideas.',
     ]),
   caster: () =>
+    after('Played to sleep, your ma says. I cast bells once. I may remember a tune.') ||
     whisper('Bell child. I can hear what you did. So can they.', [
       'I cast bells, once. Listen. A Listener runs to a bell. Straight to it, whatever lies between.',
       'And a pit does not care who falls in.',
     ]),
 };
+
+// Once Ma is back, some have something else to say. Gives back whether this was it.
+function after(line: string) {
+  if (!game.quest.flags.ma) return false;
+  say(line);
+  return true;
+}
+
+function meetMa() {
+  // The sword is hers already if the file was closed in the middle of the talk.
+  if (game.quest.sword) return tellTwist();
+  say(
+    [
+      'There you are, Wren. You look chewed.',
+      'Me too. I hid in the pipe room. We will not speak of it.',
+      'The sea washed something up here in Hush. I put it back together.',
+    ],
+    { onClose: () => give('sword', undefined, tellTwist) },
+  );
+}
+
+function tellTwist() {
+  say(
+    [
+      game.quest.flags.blamed
+        ? 'The town says you did it, with that bell. They are right, and they are wrong.'
+        : 'Wren. That bell you hung back. It did something.',
+      'Listen to the sea. In. Out. The tide is breath.',
+      'Something very big sleeps below the sea wall.',
+      'The crab with the bell for a hat kept it quiet. You took its hat and hung it up.',
+      'Now it is waking. It has to be played back to sleep. Not fought. Played.',
+      'I will be at my smithy. East of here, where the ground is dry at low water, a ship lies.',
+    ],
+    { onClose: maLeaves },
+  );
+}
+
+function maLeaves() {
+  game.quest.flags.ma = 1;
+  saveQuest();
+  Sound.fx('door');
+  startFade(() => {
+    game.entities = game.entities.filter(e => !(e.type === 'npc' && e.kind === 'ma'));
+  });
+}
+
+const advise = () =>
+  say([
+    'A spin sends their spit back at them. Hold the hand, then let go.',
+    'East, at low water, there is a ship. Ring first, then walk.',
+  ]);
 
 // Those who know who rang open with that.
 function whisper(blame: string, pages: string[]) {
@@ -57,6 +117,7 @@ function whisper(blame: string, pages: string[]) {
 }
 
 function warden() {
+  if (after('She came back! I whispered hooray. Twice.')) return;
   say([
     'Home. Here I can whisper at full volume.',
     'Your ma walked to the Sluiceworks, west of town. To mend the belts that hold the sea back.',
@@ -65,8 +126,13 @@ function warden() {
 }
 
 // The warden minds the gate for the first talk, and is at home ever after.
-export const isAway = (person: Person) =>
-  person === 'warden' && (game.quest.map === 'warden') !== !!game.quest.flags.warden;
+export function isAway(person: Person) {
+  const { map, flags } = game.quest;
+  if (person === 'warden') return (map === 'warden') !== !!flags.warden;
+  // Ma waits by the sluice door until she has had her say, and is at her smithy ever after.
+  if (person === 'ma') return map === 'smithy' ? !flags.ma : !flags.gnawer || !!flags.ma;
+  return false;
+}
 
 export function greet() {
   const pages = [
@@ -93,6 +159,8 @@ function northObjective() {
 
 export function objective() {
   if (game.quest.map === 'causeway') return 'Follow the posts south.';
+  if (game.quest.flags.ma) return 'Go east: at low water, a ship lies on dry ground.';
+  if (game.quest.flags.gnawer) return 'Ma is waiting outside the sluice door.';
   if (game.quest.map === 'sluice') return 'Take the stairs down, after Ma.';
   if (['home', 'elder', 'north'].includes(game.quest.map)) return northObjective();
   if (game.quest.flags.warden) return 'Find Ma at the Sluiceworks, west of the town.';

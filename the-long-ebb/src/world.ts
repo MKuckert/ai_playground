@@ -149,13 +149,25 @@ const ALL_MAPS = {
       ),
     },
   },
+  smithy: {
+    theme: 'house',
+    song: 'home',
+    name: "Ma's Smithy",
+    w: 1,
+    h: 1,
+    rooms: {
+      '0,0': room(
+        `############ #qq....FF..# #..........# #..........# #.......a..# #.tt.......# #..........# #........n.# #..........# #####EE#####`,
+      ),
+    },
+  },
   // One room to each field, built from the tables in puzzles.ts.
   sluice: {
     theme: 'sluice',
     song: 'sluice',
     name: 'The Sluiceworks',
     dungeon: true,
-    w: 11,
+    w: 12,
     h: 1,
     rooms: {},
   },
@@ -180,6 +192,13 @@ export const DOORS: Record<string, MapId> = {
   'south:33,12': 'inn',
   'south:21,12': 'ropery',
   'south:2,11': 'sluice',
+  'south:45,12': 'smithy',
+};
+
+// Doors that the story shuts for good, or only opens later. Their sign says why.
+export const SHUT: Record<string, (flags: Record<string, number>) => boolean> = {
+  'south:2,11': flags => !!flags.gnawer,
+  'south:45,12': flags => !flags.ma,
 };
 
 type Exit = [map: MapId, rx: number, ry: number, x: number, y: number, dir: Direction];
@@ -222,6 +241,7 @@ export const SPAWN: Partial<Record<`${MapId}:${number},${number}`, Spawn[]>> = {
   'south:0,1': [
     ['listener', 3, 4],
     ['chest', 9, 7, 'shells20'],
+    ['npc', 2, 3, 'ma'],
   ],
   'south:3,1': [
     ['listener', 8, 7],
@@ -235,12 +255,14 @@ export const SPAWN: Partial<Record<`${MapId}:${number},${number}`, Spawn[]>> = {
   'warden:0,0': [['npc', 5, 2, 'warden']],
   'inn:0,0': [['npc', 2, 2, 'keeper']],
   'ropery:0,0': [['npc', 5, 2, 'caster']],
+  'smithy:0,0': [['npc', 5, 3, 'ma']],
 };
 
 // Texts of signs, and of doors that are shut.
 export const SIGNS: Record<string, string> = {
   'south:38,12': 'The shop is shut. A card in the window says: "Later."',
   'south:45,12': 'No hammering. Somebody is expected.',
+  'south:2,11': 'Mended. Mostly.',
   'north:10,5': 'Murrow village. South: the beach. Below, in fresh chalk: "AND A ROAD!"',
   'south:28,6': 'Welcome to Hush. Please keep your voice down.',
 };
@@ -249,7 +271,7 @@ const ALL_LOOT = {
   sword: [
     'sword',
     "You got your mother's sea sword!",
-    'The hand can swing it now. Hold the button, then let go, to spin.',
+    'The hand can swing it now. Hold the button, then let go, to spin. The spin sends shots back.',
   ],
   bell: [
     'bell',

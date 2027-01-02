@@ -235,7 +235,35 @@ function drawRug(t: PlacedTile) {
   put(6, 6, 4, 4, '#ff947c');
 }
 
+function drawAnvil(t: PlacedTile) {
+  drawFloor(t);
+  stamp(t, 'anvil', put => {
+    put(1, 3, 14, 6, INK);
+    put(2, 4, 12, 3, '#9aa6b8');
+    put(2, 4, 12, 1, '#e6ecff');
+    put(1, 4, 3, 2, '#9aa6b8');
+    put(5, 8, 6, 5, INK);
+    put(6, 8, 4, 4, '#6670a4');
+    put(3, 12, 10, 4, INK);
+    put(4, 13, 8, 2, '#8a5638');
+  });
+}
+
+// The forge, with its fire.
+function drawForge({ put, frame }: PlacedTile) {
+  fill(put, INK);
+  put(1, 1, 14, 14, '#8e4a62');
+  for (const y of [4, 11]) put(1, y, 14, 1, '#63304a');
+  put(3, 5, 10, 10, INK);
+  put(4, 11, 8, 3, '#ef3b4a');
+  put(5, 9 - (frame % 2), 3, 4 + (frame % 2), '#ff9c3c');
+  put(9, 8 + (frame % 2), 2, 5 - (frame % 2), '#ff9c3c');
+  put(6, 11, 2, 2, '#ffd02e');
+}
+
 export const INDOOR_TILES: TilePainters = {
+  a: drawAnvil,
+  F: drawForge,
   '#': drawWall,
   X: drawCrackedWall,
   n: drawStatue,

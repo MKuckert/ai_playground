@@ -21,7 +21,8 @@ export type Person =
   | 'pim'
   | 'dumpling'
   | 'keeper'
-  | 'caster';
+  | 'caster'
+  | 'ma';
 
 export type Button = 'up' | 'down' | 'left' | 'right' | 'A' | 'B' | 'start' | 'settings' | Item;
 
@@ -142,7 +143,16 @@ export interface Listener extends FoeState {
   stuck: number;
 }
 
-export type Foe = Slime | Crab | Bat | Guard | Listener;
+// The boss. Its hp only goes down when a belt drags it into a pit.
+export interface Gnawer extends FoeState {
+  type: 'gnawer';
+  phase: 'pace' | 'grind' | 'charge' | 'bite' | 'drag' | 'fall' | 'under' | 'climb';
+  goal: Point;
+  // Ticks since the last hit, or since Wren came in.
+  patience: number;
+}
+
+export type Foe = Slime | Crab | Bat | Guard | Listener | Gnawer;
 export type Entity = Npc | Good | Chest | Block | Bomb | Drop | Hermit | Foe;
 
 export type OfType<E extends Entity, T extends E['type']> = Extract<E, { type: T }>;
@@ -169,6 +179,8 @@ export interface Shot {
   dead?: boolean;
   // From a spitting statue: it throws Wren back along its way.
   spat?: boolean;
+  // Struck by a spin: it flies back and hurts foes instead of Wren.
+  back?: boolean;
 }
 
 // The state of the works in the current room of the Sluiceworks.
@@ -179,11 +191,21 @@ export interface Works {
   onStair: boolean;
   spit: number;
   walked: number;
+  // Ticks until the lever of the arena springs back.
+  spring: number;
+  hinted: boolean;
 }
 
 // The Gnawer dashes across the room, through the row Wren stands in.
 export interface Bite {
   ticks: number;
+  y: number;
+}
+
+// The Gnawer gives an arm back. x,y: where it came up.
+export interface Spit {
+  ticks: number;
+  x: number;
   y: number;
 }
 
@@ -268,6 +290,7 @@ export interface Game {
   overTicks: number;
   theft: Theft | null;
   bite: Bite | null;
+  spit: Spit | null;
   works: Works;
   slide: Slide | null;
   fade: Fade | null;

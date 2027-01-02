@@ -138,6 +138,10 @@ const EFFECTS = {
     tone(150, t, 0.1, 'square', 0.07);
     tone(130, t + 0.1, 0.12, 'square', 0.07);
   },
+  grind(t: number) {
+    noise(t, 0.09, 0.3, 1100);
+    tone(90, t, 0.1, 'sawtooth', 0.09, 60);
+  },
   ok(t: number) {
     tone(660, t, 0.05, 'square', 0.05);
     tone(990, t + 0.05, 0.08, 'square', 0.05);

@@ -1,4 +1,4 @@
-import { ARMS, missingStep, quarters } from './arms.ts';
+import { ARMS, firstArm, missingStep, quarters, SECOND_ARENA, walkInput } from './arms.ts';
 import { Sound } from './audio.ts';
 import { SCREEN_W } from './canvas.ts';
 import { say } from './dialog.ts';
@@ -10,7 +10,7 @@ import { openChest } from './interact.ts';
 import { paintPad } from './pad.ts';
 import { checkpoint, enterRoom, warp } from './rooms.ts';
 import { saveQuest } from './save.ts';
-import { drawMissing, PLAYABLE, startSpot } from './sluice.ts';
+import { drawMissing, startSpot } from './sluice.ts';
 import { calmPlayer, game, ignoreHeldButton, placePlayer, player, SPIT_EVERY } from './state.ts';
 import { roomTile } from './tiles.ts';
 import type { Bite } from './types.ts';
@@ -43,16 +43,19 @@ const HINTS = [
   'NOTICE: Staff rations are stored behind the belt. Not for visitors.',
   'NOTICE: The short way is out of order. So is the other short way.',
   'NOTICE: Everything at once. Good luck has been removed for repairs.',
+  'NOTICE: Something is chewing the works. Do not feed it any more of yourself.',
 ];
 
-const END = 'NOTICE: The lower works are closed. Something down there is still chewing.';
+// Ticks the lever of the arena stays pulled.
+const SPRING = 240;
 
 export function showHint() {
   const { flags, rx } = game.quest;
   const key = `hint:${rx}`;
   if (flags[key]) return;
   flags[key] = 1;
-  say(rx ? HINTS[rx] : ['Behind you, a grille has crashed down.', BITE_HINTS[quarters()]]);
+  if (rx === SECOND_ARENA) return;
+  say(rx ? HINTS[rx] : ['Behind you, a grille has crashed down.', BITE_HINTS[firstArm()]]);
 }
 
 // The sluice door: one way in.
@@ -65,11 +68,17 @@ export function enterSluice() {
   });
 }
 
-// A pit costs nothing: Wren climbs out at the start, and the room starts over.
-export function restartRoom() {
+export function backToStart() {
   const [x, y] = startSpot(game.quest.rx);
   placePlayer(x, y, player.dir);
   calmPlayer();
+  player.safe = 60;
+}
+
+// A pit costs nothing: Wren climbs out at the start, and the room starts over.
+export function restartRoom() {
+  backToStart();
+  player.safe = 0;
   enterRoom(game.quest.rx, 0);
   checkpoint();
 }
@@ -81,14 +90,31 @@ export const tileAtFeet = () => {
   return roomTile(Math.floor(x / TILE), Math.floor(y / TILE));
 };
 
+// The lever is in the wall: Wren pulls it by walking into it.
+function pushesLever() {
+  const { x, y } = walkInput();
+  const [px, py] = feet();
+  const lever = (dx: number, dy: number) =>
+    roomTile(Math.floor((px + dx * 6) / TILE), Math.floor((py + dy * 6) / TILE)) === 'l';
+  return (!!x && lever(x, 0)) || (!!y && lever(0, y));
+}
+
+function flip() {
+  game.works.flipped = !game.works.flipped;
+  Sound.fx('door');
+  game.shake = 5;
+}
+
 function updateSwitch(tile: string | undefined) {
-  const on = tile === '%';
-  if (on && !game.works.onSwitch) {
-    game.works.flipped = !game.works.flipped;
-    Sound.fx('door');
-    game.shake = 5;
+  const { works } = game;
+  const lever = pushesLever();
+  const on = tile === '%' || lever;
+  if (on && !works.onSwitch) {
+    flip();
+    works.spring = lever && works.flipped ? SPRING : 0;
   }
-  game.works.onSwitch = on;
+  works.onSwitch = on;
+  if (works.spring && !--works.spring) flip();
 }
 
 function updateSpitters() {
@@ -125,9 +151,10 @@ function useStair(tile: string | undefined) {
   Sound.fx('secret');
   vibrate(30);
   burst(player.x + 8, player.y + 8, '#ffe45c', 16);
-  if (next >= PLAYABLE) {
-    say(END);
-    return false;
+  // Out of the works: into daylight, before the sluice door.
+  if (next > SECOND_ARENA) {
+    warp('south', 0, 1, 2 * TILE, 2 * TILE - 3, 'D');
+    return true;
   }
   const [x, y] = startSpot(next);
   warp('sluice', next, 0, x, y, 'D', showHint);

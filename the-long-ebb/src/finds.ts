@@ -42,7 +42,8 @@ const buttonFor = (find: Find) => {
   return isItem(find) ? find : null;
 };
 
-export function give(find: Find, chest?: Chest) {
+// then: what happens once all has been said.
+export function give(find: Find, chest?: Chest, then?: () => void) {
   const [sprite, message, howToUse] = LOOT[find];
   TAKE[find](game.quest);
   if (chest) game.quest.flags[chest.id] = 1;
@@ -55,13 +56,18 @@ export function give(find: Find, chest?: Chest) {
     onClose() {
       game.heldUp = null;
       saveQuest();
-      if (game.pendingButton && howToUse) explainButton(game.pendingButton, howToUse);
+      if (game.pendingButton && howToUse) explainButton(game.pendingButton, howToUse, then);
+      else then?.();
     },
   });
 }
 
-function explainButton(button: ButtonOnCase, howToUse: string) {
-  say(howToUse, { onClose: landButton });
+function explainButton(button: ButtonOnCase, howToUse: string, then?: () => void) {
+  const onClose = () => {
+    landButton();
+    then?.();
+  };
+  say(howToUse, { onClose });
   if (game.dialog) Object.assign(game.dialog, { atTop: false, showsButton: true });
   showButton(button);
 }

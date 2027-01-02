@@ -4,7 +4,7 @@ import { prefs } from './save.ts';
 import { INK } from './sprites.ts';
 import { game } from './state.ts';
 import type { Rect } from './types.ts';
-import { isDungeon } from './world.ts';
+import { isDungeon, MAPS, type MapId } from './world.ts';
 
 const HEARTS_PER_ROW = 7;
 const RED = '#ef3b4a';
@@ -42,13 +42,16 @@ export function drawButtonPlate() {
   fillRect(x + 1, y, 86, 1, '#ffffffa0');
 }
 
+const hasLocks = (map: MapId) =>
+  Object.values(MAPS[map].rooms).some(rows => rows?.some(r => r.includes('K')));
+
 export function drawHud() {
   const { shells, keys, map, max } = game.quest;
   fillRect(0, ROOM_H, SCREEN_W, 16, GOLD);
   fillRect(0, ROOM_H, SCREEN_W, 1, INK);
   drawIcon('shell', 4, ROOM_H + 3, [3, 4, 10, 11]);
   drawText(String(shells), 16, ROOM_H + 5, INK);
-  if (isDungeon(map)) {
+  if (isDungeon(map) && hasLocks(map)) {
     drawIcon('key', 42, ROOM_H + 1, [4, 1, 8, 14]);
     drawText(String(keys[map]), 51, ROOM_H + 5, INK);
   }

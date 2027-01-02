@@ -25,6 +25,16 @@ const PALETTES: Record<string, Record<string, string>> = {
     y: '#ffe45c',
     m: '#9aa6d0',
   },
+  ma: {
+    k: INK,
+    g: '#c4c4d8',
+    l: '#f3f0ff',
+    s: '#e8b088',
+    y: '#ffd02e',
+    a: '#8a5638',
+    o: '#c98a50',
+    b: '#4a2e2a',
+  },
   scarf: { k: INK, t: '#8a5638', l: '#f0bc80', r: '#ea4b35', d: '#a8283a' },
   tree: { d: '#17513f', m: '#2f9a4e', l: '#8edb5a', k: INK, t: '#a5683a' },
   palm: { d: '#17513f', m: '#35a85a', l: '#a6e868', k: '#4a2a30', t: '#c98a50', o: '#8a5638' },
@@ -105,6 +115,10 @@ const PIXELS = {
   warden: [
     'warden',
     '................ .....kkkk....... ....khhhhk...... ...khhhhhhk..... ..kkkkkkkkkk.... ...kskssksk..... ...kssssssk..... ..kggsggsggk.... .kcggggggggck... kccggggggggcckk. kcccggggggcckmmk ksccccggcccskyyk .kcccccccccckyyk .kccccccccckkmmk ..kkkk..kkkk.... .kfffk..kfffk...',
+  ],
+  ma: [
+    'ma',
+    '................ .....kkkkk...... ....kgllggk..... ...kgllgggggk... ...kgsssssggk... ...ksksssksgk... ...kssssssskgk.. ....kssssskkgk.. ..kkykkkkkykglk. .kyyyaaaaayyggk. .kyyaaaaaaaykgk. kssyaoooaaaysk.. .kkyaoooaaayk... ..kyaaaaaaayk... ..kkkkkkkkkkk... ...kbbk..kbbk...',
   ],
   scarf: [
     'scarf',

@@ -1,4 +1,5 @@
 import { ctx, drawShadow, drawSprite, drawText, fillRect, GOLD } from './canvas.ts';
+import { drawBoss } from './draw-gnawer.ts';
 import { textWidth } from './font.ts';
 import { HERMIT_FALL } from './hermit.ts';
 import { FALL_TICKS } from './listener.ts';
@@ -69,6 +70,7 @@ const DRAW: Handlers<Entity> = {
     }),
   listener: drawListener,
   hermit: drawHermit,
+  gnawer: drawBoss,
 };
 
 // A crab in a kettle: legs and eyes out while it walks, lid down while it hides.

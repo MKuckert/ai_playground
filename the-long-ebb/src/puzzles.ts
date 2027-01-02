@@ -5,6 +5,7 @@ import type { Point } from './types.ts';
 // # wall   . floor   O pit   < > belts   % switch: turns all belts round   S start   G stair
 // T statue that spits in the missing direction   n post   H Hermit   L Listener
 // _ plate   C shutter that the plate opens   V chest
+// In the arena the switch is a lever in the wall, and G is wall until the Gnawer is beaten.
 export const PUZZLES = {
   belt: ['<<<<<<<<', '.######.', '.#......', '.#......', '.#..S...', '.#......', '.#......', 'G#######'],
   end: ['G<<<<#..', '####.#..', 'OO<<<<<<', '#######.', '#.......', '#.......', '#.S.....', '########'],
@@ -19,7 +20,8 @@ export const PUZZLES = {
   gnaw: ['.......#', '.......#', 'O>>>>>>n', 'S......%', '.......G', 'O>>>>>>n', '.......#', '.......#'],
 };
 
-export const ROOM_ORDER = Object.keys(PUZZLES) as (keyof typeof PUZZLES)[];
+// The Gnawer's arena is built twice: one floor above the other.
+export const ROOM_ORDER = [...Object.keys(PUZZLES), 'gnaw'] as (keyof typeof PUZZLES)[];
 
 export const SIZE = 8;
 // Where the 8 x 8 puzzle sits in its field.
@@ -53,13 +55,14 @@ const AS_TILE: Record<string, string> = { S: '.', H: '.', L: '.', V: '.', T: 'N'
 const cache: Record<string, string[]> = {};
 
 // The field of room n, turned, as a map has it.
-export function sluiceRows(n: number, quarters: number): string[] | undefined {
+export function sluiceRows(n: number, quarters: number, stair = true): string[] | undefined {
   const name = ROOM_ORDER[n];
   if (!name) return;
-  const key = `${n}:${quarters}`;
+  const key = `${n}:${quarters}:${stair}`;
   if (!cache[key]) {
+    const as = name === 'gnaw' ? { ...AS_TILE, '%': 'l', G: stair ? 'G' : '#' } : AS_TILE;
     const inner = turnedRows(PUZZLES[name], quarters).map(
-      row => `##${[...row].map(c => AS_TILE[c] ?? c).join('')}##`,
+      row => `##${[...row].map(c => as[c] ?? c).join('')}##`,
     );
     const wall = '#'.repeat(ROOM_COLS);
     cache[key] = Array.from({ length: ROOM_ROWS }, (_, y) => inner[y - PUZZLE_TOP] ?? wall);
@@ -67,12 +70,16 @@ export function sluiceRows(n: number, quarters: number): string[] | undefined {
   return cache[key];
 }
 
+// A tile of a turned table, in its field.
+export function inField(cell: Point, quarters: number): Point {
+  const [x, y] = turned(cell, quarters);
+  return [x + PUZZLE_LEFT, y + PUZZLE_TOP];
+}
+
 // The tiles of the field with this letter, in the order of the table as drawn.
 export const cellsOf = (n: number, quarters: number, letter: string): Point[] =>
   PUZZLES[ROOM_ORDER[n]].flatMap((row, y) =>
     [...row].flatMap((c, x): Point[] => {
-      if (c !== letter) return [];
-      const [tx, ty] = turned([x, y], quarters);
-      return [[tx + PUZZLE_LEFT, ty + PUZZLE_TOP]];
+      return c === letter ? [inField([x, y], quarters)] : [];
     }),
   );

@@ -2,7 +2,7 @@ import { camera } from './camera.ts';
 import { ctx, drawBox, drawSprite, drawText, fillRect, GOLD, ROOM_H, SCREEN_W } from './canvas.ts';
 import { drawTheft } from './causeway.ts';
 import { drawEntity } from './draw-entity.ts';
-import { drawGnawer } from './draw-gnawer.ts';
+import { drawBite, drawSpit } from './draw-gnawer.ts';
 import { drawPlayer } from './draw-player.ts';
 import { textWidth } from './font.ts';
 import { ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
@@ -12,7 +12,7 @@ import { ROOM_NAME_TICKS } from './rooms.ts';
 import { INK, type SpriteName } from './sprites.ts';
 import { game, player } from './state.ts';
 import { currentMap, currentRoom, isPlateDown, roomHas, roomSize, shuttersOpen, tileAt } from './tiles.ts';
-import type { Entity, Particle, Room, Slide, Wave } from './types.ts';
+import type { Entity, Particle, Room, Shot, Slide, Wave } from './types.ts';
 
 const BAT_LIFT = 40;
 
@@ -30,17 +30,27 @@ export function drawWorld() {
   }
   ctx.translate(-x, -y);
   drawBodies();
-  if (game.bite) drawGnawer(game.bite);
+  if (game.bite) drawBite(game.bite);
+  if (game.spit) drawSpit(game.spit);
   // Over whoever crawls through below.
   ctx.translate(x, y);
   for (const roof of roofs) roof();
   ctx.translate(-x, -y);
-  for (const s of game.shots) drawSprite('bubble', s.x - 4, s.y - 4, { flip: (game.tick >> 3) % 2 === 1 });
+  for (const s of game.shots) drawShot(s);
   for (const p of game.particles) drawParticle(p);
   if (game.wave) drawWave(game.wave);
   if (game.theft) drawTheft(game.theft, x, y);
   ctx.restore();
   if (game.roomNameTicks > 0 && !game.dialog) drawRoomName();
+}
+
+// A shot on its way back glows.
+function drawShot({ x, y, vx, vy, back }: Shot) {
+  if (back) {
+    fillRect(Math.round(x + 4 - vx * 2) - 2, Math.round(y + 4 - vy * 2) - 2, 4, 4, '#fff6a8');
+    strokeCircle(x + 4, y + 4, 6, 1, '#fff6a8');
+  }
+  drawSprite('bubble', x - 4, y - 4, { flip: (game.tick >> 3) % 2 === 1, white: back && game.tick % 6 < 3 });
 }
 
 // Both rooms lie at their true places while the camera moves from one to the other.

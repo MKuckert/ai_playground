@@ -3,8 +3,10 @@ import { hurtPlayer } from './combat.ts';
 import { updateFoe } from './creatures.ts';
 import { burst } from './effects.ts';
 import { DIR8, overlap, TILE } from './grid.ts';
+import { updateHermit } from './hermit.ts';
 import { addPuffers, addShells, explode } from './items.ts';
 import { hear } from './listener.ts';
+import { pullToLane } from './player.ts';
 import { saveQuest } from './save.ts';
 import { game, player } from './state.ts';
 import { swordDirection } from './sword.ts';
@@ -39,6 +41,7 @@ const COLLECT: Record<Drop['kind'], () => void> = {
 };
 
 const UPDATE: Partial<Handlers<Entity>> = {
+  hermit: updateHermit,
   bomb(e) {
     e.timer--;
     if (e.timer % 24 === 0) Sound.fx('fuse');
@@ -52,7 +55,8 @@ const UPDATE: Partial<Handlers<Entity>> = {
     }
     e.life--;
     if (e.life <= 0) e.dead = true;
-    if (!playerReaches(e)) return;
+    if (!playerReaches(e) || (e.pie && game.quest.hp >= game.quest.max)) return;
+    if (e.pie) game.quest.flags[`pie:${game.quest.rx}`] = 1;
     e.dead = true;
     COLLECT[e.kind]();
   },
@@ -89,15 +93,21 @@ function updateShot(s: Shot) {
   s.life--;
   const { cols, rows } = roomSize();
   if (s.life <= 0 || s.x < -8 || s.y < -8 || s.x > cols * TILE || s.y > rows * TILE) s.dead = true;
-  if (anyTile(s.x + 2, s.y + 2, 4, 4, stopsShot)) {
+  const hitsKettle = game.entities.some(
+    e => e.type === 'hermit' && !e.gone && overlap(s.x + 2, s.y + 2, 4, 4, e.x + 1, e.y + 2, 14, 13),
+  );
+  if (hitsKettle || anyTile(s.x + 2, s.y + 2, 4, 4, stopsShot)) {
     s.dead = true;
     burst(s.x + 4, s.y + 4, '#7cc0fa', 4);
     hear(s.x + 4, s.y + 4);
   }
   if (s.dead || player.z >= 8 || !overlap(player.x + 4, player.y + 4, 8, 10, s.x + 1, s.y + 1, 6, 6)) return;
   s.dead = true;
-  hurtPlayer(1, s.x + 4, s.y + 4);
   hear(s.x + 4, s.y + 4);
+  if (!s.spat) return hurtPlayer(1, s.x + 4, s.y + 4);
+  // Thrown back straight along the lane.
+  pullToLane(TILE / 2);
+  hurtPlayer(1, player.x + 8 - Math.sign(s.vx) * 8, player.y + 8 - Math.sign(s.vy) * 8);
 }
 
 const foesLeft = () => game.entities.some(e => e.foe);

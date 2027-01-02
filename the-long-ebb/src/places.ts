@@ -8,7 +8,8 @@ import { MAPS } from './world.ts';
 
 const TICKS_PER_MINUTE = 60 * 60;
 
-export const COLUMN_LETTERS = 'ABCDE';
+// Hush has five columns, the Sluiceworks a row of eleven fields.
+export const COLUMN_LETTERS = 'ABCDEFGHIJK';
 
 // The field Wren stands in, which in a joined room is not always the room's first one.
 export const fieldOf = ({ rx, ry, x, y }: Checkpoint): Point => [
@@ -18,7 +19,7 @@ export const fieldOf = ({ rx, ry, x, y }: Checkpoint): Point => [
 
 export const placeName = (at: Checkpoint = { ...game.quest, x: player.x, y: player.y }) => {
   const name = tr(MAPS[at.map].name);
-  if (at.map !== 'south') return name;
+  if (at.map !== 'south' && at.map !== 'sluice') return name;
   const [rx, ry] = fieldOf(at);
   return `${name} ${COLUMN_LETTERS[rx]}${ry + 1}`;
 };

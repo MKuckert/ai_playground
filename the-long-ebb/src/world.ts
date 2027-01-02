@@ -3,7 +3,7 @@ import type { SongName } from './songs.ts';
 import type { SpriteName } from './sprites.ts';
 import type { Direction, Foe, Person, Rect } from './types.ts';
 
-export type Theme = 'over' | 'town' | 'house' | 'hush' | 'cave' | 'hollow' | 'belfry';
+export type Theme = 'over' | 'town' | 'house' | 'hush' | 'cave' | 'hollow' | 'belfry' | 'sluice';
 
 export interface IslandMap {
   theme: Theme;
@@ -149,18 +149,15 @@ const ALL_MAPS = {
       ),
     },
   },
+  // One room to each field, built from the tables in puzzles.ts.
   sluice: {
-    theme: 'hollow',
-    song: 'dungeon',
+    theme: 'sluice',
+    song: 'sluice',
     name: 'The Sluiceworks',
     dungeon: true,
-    w: 1,
+    w: 11,
     h: 1,
-    rooms: {
-      '0,0': room(
-        `############ #..........# #.n......n.# #..........# #..........# #..........# #..........# #.n......n.# #..........# #####EE#####`,
-      ),
-    },
+    rooms: {},
   },
 } satisfies Record<string, IslandMap>;
 
@@ -182,6 +179,7 @@ export const DOORS: Record<string, MapId> = {
   'south:26,12': 'warden',
   'south:33,12': 'inn',
   'south:21,12': 'ropery',
+  'south:2,11': 'sluice',
 };
 
 type Exit = [map: MapId, rx: number, ry: number, x: number, y: number, dir: Direction];
@@ -241,7 +239,6 @@ export const SPAWN: Partial<Record<`${MapId}:${number},${number}`, Spawn[]>> = {
 
 // Texts of signs, and of doors that are shut.
 export const SIGNS: Record<string, string> = {
-  'south:2,11': 'The sluice door is shut.',
   'south:38,12': 'The shop is shut. A card in the window says: "Later."',
   'south:45,12': 'No hammering. Somebody is expected.',
   'north:10,5': 'Murrow village. South: the beach. Below, in fresh chalk: "AND A ROAD!"',

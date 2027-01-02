@@ -1,5 +1,18 @@
 import { newQuest } from './quest.ts';
-import type { Direction, Game, Input, Player } from './types.ts';
+import type { Direction, Game, Input, Player, Works } from './types.ts';
+
+// The spitting statues' rhythm.
+export const SPIT_EVERY = 100;
+
+export const newWorks = (): Works => ({
+  flipped: false,
+  onSwitch: false,
+  pressed: false,
+  onStair: false,
+  spit: SPIT_EVERY,
+  walked: 0,
+});
+
 export const game: Game = {
   quest: newQuest(),
   mode: 'title',
@@ -8,6 +21,8 @@ export const game: Game = {
   introTicks: 0,
   overTicks: 0,
   theft: null,
+  bite: null,
+  works: newWorks(),
   slide: null,
   fade: null,
   dialog: null,

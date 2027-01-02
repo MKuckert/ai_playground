@@ -50,6 +50,24 @@ export interface Chest extends Thing {
   hidden: boolean;
 }
 
+export interface Hermit extends Thing {
+  type: 'hermit';
+  home: Point;
+  // Which way it walks its line.
+  way: number;
+  // Pixels still to go to the next tile, at this speed.
+  moving: number;
+  dx: number;
+  dy: number;
+  speed: number;
+  hidden: boolean;
+  // Out of its line for good: it stays in its shell.
+  pushed: boolean;
+  bell: number;
+  // Ticks until it is back after falling into a pit.
+  gone: number;
+}
+
 export interface Block extends Thing {
   type: 'block';
   moving: number;
@@ -68,6 +86,8 @@ export interface Drop extends Thing {
   z: number;
   vz: number;
   life: number;
+  // Lies there until Wren is hurt enough to want it.
+  pie?: boolean;
 }
 
 export interface FoeState {
@@ -123,7 +143,7 @@ export interface Listener extends FoeState {
 }
 
 export type Foe = Slime | Crab | Bat | Guard | Listener;
-export type Entity = Npc | Good | Chest | Block | Bomb | Drop | Foe;
+export type Entity = Npc | Good | Chest | Block | Bomb | Drop | Hermit | Foe;
 
 export type OfType<E extends Entity, T extends E['type']> = Extract<E, { type: T }>;
 
@@ -147,6 +167,24 @@ export interface Shot {
   vy: number;
   life: number;
   dead?: boolean;
+  // From a spitting statue: it throws Wren back along its way.
+  spat?: boolean;
+}
+
+// The state of the works in the current room of the Sluiceworks.
+export interface Works {
+  flipped: boolean;
+  onSwitch: boolean;
+  pressed: boolean;
+  onStair: boolean;
+  spit: number;
+  walked: number;
+}
+
+// The Gnawer dashes across the room, through the row Wren stands in.
+export interface Bite {
+  ticks: number;
+  y: number;
 }
 
 export type Particle = { x: number; y: number; vx: number; vy: number; life: number } & (
@@ -229,6 +267,8 @@ export interface Game {
   introTicks: number;
   overTicks: number;
   theft: Theft | null;
+  bite: Bite | null;
+  works: Works;
   slide: Slide | null;
   fade: Fade | null;
   dialog: Dialog | null;

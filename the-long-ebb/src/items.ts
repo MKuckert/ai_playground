@@ -4,6 +4,7 @@ import { hitFoe, hurtPlayer, kill } from './combat.ts';
 import { say } from './dialog.ts';
 import { blastRing, burst, vibrate } from './effects.ts';
 import { DIR, TILE } from './grid.ts';
+import { hideFromBell } from './hermit.ts';
 import { hear } from './listener.ts';
 import { cutBush } from './loot.ts';
 import { saveQuest } from './save.ts';
@@ -59,6 +60,7 @@ const USE: Record<Item, () => void> = {
     burst(player.x + 8, player.y, '#ffe45c', 8);
     game.wave = { radius: 0, oldTide: game.quest.tide, x: player.x + 8, y: player.y + 8 };
     game.heldUp = 'bell';
+    hideFromBell();
   },
   feather() {
     if (player.z) return;

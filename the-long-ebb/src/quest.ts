@@ -1,3 +1,4 @@
+import type { ArmState } from './arms.ts';
 import type { Item } from './items.ts';
 import type { Changes } from './types.ts';
 import type { DungeonId, MapId } from './world.ts';
@@ -28,6 +29,9 @@ export interface Quest extends Checkpoint {
   // Rows at the top of the causeway that the sea has closed over.
   flood: number;
   boss: number;
+  // Which arm of the pad was bitten off first (see arms.ts), drawn once. null until then.
+  missing: number | null;
+  arms: ArmState;
   flags: Record<string, number>;
   mod: Changes;
   seen: Record<string, number>;
@@ -57,6 +61,8 @@ export const newQuest = (): Quest => ({
   keys: { sluice: 0 },
   flood: 0,
   boss: 0,
+  missing: null,
+  arms: 'whole',
   flags: {},
   mod: {},
   seen: {},

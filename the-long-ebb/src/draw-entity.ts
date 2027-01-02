@@ -1,10 +1,13 @@
 import { ctx, drawShadow, drawSprite, drawText, fillRect, GOLD } from './canvas.ts';
 import { textWidth } from './font.ts';
+import { HERMIT_FALL } from './hermit.ts';
 import { FALL_TICKS } from './listener.ts';
 import { GOODS } from './shop.ts';
 import { INK, SPRITES, type SpriteName } from './sprites.ts';
 import { game } from './state.ts';
-import type { Bomb, Entity, Foe, Handler, Handlers, Listener, Npc } from './types.ts';
+import type { Bomb, Entity, Foe, Handler, Handlers, Hermit, Listener, Npc } from './types.ts';
+
+const GONE_AFTER_FALL = 120;
 
 const isHit = (e: Foe) => e.safe > 0 && e.safe % 6 > 2;
 
@@ -65,7 +68,60 @@ const DRAW: Handlers<Entity> = {
       white: isHit(e),
     }),
   listener: drawListener,
+  hermit: drawHermit,
 };
+
+// A crab in a kettle: legs and eyes out while it walks, lid down while it hides.
+function drawHermit(e: Hermit) {
+  const falls = e.gone - (e.gone > 0 ? GONE_AFTER_FALL : 0);
+  if (e.gone && falls <= 0) return;
+  ctx.save();
+  if (e.gone) {
+    const size = falls / HERMIT_FALL;
+    ctx.translate(e.x + 8, e.y + 10);
+    ctx.scale(size, size);
+    ctx.translate(-e.x - 8, -e.y - 10);
+  }
+  const x = Math.round(e.x);
+  const y = Math.round(e.y) - (e.hidden ? 0 : 2);
+  drawShadow(x + 8, e.y + 14, 14);
+  if (!e.hidden) {
+    const foot = step();
+    for (const [dx, odd] of [
+      [1, 0],
+      [4, 1],
+      [10, 0],
+      [13, 1],
+    ])
+      fillRect(x + dx, y + 13 + (odd === foot ? 1 : 0), 2, 3, '#ea4b35');
+  }
+  kettle(x, y);
+  if (!e.hidden)
+    for (const dx of [4, 9]) {
+      fillRect(x + dx, y + 10, 4, 4, INK);
+      fillRect(x + dx + 1, y + 11, 2, 2, '#fff');
+    }
+  ctx.restore();
+}
+
+function kettle(x: number, y: number) {
+  const put = (dx: number, dy: number, w: number, h: number, color: string) =>
+    fillRect(x + dx, y + dy, w, h, color);
+  // Handle, spout, belly, lid.
+  put(4, 0, 8, 4, INK);
+  put(5, 1, 6, 2, '#c8624a');
+  put(0, 5, 3, 4, INK);
+  put(1, 6, 2, 2, '#e8905c');
+  put(2, 4, 13, 11, INK);
+  put(1, 10, 15, 4, INK);
+  put(3, 5, 11, 9, '#e8905c');
+  put(2, 11, 13, 2, '#e8905c');
+  put(4, 6, 2, 5, '#ffd0a0');
+  put(11, 7, 2, 6, '#a84c38');
+  put(3, 12, 11, 1, '#a84c38');
+  put(5, 3, 7, 3, INK);
+  put(6, 4, 5, 1, '#ffd0a0');
+}
 
 function drawListener(e: Listener) {
   if (e.phase === 'fall') {

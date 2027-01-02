@@ -83,6 +83,14 @@ export const SONGS = {
     { soft: true },
   ),
   cave: song(190, 8, 'Am F Am E', 'A4/3 E4/5 | -/2 F4/2 E4/4 | A4/3 C5/3 B4/2 | G#4/8', { soft: true }),
+  // A mechanical tune: a pump that never quite keeps time.
+  sluice: song(
+    140,
+    8,
+    'Em Em C D Em G Am B',
+    'E4 B4 E4 B4 G4/2 F#4/2 | E4 B4 E4 B4 D5/4 | C4 G4 C4 G4 E4/2 D4/2 | D4 A4 D4 A4 F#4/4 | E5 -/1 E5 -/1 D5/2 B4/2 | D5 -/1 D5 -/1 B4/4 | C5/2 A4/2 E4/2 A4/2 | B4/2 -/2 F#4/2 D#4/2',
+    { drumLevel: 1 },
+  ),
   dungeon: song(
     165,
     8,

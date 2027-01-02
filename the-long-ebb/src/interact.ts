@@ -13,7 +13,7 @@ import { isDungeon, SIGNS } from './world.ts';
 const reaches = (x: number, y: number, size: number, e: Entity) =>
   overlap(x - size / 2, y - size / 2, size, size, e.x, e.y, 16, 16);
 
-function openChest(chest: Chest) {
+export function openChest(chest: Chest) {
   chest.open = true;
   Sound.fx('door');
   give(chest.item, chest);

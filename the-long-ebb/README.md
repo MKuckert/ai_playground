@@ -2,24 +2,24 @@
 
 The successor of [Tidebell](../tidebell/), unfinished and therefore left off the landing page. It started as a copy of Tidebell and shares no code with it. Run `npm start` in the repository root and open `http://localhost:8080/the-long-ebb/`. Run it again after a change: it compiles `src/` into the `js/` that `index.html` loads.
 
-So far the opening can be played: the intro, Murrow Isle, and the causeway, on which the sea takes nearly everything. Behind the sea gate of Hush, the town can be walked, with its houses and with the blind Listeners, who run to every noise and have to be lured into pits or onto flats. The sluice door is still shut. A new game can carry a Tidebell save over; Tidebell's files are only read.
+So far the opening can be played: the intro, Murrow Isle, and the causeway, on which the sea takes nearly everything. Behind the sea gate of Hush, the town can be walked, with its houses and with the blind Listeners, who run to every noise and have to be lured into pits or onto flats. Behind the sluice door lies the first dungeon, ten rooms of conveyor belts, which Wren has to solve with one arm of the direction pad bitten off. It ends before its boss, and there is no way back out yet. A new game can carry a Tidebell save over; Tidebell's files are only read.
 
 ## Source
 
 `index.html` and `style.css` are the handheld. In `src/`:
 
-| Area            | Files                                                                                                                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Start and clock | `main` starts the game, `update` is one tick (60 each second), `state` holds what the game currently is, `fade`, `version`                                                                             |
-| The world       | `world` (maps, doors, exits, creatures, chests, signs, texts of finds), `tiles` (what can be walked on), `grid`, `rooms` (entering rooms), `camera`, `places`                                          |
-| Rules           | `player`, `causeway`, `listener` (what is heard, and the foe that hears it), `sword`, `items`, `interact`, `finds`, `shop`, `story`, `entities`, `creatures`, `foe-moves`, `loot`, `combat`, `effects` |
-| Screens         | `title`, `intro`, `menu` (the map), `settings`, `dialog`, `game-over`                                                                                                                                  |
-| Drawing         | `draw` picks the screen; `draw-world`, `draw-player`, `draw-entity`, `draw-settings`, `hud`, `sea`; `canvas` has the basics, `font` the letters, `sprites` the pixel art                               |
-| Tiles           | `paint-tiles`, `island-tiles`, `town-tiles`, `indoor-tiles`, `tile-kit`                                                                                                                                |
-| The handheld    | `input`, `buttons`, `case` (housing colours), `board` (the insides of the clear case), `fullscreen`                                                                                                    |
-| Sound           | `audio` plays, `songs` holds the tunes                                                                                                                                                                 |
-| Saving          | `quest` (what a save file holds, and how old ones are upgraded), `save` (save files and settings in the browser), `tidebell-saves` (reads Tidebell's)                                                  |
-| Languages       | `lang`: the English text in the code is the key, every other language is one dictionary. To add one, put its name in `LANGS` and its dictionary in `TEXT`                                              |
+| Area            | Files                                                                                                                                                                                                                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start and clock | `main` starts the game, `update` is one tick (60 each second), `state` holds what the game currently is, `fade`, `version`                                                                                                                                                                                        |
+| The world       | `world` (maps, doors, exits, creatures, chests, signs, texts of finds), `tiles` (what can be walked on), `grid`, `rooms` (entering rooms), `camera`, `places`, `puzzles` (the rooms of the Sluiceworks), `sluice` (what is in them)                                                                               |
+| Rules           | `player`, `causeway`, `listener` (what is heard, and the foe that hears it), `arms` (which arm of the pad is gone), `belts`, `hermit`, `works` (the bite, switch, spitters and stairs), `sword`, `items`, `interact`, `finds`, `shop`, `story`, `entities`, `creatures`, `foe-moves`, `loot`, `combat`, `effects` |
+| Screens         | `title`, `intro`, `menu` (the map), `settings`, `dialog`, `game-over`                                                                                                                                                                                                                                             |
+| Drawing         | `draw` picks the screen; `draw-world`, `draw-player`, `draw-entity`, `draw-gnawer`, `draw-settings`, `hud`, `sea`; `canvas` has the basics, `font` the letters, `sprites` the pixel art                                                                                                                           |
+| Tiles           | `paint-tiles`, `island-tiles`, `town-tiles`, `indoor-tiles`, `sluice-tiles`, `tile-kit`                                                                                                                                                                                                                           |
+| The handheld    | `input`, `buttons`, `pad` (the bitten direction pad), `case` (housing colours), `board` (the insides of the clear case), `fullscreen`                                                                                                                                                                             |
+| Sound           | `audio` plays, `songs` holds the tunes                                                                                                                                                                                                                                                                            |
+| Saving          | `quest` (what a save file holds, and how old ones are upgraded), `save` (save files and settings in the browser), `tidebell-saves` (reads Tidebell's)                                                                                                                                                             |
+| Languages       | `lang`: the English text in the code is the key, every other language is one dictionary. To add one, put its name in `LANGS` and its dictionary in `TEXT`                                                                                                                                                         |
 
 To change what saved data means, append a step to `UPGRADES` in `quest`. It raises the version of the save files. A new field only needs its starting value in `newQuest`.
 
@@ -31,6 +31,10 @@ The version is `VERSION` in `src/version.ts` and is shown in the settings.
 
 The screen is 192 x 176: a field of 12 x 10 tiles of 16 pixels, and the bar with the hearts below. A map is a grid of fields, and each field is a room, unless `joined` in `world` makes one scrolling room out of several. In such a room, positions count from its top left field. `EXITS` leads from the edge of one map into another.
 
+## The Sluiceworks
+
+Each room is a table of 8 x 8 letters in `puzzles`, drawn for a missing left. At the sluice door one arm is drawn at random and kept in the save file, and every table is turned to match, belts included. `test/support/solver.js` knows every state Wren can reach in a table and the way on from each, so the tests can tell whether a room has a trap. It takes Hermits to stand still: after changing a table, run `test/sluice.js`.
+
 ## Tests
 
 Run `npm test` in the repository root. To look at what a test saw, run it alone with a folder for pictures: `node the-long-ebb/test/camera.js /tmp/pictures`.
@@ -38,6 +42,7 @@ Run `npm test` in the repository root. To look at what a test saw, run it alone 
 - `test/edges.js`: crosses every screen edge both ways, at both tides, and after a reload; takes every exit to another map
 - `test/crossing.js`: a bot plays from the title to Hush by pressing buttons, with and without a Tidebell save
 - `test/hush.js`: a bot gets from the sea gate to the sluice door past the Listeners and visits the houses; a random walker cannot lock itself in or push a Listener into a wall
+- `test/sluice.js`: every table is free of traps; a bot finishes every room with each of the four arms gone, also after a long random walk; the bite, the pad and the menus without one arm
 - `test/camera.js`: the camera follows and stays in a joined room, and rooms of any size slide into each other
 - `test/lang.js`: every text is translated, drawable and fits; settings menu
 - `test/buttons.js`: every item's button appears on the display, moves into the housing and works; the puffer dial

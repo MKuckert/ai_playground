@@ -1,10 +1,13 @@
+import { missingStep, walkInput } from './arms.ts';
 import { Sound } from './audio.ts';
+import { BELT_SPEED, beltAt } from './belts.ts';
 import { camera, cameraFor } from './camera.ts';
 import { ROOM_H, SCREEN_W } from './canvas.ts';
 import { arriveInHush } from './causeway.ts';
 import { hurtPlayer } from './combat.ts';
 import { say } from './dialog.ts';
 import { clamp, DIR, overlap, TILE } from './grid.ts';
+import { hasRoomForHermit, pushHermit } from './hermit.ts';
 import { interact, unlockDoor } from './interact.ts';
 import { ITEMS, useItem } from './items.ts';
 import { fieldOf } from './places.ts';
@@ -27,7 +30,8 @@ import {
   shuttersOpen,
   toIsland,
 } from './tiles.ts';
-import type { Block, Direction, Point } from './types.ts';
+import type { Block, Direction, Hermit, Point } from './types.ts';
+import { enterSluice, restartRoom, tileAtFeet, updateWorks } from './works.ts';
 import { DOORS, EXITS, MAPS, SIGNS } from './world.ts';
 
 const VILLAGE_SQUARE: Quest['ret'] & {} = ['north', 0, 0, 88, 79];
@@ -40,6 +44,10 @@ export function updatePlayer() {
   if (game.dialog || game.wave) return;
   updateSword();
   move();
+  if (game.quest.map === 'sluice') {
+    carry();
+    if (updateWorks() || game.dialog || game.bite) return;
+  }
   if (fallIntoPit() || useDoorway() || useExit()) return;
   closeShuttersBehindPlayer();
   leaveRoom();
@@ -48,6 +56,7 @@ export function updatePlayer() {
 function climbOut() {
   player.fall--;
   if (player.fall) return;
+  if (game.quest.map === 'sluice') return restartRoom();
   [player.x, player.y] = player.entry;
   player.safe = 0;
   if (playerBlocked(player.x, player.y)) turnTide();
@@ -82,9 +91,43 @@ function step(dx: number, dy: number) {
   return true;
 }
 
+// Wren is narrower than a tile. Off the middle of a lane, the wall beside it would stop belts and hits.
+export function pullToLane(most: number) {
+  const [x, y] = [player.x + 8, player.y + 11.5];
+  const sideways = missingStep()[0];
+  const off = ((sideways ? y : x) % TILE) - TILE / 2;
+  const pull = -Math.sign(off) * Math.min(most, Math.abs(off));
+  if (sideways) step(0, pull);
+  else step(pull, 0);
+}
+
+// Carried a little past the end of a belt, or Wren would stop on its edge.
+const CARRY_PAST_END = 7;
+
+function beltUnderfoot() {
+  const [x, y] = [player.x + 8, player.y + 11.5];
+  const here = beltAt(x, y);
+  if (here) return here;
+  for (const [dx, dy] of Object.values(DIR)) {
+    const behind = beltAt(x - dx * CARRY_PAST_END, y - dy * CARRY_PAST_END);
+    if (behind && behind[0] === dx && behind[1] === dy) return behind;
+  }
+  return null;
+}
+
+function carry() {
+  const belt = beltUnderfoot();
+  if (belt) {
+    const [dx, dy] = belt;
+    if (!(dx ? step(dx * BELT_SPEED, 0) : step(0, dy * BELT_SPEED))) pullToLane(1);
+  }
+  // Over the edge of a pit: all the way in.
+  if (tileAtFeet() === 'O') pullToLane(1);
+}
+
 function move() {
   const thrownBack = bePushed();
-  const { x, y } = input;
+  const { x, y } = walkInput();
   const standsToSwing = (player.swing && !player.z) || player.spin;
   if (thrownBack || standsToSwing || !(x || y)) {
     player.push = 0;
@@ -142,13 +185,22 @@ function pushAhead() {
   const ty = Math.floor(y / TILE);
   if (isOneOf('KZ', roomTile(tx, ty))) unlockDoor(tx, ty);
   const block = game.entities.find(
-    (e): e is Block => e.type === 'block' && !e.moving && overlap(x - 1, y - 1, 2, 2, e.x, e.y, 16, 16),
+    (e): e is Block | Hermit =>
+      (e.type === 'block' || (e.type === 'hermit' && e.hidden && !e.gone)) &&
+      !e.moving &&
+      overlap(x - 1, y - 1, 2, 2, e.x, e.y, 16, 16),
   );
   player.push = block ? player.push + 1 : 0;
   if (!block || player.push <= 14) return;
   player.push = 0;
-  if (!hasRoomFor(block, block.x / TILE + dx, block.y / TILE + dy)) return;
-  Object.assign(block, { moving: TILE, dx, dy });
+  const [bx, by] = [block.x / TILE + dx, block.y / TILE + dy];
+  if (block.type === 'hermit') {
+    if (!hasRoomForHermit(block, bx, by)) return;
+    pushHermit(block, dx, dy);
+  } else {
+    if (!hasRoomFor(block, bx, by)) return;
+    Object.assign(block, { moving: TILE, dx, dy });
+  }
   Sound.fx('push');
 }
 
@@ -191,6 +243,10 @@ function useDoorway() {
     return true;
   }
   const interior = door && DOORS[door];
+  if (interior === 'sluice') {
+    enterSluice();
+    return true;
+  }
   if (interior) {
     const { w, h } = MAPS[interior];
     quest.ret = [quest.map, quest.rx, quest.ry, tx * TILE, (ty + 1) * TILE - 1];
@@ -212,6 +268,7 @@ function closeShuttersBehindPlayer() {
 function useExit() {
   const { cols, rows } = roomSize();
   const { x, y } = player;
+  const input = walkInput();
   const pushed: [Direction, boolean][] = [
     ['L', input.x < 0 && x < -3],
     ['R', input.x > 0 && x > cols * TILE - 13],

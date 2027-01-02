@@ -1,4 +1,5 @@
 import { Sound } from './audio.ts';
+import { BELT_SPEED, beltAt } from './belts.ts';
 import { moveFoe } from './foe-moves.ts';
 import { TILE } from './grid.ts';
 import { game } from './state.ts';
@@ -86,6 +87,8 @@ export function updateListener(e: Listener) {
   else if (e.phase === 'walk') rush(e);
   else if (e.phase === 'search') search(e);
   makeRoom(e);
+  const belt = beltAt(e.x + 8, e.y + 11);
+  if (belt) moveFoe(e, belt[0] * BELT_SPEED, belt[1] * BELT_SPEED);
   if (underfoot(e) !== 'O') return;
   Object.assign(e, { phase: 'fall', timer: FALL_TICKS });
   Sound.fx('fall');

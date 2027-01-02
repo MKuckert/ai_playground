@@ -1,4 +1,6 @@
+import { quarters } from './arms.ts';
 import { overlap, ROOM_COLS, ROOM_ROWS, TILE } from './grid.ts';
+import { sluiceRows } from './puzzles.ts';
 import { game, player } from './state.ts';
 import type { Entity, Point, Rect, Room, RoomPlace } from './types.ts';
 import { type IslandMap, MAPS } from './world.ts';
@@ -6,7 +8,7 @@ import { type IslandMap, MAPS } from './world.ts';
 // undefined: outside the island.
 export type Tile = string | undefined;
 
-const SOLID = 'TPRWrhwSfnQBXKZbq#teig';
+const SOLID = 'TPRWrhwSfnNQBXKZbq#teig';
 const SOLID_FOR_FOES = 'ODdEo';
 
 export const isOneOf = (tiles: string, tile: Tile) => tile !== undefined && tiles.includes(tile);
@@ -24,7 +26,11 @@ export const currentRoom = (): Room => ({
   shuttersMayClose: game.shuttersMayClose,
 });
 
-export const roomRows = (rx: number, ry: number) => currentMap().rooms[`${rx},${ry}`];
+// The rooms of the Sluiceworks are turned to match the missing arm.
+export const roomRows = (rx: number, ry: number) => {
+  if (game.quest.map !== 'sluice') return currentMap().rooms[`${rx},${ry}`];
+  return ry ? undefined : sluiceRows(rx, quarters());
+};
 
 // The fields of the room around a field: one of them, or the joined ones.
 export const roomAt = (rx: number, ry: number, map: IslandMap = currentMap()): Rect =>
@@ -107,7 +113,7 @@ export const markCleared = () => {
 };
 
 export const shuttersOpen = (room = currentRoom()) =>
-  roomHas('_', room) ? isPlateDown(room) : isCleared(room) || !room.shuttersMayClose;
+  roomHas('_', room) ? isPlateDown(room) || game.works.pressed : isCleared(room) || !room.shuttersMayClose;
 
 export function isSolid(tile: Tile, forFoe?: boolean) {
   if (tile === undefined || SOLID.includes(tile)) return true;
@@ -131,7 +137,10 @@ export function anyTile(
 }
 
 export const isObstacle = (e: Entity) =>
-  (e.type === 'npc' && e.kind !== 'note') || (e.type === 'chest' && !e.hidden) || e.type === 'block';
+  (e.type === 'npc' && e.kind !== 'note') ||
+  (e.type === 'chest' && !e.hidden) ||
+  (e.type === 'hermit' && !e.gone) ||
+  e.type === 'block';
 
 const playerTouches = (e: Entity, x: number, y: number) =>
   overlap(x + 4, y + 8, 8, 7, e.x + 1, e.y + 2, 14, 13);

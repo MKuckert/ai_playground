@@ -149,7 +149,6 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     "The Warden's House": 'Haus des Wächters',
     'The Hushed Kettle': 'Zum stillen Kessel',
     'The Ropery': 'Die Seilerei',
-    'The sluice door is shut.': 'Das Schleusentor ist zu.',
     'The shop is shut. A card in the window says: "Later."':
       'Der Laden ist zu. Im Fenster ein Schild: "Später."',
     'No hammering. Somebody is expected.': 'Nicht hämmern. Wir erwarten jemanden.',
@@ -181,6 +180,36 @@ export const TEXT: Record<Lang, Record<string, string>> = {
       'Ich habe mal Glocken gegossen. Hör zu. Ein Lauscher rennt zur Glocke. Schnurstracks, egal was dazwischen liegt.',
     'And a pit does not care who falls in.': 'Und einer Grube ist es gleich, wer hineinfällt.',
     'Find Ma at the Sluiceworks, west of the town.': 'Finde Ma beim Schleusenwerk, westlich der Stadt.',
+    'Take the stairs down, after Ma.': 'Die Treppen hinunter, Ma hinterher.',
+    'CRUNCH!': 'KNACK!',
+    'Behind you, a grille has crashed down.': 'Hinter dir ist ein Gitter heruntergekracht.',
+    'NOTICE: Your LEFT has been removed. The belts still run all four ways. Use them.':
+      'HINWEIS: Dein LINKS wurde entfernt. Die Bänder laufen weiter in alle vier Richtungen. Bitte nutzen.',
+    'NOTICE: Your UP has been removed. The belts still run all four ways. Use them.':
+      'HINWEIS: Dein OBEN wurde entfernt. Die Bänder laufen weiter in alle vier Richtungen. Bitte nutzen.',
+    'NOTICE: Your RIGHT has been removed. The belts still run all four ways. Use them.':
+      'HINWEIS: Dein RECHTS wurde entfernt. Die Bänder laufen weiter in alle vier Richtungen. Bitte nutzen.',
+    'NOTICE: Your DOWN has been removed. The belts still run all four ways. Use them.':
+      'HINWEIS: Dein UNTEN wurde entfernt. Die Bänder laufen weiter in alle vier Richtungen. Bitte nutzen.',
+    'NOTICE: Belts carry a little past their end. Pits cost nothing but time.':
+      'HINWEIS: Bänder tragen ein Stück über ihr Ende. Gruben kosten nur Zeit.',
+    'NOTICE: The plate wants weight. Kettle crabs are weight. They hide when you come close: then push.':
+      'HINWEIS: Die Platte braucht Gewicht. Kesselkrebse sind Gewicht. Kommst du nah, verstecken sie sich: dann schieben.',
+    'NOTICE: Something on the works hears bells. The belts carry it too.':
+      'HINWEIS: Etwas in der Anlage hört Glocken. Die Bänder tragen es auch.',
+    'NOTICE: One switch turns ALL the belts round.': 'HINWEIS: Ein Schalter dreht ALLE Bänder um.',
+    'NOTICE: The spitting statue throws you back a step. No complaints are taken.':
+      'HINWEIS: Die spuckende Statue wirft dich einen Schritt zurück. Keine Beschwerden.',
+    'NOTICE: Belts carry kettles. Let them do the walking.':
+      'HINWEIS: Bänder tragen auch Kessel. Lass sie laufen.',
+    'NOTICE: Staff rations are stored behind the belt. Not for visitors.':
+      'HINWEIS: Personalverpflegung lagert hinter dem Band. Nicht für Besucher.',
+    'NOTICE: The short way is out of order. So is the other short way.':
+      'HINWEIS: Der kurze Weg ist außer Betrieb. Der andere kurze Weg auch.',
+    'NOTICE: Everything at once. Good luck has been removed for repairs.':
+      'HINWEIS: Alles auf einmal. Das Glück ist zur Reparatur.',
+    'NOTICE: The lower works are closed. Something down there is still chewing.':
+      'HINWEIS: Das untere Werk ist gesperrt. Da unten kaut noch etwas.',
   },
 };
 

@@ -85,6 +85,10 @@ export function strike(x: number, y: number, damage: number) {
       burst(s.x + 4, s.y + 4, '#7cc0fa', 5);
       hear(s.x + 4, s.y + 4);
     }
+  // Nothing gets through a kettle.
+  for (const e of game.entities)
+    if (e.type === 'hermit' && !e.gone && player.swing === 9 && overlap(x, y, 16, 16, e.x, e.y, 16, 16))
+      Sound.fx('clink');
   anyTile(x + 3, y + 3, 10, 10, (tile, tx, ty) => {
     if (tile === 'b') cutBush(tx, ty);
   });

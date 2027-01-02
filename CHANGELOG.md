@@ -11,6 +11,7 @@ Each entry starts with the project it belongs to.
 
 - Repository: `hidden` in `project.json` publishes a project without listing it on the landing page.
 - The Long Ebb 0.1: the unfinished successor of Tidebell, with a bigger screen, scrolling rooms and its first maps. Not listed on the landing page.
+- The Long Ebb: the Sluiceworks, the first dungeon, up to its lower works. Something bites one arm off the direction pad, and conveyor belts make up for it.
 - The Long Ebb: the town of Hush with its people and houses, and the Listeners, blind foes that run to every noise.
 - The Long Ebb: the opening can be played, from a new intro over the island to the causeway and into Hush. A new game can carry over a Tidebell save.
 - Repository: [PUBLIC_TEMPLATE](https://github.com/MKuckert/PUBLIC_TEMPLATE) with agent rules, skills, git hooks and CI checks.

@@ -93,6 +93,7 @@ function northObjective() {
 
 export function objective() {
   if (game.quest.map === 'causeway') return 'Follow the posts south.';
+  if (game.quest.map === 'sluice') return 'Take the stairs down, after Ma.';
   if (['home', 'elder', 'north'].includes(game.quest.map)) return northObjective();
   if (game.quest.flags.warden) return 'Find Ma at the Sluiceworks, west of the town.';
   return 'Find Ma. She came to help at the sea wall.';

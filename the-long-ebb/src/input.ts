@@ -1,3 +1,4 @@
+import { lostArm } from './arms.ts';
 import { Sound } from './audio.ts';
 import { canvas, SCREEN_H, SCREEN_W } from './canvas.ts';
 import { ANSWERS_LEFT, asksNow } from './dialog.ts';
@@ -71,8 +72,10 @@ function steer(pad: HTMLElement, e: PointerEvent) {
   const [x, y] = positionIn(pad, e).map(part => part * 2 - 1);
   const eighth = Math.round(Math.atan2(y, x) / (Math.PI / 4)) & 7;
   const active = Math.hypot(x, y) > PAD_DEAD_ZONE;
+  // The title shows a whole pad.
+  const lost = game.mode === 'title' ? null : lostArm();
   for (const [button, eighths] of PAD_EIGHTHS) {
-    const down = active && eighths.includes(eighth);
+    const down = active && button !== lost && eighths.includes(eighth);
     if (down !== !!sourcesHolding[button]?.has('pad')) press(button, down, 'pad');
   }
 }

@@ -2,6 +2,7 @@ import type { Put } from './canvas.ts';
 import { ROOM_COLS, ROOM_ROWS } from './grid.ts';
 import { drawFloor, INDOOR_TILES } from './indoor-tiles.ts';
 import { ISLAND_TILES } from './island-tiles.ts';
+import { SLUICE_TILES } from './sluice-tiles.ts';
 import { INK } from './sprites.ts';
 import {
   brushAt,
@@ -23,6 +24,7 @@ const NO_COLORS = { floor: '', floorShade: '', top: '', wall: '', wallShade: '',
 const TILESETS: Partial<Record<Theme, TilePainters[]>> = {
   over: [ISLAND_TILES],
   town: [TOWN_TILES, ISLAND_TILES],
+  sluice: [SLUICE_TILES],
 };
 
 export type Roof = () => void;
@@ -61,6 +63,14 @@ const THEMES: Record<Theme, ThemeColors> = {
     wall: '#3f8a68',
     wallShade: '#266050',
     edge: '#b8e898',
+  },
+  sluice: {
+    floor: '#7f9a8e',
+    floorShade: '#6a857c',
+    top: '#22363a',
+    wall: '#47645e',
+    wallShade: '#2c4442',
+    edge: '#a8c8b8',
   },
   belfry: {
     floor: '#a4b4e0',
@@ -244,6 +254,15 @@ function drawPit(t: PlacedTile) {
   const w = 16 - inset(west) - inset(east);
   const h = 16 - inset(north) - inset(south);
   put(inset(west), inset(north), w, h, COLORS.pit);
+  // A brass rim in the works, so that no pit is taken for a wall.
+  if (t.theme === 'sluice') {
+    const rim = '#d8a84c';
+    if (north !== 'O') put(0, 0, 16, 2, rim);
+    if (south !== 'O') put(0, 14, 16, 2, rim);
+    if (west !== 'O') put(0, 0, 2, 16, rim);
+    if (east !== 'O') put(14, 0, 2, 16, rim);
+    return;
+  }
   if (north === 'O') return;
   // The far side of the pit, without a seam between neighboring tiles.
   const [from, to] = [inset(west), 16 - inset(east)];

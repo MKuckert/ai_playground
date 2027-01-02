@@ -5,7 +5,8 @@ import { startFade } from './fade.ts';
 import { TILE } from './grid.ts';
 import type { Quest } from './quest.ts';
 import { saveQuest } from './save.ts';
-import { calmPlayer, game, placePlayer, player } from './state.ts';
+import { sluiceEntities } from './sluice.ts';
+import { calmPlayer, game, newWorks, placePlayer, player } from './state.ts';
 import { isAway } from './story.ts';
 import {
   anyTile,
@@ -47,9 +48,9 @@ const RING = [
 export function enterRoom(rx: number, ry: number) {
   const { quest } = game;
   Object.assign(quest, { rx, ry });
-  Object.assign(game, { shots: [], roomChanges: {}, shuttersMayClose: false });
+  Object.assign(game, { shots: [], roomChanges: {}, shuttersMayClose: false, works: newWorks() });
   if (quest.map === 'south') see(rx, ry);
-  game.entities = [...spawned(), ...pushBlocks()];
+  game.entities = quest.map === 'sluice' ? sluiceEntities() : [...spawned(), ...pushBlocks()];
   Sound.play(currentMap().song);
 }
 
@@ -161,6 +162,7 @@ export function resume(quest: Quest) {
     heldUp: null,
     wave: null,
     theft: null,
+    bite: null,
     slide: null,
     particles: [],
     pendingButton: null,

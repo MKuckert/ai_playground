@@ -8,6 +8,7 @@ import { drawGameOver } from './game-over.ts';
 import { drawButtonPlate, drawHud } from './hud.ts';
 import { drawIntro } from './intro.ts';
 import { drawMenu } from './menu.ts';
+import { paintPad } from './pad.ts';
 import { game } from './state.ts';
 import { drawTitle } from './title.ts';
 
@@ -19,6 +20,7 @@ export function draw() {
   if (game.fade) drawFade(game.fade);
   if (game.settings) drawSettings(game.settings);
   syncButtons();
+  paintPad();
 }
 
 function drawQuest() {

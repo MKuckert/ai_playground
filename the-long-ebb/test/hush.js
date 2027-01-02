@@ -135,14 +135,22 @@ async function journey(openPage) {
   });
   check(drowned === true, `the Listener on the flats does not drown: ${drowned}`);
   await shot('flats-flooded');
-  const door = await ev(() => {
+  const inside = await ev(() => {
     hush.ring();
     bot.walk(2, 2);
+    const outside = { x: ebb.player.x, y: ebb.player.y };
     hush.push('up');
-    return bot.read();
+    const where = hush.where();
+    // No way back from in there (sluice.js goes on): the journey continues at the door.
+    const { quest } = ebb.game;
+    ebb.resume({
+      ...quest,
+      cp: { map: 'south', rx: 0, ry: 1, ...outside, tide: quest.tide },
+    });
+    bot.tick(2);
+    return where;
   });
-  check(door.includes('sluice door is shut'), `no sluice door: ${door}`);
-  check((await ev(() => hush.where())) === 'south 0,1', 'the shut door leads somewhere');
+  check(inside === 'sluice 0,0', `the sluice door leads to ${inside}`);
 
   check((await ev(() => hush.leave(11, 4, 'right'))) === 'south 1,1', 'no way back from the flats');
   await ev(() => {
@@ -302,7 +310,7 @@ async function haunt(openPage, field) {
         if (!ringing && T.game.wave) rings++;
         const wrong = hush.wrong();
         if (wrong) trouble.add(wrong);
-        // A house door may let the walker in.
+        // A house door, or the sluice door, may let the walker in.
         const away = quest().map !== 'south' || quest().rx !== rx || quest().ry !== ry;
         if (away && !T.game.fade && !T.game.slide) T.resume({ ...quest(), cp: start });
       }

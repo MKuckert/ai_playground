@@ -1,7 +1,7 @@
 import type { Put } from './canvas.ts';
 import { ROOM_COLS, ROOM_ROWS } from './grid.ts';
 import { drawFloor, INDOOR_TILES } from './indoor-tiles.ts';
-import { ISLAND_TILES } from './island-tiles.ts';
+import { FOUNDRY_TILES, ISLAND_TILES, SEA_WALL_TILES, SEABED_TILES } from './island-tiles.ts';
 import { SLUICE_TILES } from './sluice-tiles.ts';
 import { INK } from './sprites.ts';
 import {
@@ -9,7 +9,7 @@ import {
   COLORS,
   fill,
   type PlacedTile,
-  type Random,
+  paintMud,
   stamp,
   type ThemeColors,
   type TilePainters,
@@ -19,10 +19,34 @@ import { isOneOf, type Tile } from './tiles.ts';
 import { TOWN_TILES } from './town-tiles.ts';
 import type { Theme } from './world.ts';
 
+// Each row of a puddle: from where, and how wide.
+const PUDDLES: [x: number, y: number, w: number][][] = [
+  [
+    [5, 9, 5],
+    [3, 10, 10],
+    [2, 11, 11],
+    [6, 12, 6],
+  ],
+  [
+    [8, 3, 4],
+    [5, 4, 9],
+    [4, 5, 8],
+  ],
+  [
+    [2, 6, 3],
+    [1, 7, 7],
+    [3, 8, 9],
+    [7, 9, 4],
+  ],
+];
+
 const NO_COLORS = { floor: '', floorShade: '', top: '', wall: '', wallShade: '', edge: '' };
 
 const TILESETS: Partial<Record<Theme, TilePainters[]>> = {
   over: [ISLAND_TILES],
+  wall: [SEA_WALL_TILES, ISLAND_TILES],
+  moor: [FOUNDRY_TILES, ISLAND_TILES],
+  seabed: [SEABED_TILES, ISLAND_TILES],
   town: [TOWN_TILES, ISLAND_TILES],
   sluice: [SLUICE_TILES],
 };
@@ -31,6 +55,9 @@ export type Roof = () => void;
 
 const THEMES: Record<Theme, ThemeColors> = {
   over: { ...NO_COLORS, wall: '#8c98cc', wallShade: '#4c4a88', edge: '#dce6ff' },
+  wall: { ...NO_COLORS, wall: '#66749a', wallShade: '#3c486c', edge: '#aab8da' },
+  moor: { ...NO_COLORS, wall: '#8c98cc', wallShade: '#4c4a88', edge: '#dce6ff' },
+  seabed: { ...NO_COLORS, wall: '#8c98cc', wallShade: '#4c4a88', edge: '#dce6ff' },
   town: { ...NO_COLORS, wall: '#7688ac', wallShade: '#465478', edge: '#c8d4ee' },
   hush: {
     floor: '#a3a68c',
@@ -97,8 +124,10 @@ export function drawTile(placed: TileToDraw): Roof | undefined {
     east: at(x + 1, y),
   };
   if (tile === 'o') return drawLowHole(t);
-  if (isWet(tile, tide)) drawWater(t);
-  else if (tile === '~') drawFlats(t);
+  // Under the wreck and its door lies the sea floor; the ship is painted over it.
+  if (tile === 'k' || (tile === 'D' && theme === 'seabed')) t.tile = '~';
+  if (isWet(t.tile, tide)) drawWater(t);
+  else if (t.tile === '~') drawFlats(t);
   else if (tile === 'O') drawPit(t);
   else tilePainter(t)(t);
 }
@@ -158,7 +187,8 @@ function paintDeep(put: Put, frame: number) {
 
 function drawWater(t: PlacedTile) {
   const { tile, frame, tide, west, east } = t;
-  const deep = tile === 'W' || (tile === 'i' && (west === 'W' || east === 'W'));
+  // At high tide the sea floor is open sea.
+  const deep = tile === 'W' || t.theme === 'seabed' || (tile === 'i' && (west === 'W' || east === 'W'));
   if (deep) stamp(t, `deep${frame}`, (put: Put) => paintDeep(put, frame));
   else stamp(t, `water${frame}`, (put: Put) => paintShallows(put, frame));
   drawShore(t);
@@ -173,7 +203,7 @@ function drawShore({ put, frame, tide, theme, north, south, west, east }: Placed
   // No foam where the map ends: the sea goes on.
   const isLand = (tile: Tile) => tile !== undefined && !isWet(tile, tide);
   if (isLand(north)) {
-    put(0, 0, 16, 2, theme === 'over' && north === 'R' ? COLORS.rockDark : '#2a4aa0');
+    put(0, 0, 16, 2, theme !== 'town' && north === 'R' ? COLORS.rockDark : '#2a4aa0');
     put(0, 2, 16, 1, foam);
     put(frame * 2, 3, 5, 1, ripple);
     put(9 + frame, 3, 4, 1, ripple);
@@ -219,19 +249,10 @@ function drawSunkenLogs({ put }: PlacedTile) {
   put(3, 12, 10, 1, '#24489a');
 }
 
-function paintMud(put: Put, random: Random) {
-  fill(put, COLORS.mud);
-  for (let y = 2; y < 16; y += 5) {
-    put(random(5), y, 6, 1, COLORS.mudShade);
-    put(8 + random(4), y + 2, 4, 1, COLORS.mudShade);
-  }
-  put(4, 10, 2, 1, COLORS.sand);
-  put(11, 4, 2, 1, COLORS.sand);
-}
-
 function drawFlats(t: PlacedTile) {
   const { put, x, y } = t;
   stamp(t, `flat${(x * 3 + y) % 3}`, paintMud);
+  if (t.theme === 'seabed' && (x * 5 + y * 7) % 11 < 2) drawPuddle(put, (x + y) % PUDDLES.length);
   const hasSeaweed = (x * 7 + y * 5) % 6 === 0;
   const hasShell = (x * 5 + y * 3) % 7 === 0;
   if (hasSeaweed) {
@@ -245,9 +266,19 @@ function drawFlats(t: PlacedTile) {
   }
 }
 
+// Left behind by the ebb, with the sky in it.
+function drawPuddle(put: Put, shape: number) {
+  for (const [x, y, w] of PUDDLES[shape]) {
+    put(x - 1, y, w + 2, 1, COLORS.mudShade);
+    put(x, y, w, 1, COLORS.ripple);
+  }
+  const [x, y] = PUDDLES[shape][1];
+  put(x + 2, y, 3, 1, '#e2f8ff');
+}
+
 function drawPit(t: PlacedTile) {
   const { put, north, south, west, east } = t;
-  const island = t.theme === 'over' || t.theme === 'town';
+  const island = t.map.theme === 'over';
   const inset = (neighbour: Tile) => (neighbour === 'O' ? 0 : 1);
   if (island) fill(put, t.theme === 'town' ? t.colors.wallShade : COLORS.rockDark);
   else drawFloor(t);
@@ -266,6 +297,7 @@ function drawPit(t: PlacedTile) {
   if (north === 'O') return;
   // The far side of the pit, without a seam between neighboring tiles.
   const [from, to] = [inset(west), 16 - inset(east)];
-  put(from, 1, to - from, 3, t.theme === 'over' ? COLORS.rockShade : t.colors.wallShade);
+  const outdoors = island && t.theme !== 'town';
+  put(from, 1, to - from, 3, outdoors ? COLORS.rockShade : t.colors.wallShade);
   put(from + (west === 'O' ? 0 : 1), 4, w - (west === 'O' ? 0 : 1) - (east === 'O' ? 0 : 1), 1, INK);
 }

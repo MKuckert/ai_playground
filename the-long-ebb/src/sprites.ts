@@ -35,6 +35,10 @@ const PALETTES: Record<string, Record<string, string>> = {
     o: '#c98a50',
     b: '#4a2e2a',
   },
+  psst: { k: INK, r: '#c8503c', y: '#e8b040', t: '#3f8a8c', s: '#c98a5c' },
+  heron: { k: INK, h: '#c8c8dc', s: '#e8b088', c: '#5a6a9c', b: '#e8b088' },
+  ringer: { k: INK, h: '#f3f0ff', s: '#d8a078', c: '#8a4a3a', b: '#f3f0ff' },
+  raker: { k: INK, h: '#c89c48', s: '#a86a48', c: '#6a8a5a', b: '#a86a48' },
   scarf: { k: INK, t: '#8a5638', l: '#f0bc80', r: '#ea4b35', d: '#a8283a' },
   tree: { d: '#17513f', m: '#2f9a4e', l: '#8edb5a', k: INK, t: '#a5683a' },
   palm: { d: '#17513f', m: '#35a85a', l: '#a6e868', k: '#4a2a30', t: '#c98a50', o: '#8a5638' },
@@ -132,6 +136,18 @@ const PIXELS = {
     'kid',
     '.....kkk ...kkhhh ..khhhhh ..khhhhh ..khhsss ..khssss ..khskss ..kkskss ...kssss ...kkbbb ..kccbbb .kccccbb .kskcccc ..kkcccc ...kcccc ...kkkkk',
   ],
+  psst: [
+    'psst',
+    '........ .....kkk ...kkrrr ..krrrrr ..kyyyyy ..krskss ..krskss ..kttttt .kktyyyy .krrrttt .kyyyrrr kskrtttt kkkrrtty .kyyrrtt ..kkkkkk ...kk...',
+  ],
+  pie: [
+    'item',
+    '........ ........ ........ ........ ......k. .....k.. ....kkkk ..kkyyyy .kyyoyyo kyyyyyyy kkkkkkkk .kbbbbbb .kbwbbwb ..kbbbbb ...kkkkk ........',
+  ],
+  cushion: [
+    'item',
+    '........ ........ ........ kk...... kykkkkkk .krrrrrr .krrwrrr .krwrrrr .krrrrry .krrrrrr .krrrrrr .krrrrrr kykkkkkk kk...... ........ ........',
+  ],
   tree: [
     'tree',
     '.....ddd ...ddmll ..dmmlll .dmmmlml .dmmmmmm dmmlmmmm dmllmmml dmmmmmll dmmmmmmm dddmmdmm .dmdddmd .ddmmmdd ..dddddk .....ktt ....kttt ....kkkk',
@@ -216,7 +232,19 @@ interface Sprite {
   whitenedFlipped: HTMLCanvasElement;
 }
 
-const PEOPLE = ['elder', 'kid', 'fisher', 'shop', 'pim', 'dumpling', 'keeper', 'caster'] as const;
+const PEOPLE = [
+  'elder',
+  'kid',
+  'fisher',
+  'shop',
+  'pim',
+  'dumpling',
+  'keeper',
+  'caster',
+  'heron',
+  'ringer',
+  'raker',
+] as const;
 
 export type SpriteName = keyof typeof PIXELS | (typeof PEOPLE)[number];
 

@@ -8,7 +8,7 @@ import { type IslandMap, MAPS } from './world.ts';
 // undefined: outside the island.
 export type Tile = string | undefined;
 
-const SOLID = 'TPRWrhwSfnNQBXKZbq#teiglaF';
+const SOLID = 'TPRWrhwSfnNQBXKZbq#teiglaFk';
 const SOLID_FOR_FOES = 'ODdEo';
 
 export const isOneOf = (tiles: string, tile: Tile) => tile !== undefined && tiles.includes(tile);

@@ -73,15 +73,8 @@ export const TEXT: Record<Lang, Record<string, string>> = {
       'Lauf mit dem Steuerkreuz. Die Hand redet, öffnet Dinge und blättert um.',
     'Welcome! Step up to the counter and use the hand on the thing you want.':
       'Willkommen! Tritt an die Theke und benutz die Hand bei dem, was du haben möchtest.',
-    'A hot fish pie. Fills all your hearts. 10 shells. Buy it?':
-      'Eine heiße Fischpastete. Füllt alle Herzen. 10 Muscheln. Kaufen?',
-    'Five fresh puffers. 15 shells. Buy them?': 'Fünf frische Knallfische. 15 Muscheln. Kaufen?',
-    'A heart vessel, for good. 60 shells. Buy it?': 'Ein Herzgefäß, für immer. 60 Muscheln. Kaufen?',
     'You have {n} shells. Bushes and beasts drop more.':
       'Du hast {n} Muscheln. Büsche und Biester lassen mehr fallen.',
-    'You are full already! Come back when you are hungry.':
-      'Du bist doch satt! Komm wieder, wenn du Hunger hast.',
-    'Your bag is full of puffers.': 'Dein Beutel ist voller Knallfische.',
     'The log would sink with you on it! Step onto dry ground first.':
       'Der Stamm würde mit dir versinken! Geh erst auf trockenen Boden.',
     'The water would close over your head! Step onto dry ground first.':
@@ -96,8 +89,6 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     Hush: 'Hush',
     'The Sluiceworks': 'Das Schleusenwerk',
     'Welcome to Hush. Please keep your voice down.': 'Willkommen in Hush. Bitte leise sprechen.',
-    'Live puffers! You need a proper puffer bag to carry these.':
-      'Lebende Knallfische! Dafür brauchst du einen richtigen Fischbeutel.',
     'You got the great key! It opens the great red door.':
       'Du hast den großen Schlüssel! Er öffnet die große rote Tür.',
     'Continue a Tidebell file?': 'Tidebell-Stand mitnehmen?',
@@ -247,9 +238,44 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     'Played to sleep, your ma says. I cast bells once. I may remember a tune.':
       'In den Schlaf spielen, sagt deine Ma. Ich habe mal Glocken gegossen. Vielleicht weiß ich noch ein Lied.',
     'She came back! I whispered hooray. Twice.': 'Sie ist zurück! Ich habe Hurra geflüstert. Zweimal.',
-    'Go east: at low water, a ship lies on dry ground.':
-      'Geh nach Osten: Bei Ebbe liegt dort ein Schiff im Trockenen.',
     'Ma is waiting outside the sluice door.': 'Ma wartet vor dem Schleusentor.',
+    'The cushion caught you.': 'Das Kissen fing dich.',
+    'Your old purse! 30 shells.': 'Dein Beutel! 30 Muscheln.',
+    'Psst. A hot fish pie. Fills all your hearts. 10 shells. Buy it?':
+      'Psst. Eine heiße Fischpastete. Füllt alle Herzen. 10 Muscheln. Kaufen?',
+    'Psst. You are full already. Come back hungry.': 'Psst. Du bist satt. Komm hungrig wieder.',
+    'Psst. A heart vessel, for good. 80 shells. Buy it?':
+      'Psst. Ein Herzgefäß, für immer. 80 Muscheln. Kaufen?',
+    'Psst. A cushion. It catches you, once. 25 shells. Buy it?':
+      'Psst. Ein Kissen. Es fängt dich auf, einmal. 25 Muscheln. Kaufen?',
+    'Psst. One cushion is enough. Two is a bed.': 'Psst. Ein Kissen reicht. Zwei sind ein Bett.',
+    'You tuck the cushion under your arm. It will catch you when your hearts run out.':
+      'Du klemmst dir das Kissen unter den Arm. Es fängt dich auf, wenn dir die Herzen ausgehen.',
+    'Psst. I am Psst. Pie ten. Heart eighty. Cushion twenty-five.':
+      'Psst. Ich bin Psst. Pastete zehn. Herz achtzig. Kissen fünfundzwanzig.',
+    'Tell nobody. Then they would all want one.': 'Sag es keinem. Sonst wollen alle eins.',
+    'Came in with the tide. Not for sale. It tickles.': 'Mit der Flut gekommen. Unverkäuflich. Sie kitzelt.',
+    'I watch the heron. The heron watches me. We have an understanding.':
+      'Ich beobachte den Reiher. Der Reiher beobachtet mich. Wir verstehen uns.',
+    'It shrieks all day and no Listener ever comes. I would love to know how.':
+      'Er kreischt den ganzen Tag, und nie kommt ein Lauscher. Ich wüsste zu gern, wie.',
+    'I rang the bells of Hush for thirty years. Now I only ring them in my head.':
+      'Dreißig Jahre habe ich die Glocken von Hush geläutet. Jetzt läute ich sie nur noch im Kopf.',
+    'Loud is easy. Any child can do loud. The quiet between two strokes, that is the music.':
+      'Laut ist leicht. Laut kann jedes Kind. Die Stille zwischen zwei Schlägen, das ist die Musik.',
+    'East of here the sea floor falls dry when you ring. It stops being dry when you ring again.':
+      'Östlich von hier fällt der Meeresgrund trocken, wenn du läutest. Läutest du wieder, ist es damit vorbei.',
+    'Ring on sand, child. Never with wet feet.': 'Läute auf Sand, Kind. Nie mit nassen Füßen.',
+    'East of the town the sea floor falls dry at low water. A ship lies there.':
+      'Östlich der Stadt fällt bei Ebbe der Meeresgrund trocken. Dort liegt ein Schiff.',
+    'A great door in the sea wall, sealed. Warm air comes from the gap. It goes. It comes. Like breath.':
+      'Ein großes Tor in der Seemauer, versiegelt. Warme Luft kommt aus dem Spalt. Sie geht. Sie kommt. Wie Atem.',
+    'The foundry door is cold, and shut. There is a keyhole. No key. Yet.':
+      'Die Tür der Gießerei ist kalt und zu. Ein Schlüsselloch gibt es. Keinen Schlüssel. Noch nicht.',
+    'The wreck has a door. It is nailed shut, for now. This is where the story stops in this version.':
+      'Das Wrack hat eine Tür. Sie ist vorerst zugenagelt. Hier endet die Geschichte in dieser Version.',
+    'Unfinished: the wreck comes next.': 'Unfertig: Als Nächstes kommt das Wrack.',
+    "Psst's Stall": 'Psst-Laden',
   },
 };
 

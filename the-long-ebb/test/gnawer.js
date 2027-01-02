@@ -392,7 +392,7 @@ async function talk(openPage) {
   });
   check(advice.includes('spin'), `Ma at her smithy: ${advice}`);
   await screenshot(p, '4-smithy');
-  check(await p.evaluate(() => bot.objective().startsWith('Go east')), 'no way shown east');
+  check(await p.evaluate(() => bot.objective().startsWith('East of the town')), 'no way shown east');
   const hush = await p.evaluate(async () => {
     const { talk } = await import('/js/story.js');
     return ['pim', 'dumpling', 'keeper', 'caster', 'warden'].map(kind => {

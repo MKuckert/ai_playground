@@ -1,12 +1,11 @@
 import { Sound } from './audio.ts';
 import { ask, say } from './dialog.ts';
 import { give } from './finds.ts';
-import { addPuffers, MAX_PUFFERS } from './items.ts';
 import { saveQuest } from './save.ts';
 import { game } from './state.ts';
 import type { Good } from './types.ts';
 
-export type Ware = 'heart' | 'bomb' | 'vessel';
+export type Ware = 'pie' | 'vessel' | 'cushion';
 
 interface Offer {
   price: number;
@@ -16,24 +15,18 @@ interface Offer {
 }
 
 export const GOODS: Record<Ware, Offer> = {
-  heart: {
+  pie: {
     price: 10,
-    offer: 'A hot fish pie. Fills all your hearts. 10 shells. Buy it?',
-    refusal: () => game.quest.hp >= game.quest.max && 'You are full already! Come back when you are hungry.',
+    offer: 'Psst. A hot fish pie. Fills all your hearts. 10 shells. Buy it?',
+    refusal: () => game.quest.hp >= game.quest.max && 'Psst. You are full already. Come back hungry.',
     take() {
       game.quest.hp = game.quest.max;
       Sound.fx('secret');
     },
   },
-  bomb: {
-    price: 15,
-    offer: 'Five fresh puffers. 15 shells. Buy them?',
-    refusal: () => game.quest.bombs >= MAX_PUFFERS && 'Your bag is full of puffers.',
-    take: () => addPuffers(5),
-  },
   vessel: {
-    price: 60,
-    offer: 'A heart vessel, for good. 60 shells. Buy it?',
+    price: 80,
+    offer: 'Psst. A heart vessel, for good. 80 shells. Buy it?',
     refusal: () => false,
     take(ware) {
       game.quest.flags.shopVessel = 1;
@@ -41,13 +34,19 @@ export const GOODS: Record<Ware, Offer> = {
       give('vessel');
     },
   },
+  cushion: {
+    price: 25,
+    offer: 'Psst. A cushion. It catches you, once. 25 shells. Buy it?',
+    refusal: () => !!game.quest.cushion && 'Psst. One cushion is enough. Two is a bed.',
+    take() {
+      game.quest.cushion = 1;
+      Sound.fx('secret');
+      say('You tuck the cushion under your arm. It will catch you when your hearts run out.');
+    },
+  },
 };
 
-export function buy(ware: Good) {
-  if (ware.kind === 'bomb' && !game.quest.items.includes('bombs'))
-    return say('Live puffers! You need a proper puffer bag to carry these.');
-  ask(GOODS[ware.kind].offer, () => pay(ware));
-}
+export const buy = (ware: Good) => ask(GOODS[ware.kind].offer, () => pay(ware));
 
 function pay(ware: Good) {
   const { quest } = game;

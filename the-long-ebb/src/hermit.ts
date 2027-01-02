@@ -46,8 +46,11 @@ const isTaken = (e: Hermit, tx: number, ty: number) =>
 const fits = (e: Hermit, tx: number, ty: number) =>
   inRoom(tx, ty) && !isSolid(roomTile(tx, ty)) && !isTaken(e, tx, ty);
 
+// Outdoors it has no table to heed: it walks along its row.
+const inWorks = () => game.quest.map === 'sluice';
+
 const isStart = (tx: number, ty: number) =>
-  cellsOf(game.quest.rx, quarters(), 'S').some(([x, y]) => x === tx && y === ty);
+  inWorks() && cellsOf(game.quest.rx, quarters(), 'S').some(([x, y]) => x === tx && y === ty);
 
 // Wren pushes it a tile on: not onto the stair, the shutter, the switch or the start.
 export function hasRoomForHermit(e: Hermit, tx: number, ty: number) {
@@ -94,7 +97,8 @@ function rideBelt(e: Hermit) {
 }
 
 // Up and down the table's line, turned with the room.
-function walkLine() {
+function walkLine(): Point {
+  if (!inWorks()) return [1, 0];
   const [ax, ay] = turned([0, 0], quarters());
   const [bx, by] = turned([0, 1], quarters());
   return [Math.abs(bx - ax), Math.abs(by - ay)] as Point;
@@ -110,7 +114,11 @@ function mayStroll(e: Hermit, x: number, y: number, line: Point) {
   return [0, TILE - 1].every(dx =>
     [0, TILE - 1].every(dy => {
       const [tx, ty] = [Math.floor((x + dx) / TILE), Math.floor((y + dy) / TILE)];
-      return roomTile(tx, ty) === '.' && !isStart(tx, ty) && (home || !isCrossing(tx, ty, line));
+      return (
+        isOneOf(inWorks() ? '.' : '.,*:s', roomTile(tx, ty)) &&
+        !isStart(tx, ty) &&
+        (home || !isCrossing(tx, ty, line))
+      );
     }),
   );
 }

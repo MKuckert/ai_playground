@@ -1,6 +1,7 @@
 import { arenaBot } from './support/arena.js';
 import { bot } from './support/bot.js';
 import { check, run } from './support/harness.js';
+import { helpers, toTheWreck } from './support/outdoors.js';
 import { talkToMa } from './support/story.js';
 import { solverBot } from './support/works.js';
 
@@ -9,7 +10,7 @@ const ARM = ['left', 'up', 'right', 'down'];
 const missing = Number(process.env.MISSING ?? Math.floor(Math.random() * ARM.length));
 console.log(`MISSING=${missing}: the Gnawer takes ${ARM[missing]} first`);
 
-// One game from the title to what Ma has to say, by pressing buttons.
+// One game from the title to the door of the wreck, by pressing buttons.
 run(async openPage => {
   const p = await openPage();
   await bot(p);
@@ -102,5 +103,34 @@ run(async openPage => {
     const { arms, sword, flags } = ebb.game.quest;
     return { arms, sword, ma: flags.ma };
   });
-  check(end.arms === 'taped' && end.sword === 1 && end.ma === 1, `at the end: ${JSON.stringify(end)}`);
+  check(end.arms === 'taped' && end.sword === 1 && end.ma === 1, `after Ma: ${JSON.stringify(end)}`);
+
+  await helpers(p);
+  await p.evaluate(() => {
+    // The flats have to be dry again. The Listener is back in its gap, and now there is a sword for it.
+    if (ebb.game.quest.tide) outdoors.ring();
+    outdoors.walk(11, 4);
+    outdoors.push('right');
+    const listens = () => ebb.game.entities.some(e => e.type === 'listener');
+    for (let i = 0; i < 20 && listens(); i++) {
+      outdoors.walk(3, 4);
+      bot.face('right');
+      bot.tap('A', 60);
+      ebb.game.quest.hp = ebb.game.quest.max;
+    }
+    // The pit lies in the straight way: round by the north.
+    for (const [x, y] of [
+      [5, 3],
+      [9, 3],
+      [11, 4],
+    ])
+      outdoors.walk(x, y);
+    outdoors.push('right');
+    outdoors.walk(11, 4);
+    outdoors.push('right');
+  });
+  await reached('south 3,1', 'on the east lane');
+  const { said: wreck } = await p.evaluate(toTheWreck);
+  await reached('south 3,2', 'on the sea floor');
+  check(wreck.includes('the wreck comes next'), `at the wreck: ${wreck}`);
 });

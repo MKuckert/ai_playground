@@ -10,11 +10,7 @@ Each entry starts with the project it belongs to.
 ### Added
 
 - Repository: `hidden` in `project.json` publishes a project without listing it on the landing page.
-- The Long Ebb 0.1: the unfinished successor of Tidebell, with a bigger screen, scrolling rooms and its first maps. Not listed on the landing page.
-- The Long Ebb: the Gnawer at the bottom of the Sluiceworks, fought with the belts over two floors. Ma comes home, reforges the sword, whose spin now sends shots back, and opens her smithy.
-- The Long Ebb: the Sluiceworks, the first dungeon. Something bites one arm off the direction pad, and conveyor belts make up for it.
-- The Long Ebb: the town of Hush with its people and houses, and the Listeners, blind foes that run to every noise.
-- The Long Ebb: the opening can be played, from a new intro over the island to the causeway and into Hush. A new game can carry over a Tidebell save.
+- The Long Ebb 0.2: the unfinished successor of Tidebell, with a bigger screen and scrolling rooms. Not listed on the landing page. The first two parts of the story are playable: from Murrow Isle over the causeway into Hush, through the Sluiceworks, and across the sea floor to the door of the wreck.
 - Repository: [PUBLIC_TEMPLATE](https://github.com/MKuckert/PUBLIC_TEMPLATE) with agent rules, skills, git hooks and CI checks.
 - Repository: a project with a `tsconfig.json` is compiled from TypeScript by the build and checked by `make check`. Needs Node 22.18.
 - Repository: `versioned` in `project.json` publishes files under names that change with their content.

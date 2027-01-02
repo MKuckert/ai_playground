@@ -2,7 +2,7 @@
 
 The successor of [Tidebell](../tidebell/), unfinished and therefore left off the landing page. It started as a copy of Tidebell and shares no code with it. Run `npm start` in the repository root and open `http://localhost:8080/the-long-ebb/`. Run it again after a change: it compiles `src/` into the `js/` that `index.html` loads.
 
-So far the opening can be played: the intro, Murrow Isle, and the causeway, on which the sea takes nearly everything. Behind the sea gate of Hush, the town can be walked, with its houses and with the blind Listeners, who run to every noise and have to be lured into pits or onto flats. Behind the sluice door lies the first dungeon, ten rooms of conveyor belts, which Wren has to solve with one arm of the direction pad bitten off, and its boss on the two floors below. Ma, found there, reforges the sword and tells what is going on; the story stops as she points east. A new game can carry a Tidebell save over; Tidebell's files are only read.
+So far the first two parts of the story can be played. The intro, Murrow Isle, and the causeway, on which the sea takes nearly everything. Behind the sea gate of Hush, the town with its houses and with the blind Listeners, who run to every noise and have to be lured into pits or onto flats. Behind the sluice door the first dungeon, ten rooms of conveyor belts, which Wren has to solve with one arm of the direction pad bitten off, and its boss on the two floors below. Ma, found there, reforges the sword and tells what is going on. With it the bushes fall, and all 25 fields outside the town open: the sea wall, the moor, and in the east the sea floor, one large room that the bell turns from mud into open sea. The shop sells a fish pie, a heart and a cushion that catches Wren once. The story stops at the door of the wreck out there. A new game can carry a Tidebell save over; Tidebell's files are only read.
 
 ## Source
 
@@ -14,7 +14,7 @@ So far the opening can be played: the intro, Murrow Isle, and the causeway, on w
 | The world       | `world` (maps, doors, exits, creatures, chests, signs, texts of finds), `tiles` (what can be walked on), `grid`, `rooms` (entering rooms), `camera`, `places`, `puzzles` (the rooms of the Sluiceworks), `sluice` (what is in them)                                                                                                                                         |
 | Rules           | `player`, `causeway`, `listener` (what is heard, and the foe that hears it), `arms` (which arm of the pad is gone), `belts`, `hermit`, `works` (the bite, switch, spitters and stairs), `gnawer` (the boss), `spit` (how it gives the arms back), `sword`, `items`, `interact`, `finds`, `shop`, `story`, `entities`, `creatures`, `foe-moves`, `loot`, `combat`, `effects` |
 | Screens         | `title`, `intro`, `menu` (the map), `settings`, `dialog`, `game-over`                                                                                                                                                                                                                                                                                                       |
-| Drawing         | `draw` picks the screen; `draw-world`, `draw-player`, `draw-entity`, `draw-gnawer`, `draw-settings`, `hud`, `sea`; `canvas` has the basics, `font` the letters, `sprites` the pixel art                                                                                                                                                                                     |
+| Drawing         | `draw` picks the screen; `draw-world`, `draw-player`, `draw-entity`, `draw-gnawer`, `wreck`, `draw-settings`, `hud`, `sea`; `canvas` has the basics, `font` the letters, `sprites` the pixel art                                                                                                                                                                            |
 | Tiles           | `paint-tiles`, `island-tiles`, `town-tiles`, `indoor-tiles`, `sluice-tiles`, `tile-kit`                                                                                                                                                                                                                                                                                     |
 | The handheld    | `input`, `buttons`, `pad` (the bitten direction pad), `case` (housing colours), `board` (the insides of the clear case), `fullscreen`                                                                                                                                                                                                                                       |
 | Sound           | `audio` plays, `songs` holds the tunes                                                                                                                                                                                                                                                                                                                                      |
@@ -46,7 +46,8 @@ Run `npm test` in the repository root. To look at what a test saw, run it alone 
 - `test/hush.js`: a bot gets from the sea gate to the sluice door past the Listeners and visits the houses; a random walker cannot lock itself in or push a Listener into a wall
 - `test/sluice.js`: every table is free of traps; a bot finishes every room with each of the four arms gone, also after a long random walk; the bite, the pad and the menus without one arm
 - `test/gnawer.js`: a bot beats the Gnawer with each of the four arms gone, also after a long random walk; dying, reloading, the pad at every stage, Ma's talk and the spin
-- `test/playthrough.js`: one bot run from the title to Ma's talk; `MISSING=0..3` picks the first arm
+- `test/playthrough.js`: one bot run from the title to the door of the wreck; `MISSING=0..3` picks the first arm
+- `test/outdoors.js`: searches the whole island at both tides, so that every field and chest can be reached and no way is one-way; a bot walks from the smithy to the wreck, crosses the sea floor, buys every ware and finds the hidden heart
 - `test/camera.js`: the camera follows and stays in a joined room, and rooms of any size slide into each other
 - `test/lang.js`: every text is translated, drawable and fits; settings menu
 - `test/buttons.js`: every item's button appears on the display, moves into the housing and works; the puffer dial
@@ -69,7 +70,10 @@ Fields are 10 rows of 12 characters.
 | `D d`     | cave door, house door        | `X`         | cracked wall                                                             |
 | `S f`     | sign, lamp                   | `E`         | way out                                                                  |
 | `i g`     | post in the water, sea gate  |             |                                                                          |
+| `k`       | hull of the wreck            |             |                                                                          |
 
-A map can give single fields another look with `themes`, such as `town` in Hush.
+A map can give single fields another look with `themes`, such as `town`, `wall`, `moor` and `seabed` in Hush.
+
+The texts of signs, and of doors that are shut or lead nowhere yet, are in `SIGNS` in `world`.
 
 Everywhere: `o` low hole in a wall, only Wren fits through; `W` deep water, `~` dry only at low tide, `=` log, walkable only at high tide, `O` pit.

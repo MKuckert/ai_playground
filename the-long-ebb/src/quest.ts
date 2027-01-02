@@ -24,6 +24,8 @@ export interface Quest extends Checkpoint {
   shells: number;
   bombs: number;
   sword: number;
+  // 1 while Wren carries the shop's cushion.
+  cushion: number;
   items: Item[];
   keys: Record<DungeonId, number>;
   // Rows at the top of the causeway that the sea has closed over.
@@ -57,6 +59,7 @@ export const newQuest = (): Quest => ({
   shells: 20,
   bombs: 5,
   sword: 1,
+  cushion: 0,
   items: ['bell', 'bombs', 'feather'],
   keys: { sluice: 0 },
   flood: 0,

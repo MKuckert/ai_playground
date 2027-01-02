@@ -22,7 +22,12 @@ export type Person =
   | 'dumpling'
   | 'keeper'
   | 'caster'
-  | 'ma';
+  | 'ma'
+  | 'psst'
+  | 'gull'
+  | 'heron'
+  | 'ringer'
+  | 'raker';
 
 export type Button = 'up' | 'down' | 'left' | 'right' | 'A' | 'B' | 'start' | 'settings' | Item;
 
@@ -119,6 +124,8 @@ export interface Slime extends FoeState {
 export interface Crab extends FoeState {
   type: 'crab';
   phase: 'rest' | 'walk';
+  // Wears Wren's old shell purse.
+  purse?: boolean;
 }
 
 export interface Bat extends FoeState {

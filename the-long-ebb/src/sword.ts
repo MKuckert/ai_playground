@@ -1,6 +1,7 @@
 import { Sound } from './audio.ts';
 import { strike } from './combat.ts';
 import { DIR8 } from './grid.ts';
+import { hear } from './listener.ts';
 import { BLOCKED_UNTIL_RELEASE, game, input, player } from './state.ts';
 import type { Direction, Direction8 } from './types.ts';
 
@@ -34,6 +35,7 @@ export function swing() {
   player.swing = SWING_TICKS;
   player.charge = 0;
   Sound.fx('sword');
+  hear(player.x + 8, player.y + 8);
 }
 
 export function updateSword() {

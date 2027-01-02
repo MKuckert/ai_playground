@@ -31,6 +31,7 @@ const DRAW: Handlers<Entity> = {
     else if (e.kind === 'scarf') drawScarf(e);
     else if (e.kind === 'pim') drawHopscotch(e);
     else if (e.kind === 'dumpling') drawBaker(e);
+    else if (e.kind === 'gull') drawGullInWindow(e);
     else drawSprite(e.kind, e.x, e.y - (e.kind === 'shop' ? 0 : slowStep()));
   },
   good(e) {
@@ -57,7 +58,10 @@ const DRAW: Handlers<Entity> = {
     drawShadow(e.x + 8, e.y + 14, 10);
     drawBlob(e, 'slime', 16, !e.z && e.timer < 12 ? 2 : 0);
   },
-  crab: e => drawSprite(e.phase === 'walk' && step() ? 'crab2' : 'crab', e.x, e.y, { white: isHit(e) }),
+  crab(e) {
+    drawSprite(e.phase === 'walk' && step() ? 'crab2' : 'crab', e.x, e.y, { white: isHit(e) });
+    if (e.purse) drawPurse(e.x, e.y);
+  },
   bat(e) {
     const flies = e.phase === 'fly';
     drawShadow(e.x + 8, e.y + 15, 7);
@@ -175,6 +179,24 @@ function drawNote({ x, y }: Npc) {
   fillRect(x + 5, y + 4, 7, 5, '#fff');
   fillRect(x + 6, y + 5, 5, 1, '#8c98cc');
   fillRect(x + 6, y + 7, 4, 1, '#8c98cc');
+}
+
+// Worn like a hat, with a shell on the front.
+function drawPurse(x: number, y: number) {
+  const [left, top] = [Math.round(x) + 4, Math.round(y) + 1];
+  fillRect(left + 2, top - 2, 4, 2, INK);
+  fillRect(left, top, 8, 7, INK);
+  fillRect(left + 1, top + 1, 6, 5, '#b8783c');
+  fillRect(left + 1, top + 1, 6, 1, '#f0bc80');
+  fillRect(left + 3, top + 3, 2, 2, '#fff');
+}
+
+// The Gull Feather behind the shop's window.
+function drawGullInWindow({ x, y }: Npc) {
+  fillRect(x + 1, y + 1, 14, 13, INK);
+  fillRect(x + 2, y + 2, 12, 11, '#7cd0fa');
+  drawSprite('feather', x, y);
+  fillRect(x, y + 13, 16, 2, '#c8d4ee');
 }
 
 // Ma's scarf on its post, stirring in the wind.

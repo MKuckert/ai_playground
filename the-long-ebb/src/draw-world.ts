@@ -11,8 +11,18 @@ import { drawTile, type Roof } from './paint-tiles.ts';
 import { ROOM_NAME_TICKS } from './rooms.ts';
 import { INK, type SpriteName } from './sprites.ts';
 import { game, player } from './state.ts';
-import { currentMap, currentRoom, isPlateDown, roomHas, roomSize, shuttersOpen, tileAt } from './tiles.ts';
+import {
+  currentMap,
+  currentRoom,
+  currentRows,
+  isPlateDown,
+  roomHas,
+  roomSize,
+  shuttersOpen,
+  tileAt,
+} from './tiles.ts';
 import type { Entity, Particle, Room, Shot, Slide, Wave } from './types.ts';
+import { drawWreck } from './wreck.ts';
 
 const BAT_LIFT = 40;
 
@@ -95,6 +105,7 @@ function drawRoom(room: Room, left: number, top: number) {
       });
       if (roof) roofs.push(roof);
     }
+  if (roomHas('k', room)) roofs.push(drawWreck(currentRows(room), left, top));
   return roofs;
 }
 

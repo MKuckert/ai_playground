@@ -46,7 +46,7 @@ const hasLocks = (map: MapId) =>
   Object.values(MAPS[map].rooms).some(rows => rows?.some(r => r.includes('K')));
 
 export function drawHud() {
-  const { shells, keys, map, max } = game.quest;
+  const { shells, keys, map, max, cushion } = game.quest;
   fillRect(0, ROOM_H, SCREEN_W, 16, GOLD);
   fillRect(0, ROOM_H, SCREEN_W, 1, INK);
   drawIcon('shell', 4, ROOM_H + 3, [3, 4, 10, 11]);
@@ -55,6 +55,7 @@ export function drawHud() {
     drawIcon('key', 42, ROOM_H + 1, [4, 1, 8, 14]);
     drawText(String(keys[map]), 51, ROOM_H + 5, INK);
   }
+  if (cushion) drawIcon('cushion', 66, ROOM_H + 1, [0, 2, 16, 12]);
   const top = ROOM_H + (max > HEARTS_PER_ROW * 2 ? 1 : 4);
   for (let i = 0; i < max / 2; i++)
     drawHeart(

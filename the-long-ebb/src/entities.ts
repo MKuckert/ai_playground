@@ -140,9 +140,9 @@ export function updateEntities() {
 }
 
 function rewardVictory() {
-  const shutters = roomHas('C') && !roomHas('_');
+  const shutters = isIndoors() && roomHas('C') && !roomHas('_');
   const chests = game.entities.filter((e): e is Chest => e.type === 'chest' && e.hidden);
-  if (!isIndoors() || !(shutters || chests.length) || isCleared()) return;
+  if (!(shutters || chests.length) || isCleared()) return;
   markCleared();
   for (const chest of chests) {
     chest.hidden = false;

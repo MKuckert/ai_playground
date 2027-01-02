@@ -64,6 +64,16 @@ export const COLORS = {
 
 export const fill = (put: Put, color: string) => put(0, 0, TILE, TILE, color);
 
+export function paintMud(put: Put, random: Random) {
+  fill(put, COLORS.mud);
+  for (let y = 2; y < 16; y += 5) {
+    put(random(5), y, 6, 1, COLORS.mudShade);
+    put(8 + random(4), y + 2, 4, 1, COLORS.mudShade);
+  }
+  put(4, 10, 2, 1, COLORS.sand);
+  put(11, 4, 2, 1, COLORS.sand);
+}
+
 export const brushAt =
   (left: number, top: number): Put =>
   (x, y, w, h, color) =>

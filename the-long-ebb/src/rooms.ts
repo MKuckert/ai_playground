@@ -3,6 +3,7 @@ import { landButton } from './buttons.ts';
 import { newCreature } from './creatures.ts';
 import { startFade } from './fade.ts';
 import { TILE } from './grid.ts';
+import { newHermit } from './hermit.ts';
 import type { Quest } from './quest.ts';
 import { saveQuest } from './save.ts';
 import { sluiceEntities } from './sluice.ts';
@@ -83,6 +84,12 @@ function spawned(): Entity[] {
     } else if (spawn[0] === 'good') {
       if (!(spawn[3] === 'vessel' && game.quest.flags.shopVessel))
         entities.push({ type: 'good', ...at, kind: spawn[3] });
+    } else if (spawn[0] === 'hermit') entities.push(newHermit(tx, ty));
+    else if (spawn[0] === 'purse') {
+      if (creatureAppears('crab', tx, ty))
+        entities.push(
+          Object.assign(newCreature('crab', { ...at, timer }), { purse: !game.quest.flags.purse }),
+        );
     } else if (creatureAppears(spawn[0], tx, ty)) entities.push(newCreature(spawn[0], { ...at, timer }));
   }
   return entities;

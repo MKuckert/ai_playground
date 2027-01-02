@@ -27,6 +27,8 @@ const WIDTH_LIMITS = [
       'The sea took the feather.',
       'The sea took the spare hearts.',
       'The sea took the sword.',
+      'The cushion caught you.',
+      'Your old purse! 30 shells.',
     ],
   ],
   [186, ['Unfinished']],
@@ -42,7 +44,7 @@ const WIDTH_LIMITS = [
 ];
 const LONGEST_VALUES = { n: 6 };
 const MAP_HINT =
-  /^(Follow the posts|Find Ma|Follow Ma|Ma took|Ask Elder|Ma is not back|Go east|Ma is waiting)/;
+  /^(Follow the posts|Find Ma|Follow Ma|Ma took|Ask Elder|Ma is not back|East of the town|Ma is waiting)/;
 
 const withoutComments = code => code.replace(/(^|\s)\/\/.*$/gm, '').replace(/\/\*.*?\*\//gs, '');
 

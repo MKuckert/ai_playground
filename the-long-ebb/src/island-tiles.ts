@@ -6,6 +6,7 @@ import {
   fill,
   type Paint,
   type PlacedTile,
+  paintMud,
   type Random,
   stamp,
   type TilePainters,
@@ -13,6 +14,7 @@ import {
 import { isOneOf, type Tile } from './tiles.ts';
 import { paintCobbles } from './town-tiles.ts';
 import type { Rect } from './types.ts';
+import type { Theme } from './world.ts';
 
 const isGrassy = (tile: Tile) => isOneOf('.,*bTfX', tile);
 const isCliff = (tile: Tile) => isOneOf('RBDQg', tile);
@@ -32,45 +34,67 @@ const CRACK: Rect[] = [
   [7, 9, 1, 3],
 ];
 
-function paintGrass(put: Put) {
-  fill(put, COLORS.grass);
+interface Green {
+  grass: string;
+  shade: string;
+  dark: string;
+  petals: [string, string];
+}
+
+const MEADOW: Green = {
+  grass: COLORS.grass,
+  shade: COLORS.grassShade,
+  dark: COLORS.grassDark,
+  petals: ['#ff6a7a', '#fff'],
+};
+
+// Under the sea wall the grass is grey with salt; out on the moor it is brown, with heather.
+const GREENS: Partial<Record<Theme, Green>> = {
+  wall: { grass: '#9fbf8c', shade: '#82a478', dark: '#527860', petals: ['#fff', '#cfe0ff'] },
+  moor: { grass: '#b9b56a', shade: '#98974e', dark: '#68703c', petals: ['#b0589c', '#d888c0'] },
+};
+
+const greenOf = (theme: Theme) => GREENS[theme] ?? MEADOW;
+
+const paintGrass = (green: Green) => (put: Put) => {
+  fill(put, green.grass);
   for (const [x, y] of [
     [2, 3],
     [10, 6],
     [5, 12],
     [13, 13],
   ]) {
-    put(x, y, 1, 2, COLORS.grassShade);
-    put(x + 2, y, 1, 2, COLORS.grassShade);
-    put(x + 1, y + 1, 1, 1, COLORS.grassShade);
+    put(x, y, 1, 2, green.shade);
+    put(x + 2, y, 1, 2, green.shade);
+    put(x + 1, y + 1, 1, 1, green.shade);
   }
-}
+};
 
-function paintTufts(put: Put) {
-  paintGrass(put);
+const paintTufts = (green: Green) => (put: Put) => {
+  paintGrass(green)(put);
   for (const [x, y] of [
     [3, 5],
     [9, 9],
   ]) {
-    put(x, y, 1, 4, COLORS.grassDark);
-    put(x + 2, y - 1, 1, 5, COLORS.grassDark);
-    put(x + 4, y, 1, 4, COLORS.grassDark);
-    put(x + 1, y + 2, 3, 2, COLORS.grassShade);
+    put(x, y, 1, 4, green.dark);
+    put(x + 2, y - 1, 1, 5, green.dark);
+    put(x + 4, y, 1, 4, green.dark);
+    put(x + 1, y + 2, 3, 2, green.shade);
   }
-}
+};
 
-function paintFlowers(put: Put) {
-  paintGrass(put);
+const paintFlowers = (green: Green) => (put: Put) => {
+  paintGrass(green)(put);
   for (const { x, y, petals } of [
-    { x: 2, y: 2, petals: '#ff6a7a' },
-    { x: 9, y: 8, petals: '#fff' },
+    { x: 2, y: 2, petals: green.petals[0] },
+    { x: 9, y: 8, petals: green.petals[1] },
   ]) {
     put(x + 1, y, 2, 4, petals);
     put(x, y + 1, 4, 2, petals);
     put(x + 1, y + 1, 2, 2, '#ffd02e');
-    put(x + 1, y + 4, 1, 2, COLORS.grassDark);
+    put(x + 1, y + 4, 1, 2, green.dark);
   }
-}
+};
 
 function paintPath(put: Put, random: Random) {
   fill(put, COLORS.path);
@@ -116,8 +140,11 @@ function drawGround(t: PlacedTile) {
   if (t.theme === 'town') return stamp(t, 'cobbles', paintCobbles);
   const sandy = t.west === 's' || t.east === 's' || t.tile === 'P';
   if (sandy) stamp(t, 'sand', paintSand);
-  else stamp(t, 'grass', paintGrass);
+  else onGreen(t, 'grass', paintGrass);
 }
+
+const onGreen = (t: PlacedTile, key: string, paint: (green: Green) => Paint) =>
+  stamp(t, key + t.theme, paint(greenOf(t.theme)));
 
 const onGround = (key: string, paint: Paint) => (t: PlacedTile) => {
   drawGround(t);
@@ -131,22 +158,23 @@ const plant = (sprite: SpriteName) => (t: PlacedTile) => {
 
 function drawWithGrassyEdges(t: PlacedTile, key: string, paint: Paint, meetsGrass: (tile: Tile) => boolean) {
   const { put } = t;
+  const { grass, shade } = greenOf(t.theme);
   stamp(t, key + ((t.x * 3 + t.y) % 3), paint);
   if (meetsGrass(t.north)) {
-    put(0, 0, 16, 2, COLORS.grass);
-    for (let i = 0; i < 16; i += 4) put(i, 2, 2, 1, COLORS.grassShade);
+    put(0, 0, 16, 2, grass);
+    for (let i = 0; i < 16; i += 4) put(i, 2, 2, 1, shade);
   }
   if (meetsGrass(t.south)) {
-    put(0, 14, 16, 2, COLORS.grass);
-    for (let i = 1; i < 16; i += 4) put(i, 13, 2, 1, COLORS.grassShade);
+    put(0, 14, 16, 2, grass);
+    for (let i = 1; i < 16; i += 4) put(i, 13, 2, 1, shade);
   }
   if (meetsGrass(t.west)) {
-    put(0, 0, 2, 16, COLORS.grass);
-    for (let i = 0; i < 16; i += 4) put(2, i, 1, 2, COLORS.grassShade);
+    put(0, 0, 2, 16, grass);
+    for (let i = 0; i < 16; i += 4) put(2, i, 1, 2, shade);
   }
   if (meetsGrass(t.east)) {
-    put(14, 0, 2, 16, COLORS.grass);
-    for (let i = 1; i < 16; i += 4) put(13, i, 1, 2, COLORS.grassShade);
+    put(14, 0, 2, 16, grass);
+    for (let i = 1; i < 16; i += 4) put(13, i, 1, 2, shade);
   }
 }
 
@@ -219,7 +247,7 @@ function drawCaveDoor(t: PlacedTile) {
 // Two halves of one great gate, each with its frame on the outer side.
 function drawSeaGate(t: PlacedTile) {
   const { put, east } = t;
-  const left = east === 'g';
+  const left = east === t.tile;
   drawTowerWall(t);
   const x = left ? 3 : 0;
   put(x, 1, 13, 15, INK);
@@ -277,10 +305,43 @@ function drawHouseDoor(t: PlacedTile) {
   put(5, 4, 6, 12, '#1c1028');
 }
 
+// The sea wall: great dark blocks, green at the foot.
+function drawSeaWall({ put, x, south }: PlacedTile) {
+  fill(put, '#66749a');
+  put(0, 0, 16, 2, '#aab8da');
+  put(0, 8, 16, 1, '#3c486c');
+  put(0, 15, 16, 1, '#3c486c');
+  put((x * 5) % 13, 2, 1, 6, '#3c486c');
+  put((x * 5 + 7) % 14, 9, 1, 6, '#3c486c');
+  if (isOneOf('QDg', south)) return;
+  put(0, 12, 16, 3, '#4f7a58');
+  put((x * 3) % 10, 10, 3, 2, '#4f7a58');
+  put(0, 15, 16, 1, INK);
+}
+
+// Sealed, but for the gap in the middle, where something warm comes through.
+function drawSealedDoor(t: PlacedTile) {
+  drawSeaGate(t);
+  t.put(t.east === 'D' ? 15 : 0, 3, 1, 12, t.frame ? '#ffb46a' : '#c8704a');
+}
+
+export const SEA_WALL_TILES: TilePainters = { Q: drawSeaWall, D: drawSealedDoor };
+
+export const FOUNDRY_TILES: TilePainters = { D: drawSeaGate };
+
+// A single rock out on the sea floor, where a cliff would look like a lost wall.
+function drawRock(t: PlacedTile) {
+  if ([t.north, t.south, t.west, t.east].some(isCliff)) return drawCliff(t);
+  stamp(t, 'flat0', paintMud);
+  stamp(t, 'boulder', paintBoulder);
+}
+
+export const SEABED_TILES: TilePainters = { R: drawRock };
+
 export const ISLAND_TILES: TilePainters = {
-  '.': t => stamp(t, 'grass', paintGrass),
-  ',': t => stamp(t, 'tuft', paintTufts),
-  '*': t => stamp(t, 'flower', paintFlowers),
+  '.': t => onGreen(t, 'grass', paintGrass),
+  ',': t => onGreen(t, 'tuft', paintTufts),
+  '*': t => onGreen(t, 'flower', paintFlowers),
   ':': t => drawWithGrassyEdges(t, 'path', paintPath, (tile: Tile) => isGrassy(tile) || tile === 'S'),
   s: t => drawWithGrassyEdges(t, 'sand', paintSand, isGrassy),
   T: plant('tree'),

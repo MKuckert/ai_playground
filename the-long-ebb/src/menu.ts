@@ -30,6 +30,7 @@ const MAP_COLORS: Record<string, string> = {
   RBQDgo: '#a06a55',
   ':s': '#fbe6a8',
   rhwd: '#ea5a48',
+  k: '#8a5638',
 };
 const MEADOW = '#a9dd68';
 

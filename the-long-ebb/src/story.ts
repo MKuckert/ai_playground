@@ -34,6 +34,27 @@ const PEOPLE: Record<Person, () => void> = {
     ]),
   warden: () => (game.quest.map === 'warden' ? warden() : greet()),
   shop: () => say('Welcome! Step up to the counter and use the hand on the thing you want.'),
+  psst: () =>
+    say([
+      'Psst. I am Psst. Pie ten. Heart eighty. Cushion twenty-five.',
+      'Tell nobody. Then they would all want one.',
+    ]),
+  gull: () => say('Came in with the tide. Not for sale. It tickles.'),
+  heron: () =>
+    say([
+      'I watch the heron. The heron watches me. We have an understanding.',
+      'It shrieks all day and no Listener ever comes. I would love to know how.',
+    ]),
+  ringer: () =>
+    say([
+      'I rang the bells of Hush for thirty years. Now I only ring them in my head.',
+      'Loud is easy. Any child can do loud. The quiet between two strokes, that is the music.',
+    ]),
+  raker: () =>
+    say([
+      'East of here the sea floor falls dry when you ring. It stops being dry when you ring again.',
+      'Ring on sand, child. Never with wet feet.',
+    ]),
   pim: () =>
     after('Your mama came back. She walks very quietly for a big one.') ||
     whisper('You rang it. Mama says. I am not to look at you.', [
@@ -159,7 +180,7 @@ function northObjective() {
 
 export function objective() {
   if (game.quest.map === 'causeway') return 'Follow the posts south.';
-  if (game.quest.flags.ma) return 'Go east: at low water, a ship lies on dry ground.';
+  if (game.quest.flags.ma) return 'East of the town the sea floor falls dry at low water. A ship lies there.';
   if (game.quest.flags.gnawer) return 'Ma is waiting outside the sluice door.';
   if (game.quest.map === 'sluice') return 'Take the stairs down, after Ma.';
   if (['home', 'elder', 'north'].includes(game.quest.map)) return northObjective();
